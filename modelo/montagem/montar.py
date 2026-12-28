@@ -67,6 +67,7 @@ bake_anims(O,arm)
 name=SAIDA+('elemarzinho_alta.glb' if TAG=='hi' else 'elemarzinho_jogo.glb')
 bpy.ops.export_scene.gltf(filepath=name,export_format='GLB',export_animation_mode='NLA_TRACKS',export_image_format='AUTO',export_apply=False,export_yup=True,export_morph=True,export_morph_normal=True,export_try_sparse_sk=True,export_skins=True,export_influence_nb=4,export_force_sampling=True,export_optimize_animation_size=True,export_tangents=False,export_extras=False,export_cameras=False,export_lights=False)
 import fixanim; fixanim.fix(name,ANIM); fixanim.check(name)
+import luta; luta.glb(name)
 print('GLB',os.path.getsize(name)/1e6)
 if TAG=='hi':
     stage((1080,1350),96); cam(18,(0,765,520),980,3); 
@@ -74,4 +75,4 @@ if TAG=='hi':
     for o in O.values():
         if o.type=='MESH' and o.data.shape_keys and o.data.shape_keys.animation_data:
             for tr in o.data.shape_keys.animation_data.nla_tracks: tr.mute=tr.name!='Parado'
-    s=bpy.context.scene; s.frame_start=0; s.frame_end=150; bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=SAIDA+'elemarzinho.blend',compress=True); print('BLEND',os.path.getsize(SAIDA+'elemarzinho.blend')/1e6)
+    s=bpy.context.scene; s.frame_start=0; s.frame_end=150; bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=SAIDA+'elemarzinho.blend',compress=True); luta.blend(SAIDA+'elemarzinho.blend',name); print('BLEND',os.path.getsize(SAIDA+'elemarzinho.blend')/1e6)
