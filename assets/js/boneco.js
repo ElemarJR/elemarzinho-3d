@@ -61,9 +61,9 @@ if (desenho) iniciar();
 
 function iniciar() {
   const tela = desenho.domElement;
-  desenho.setPixelRatio(Math.min(devicePixelRatio, 2));
+  let modo = "pele", corteLab = 2.1, sorrisoAbertura = 0, meta = null, aceno = 0, acenoEm = 0, susto = 0, raioPronto = false, media = 16, nitidez = Math.min(devicePixelRatio, 2);
+  desenho.setPixelRatio(nitidez);
   desenho.setClearColor(0, 0);
-  desenho.localClippingEnabled = true;
   desenho.shadowMap.enabled = true;
   desenho.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -87,8 +87,7 @@ function iniciar() {
   cena.add(luz, luz.target, frente, tras, new THREE.AmbientLight(0xffffff, 2.15));
 
   // Raio X: a pele existe abaixo do corte, o fantasma acima dele.
-  const planoPele = new THREE.Plane(new THREE.Vector3(0, -1, 0), 3),
-    planoFantasma = new THREE.Plane(new THREE.Vector3(0, 1, 0), -3);
+  // O recorte é feito nos próprios efeitos: os planos de corte do three.js obrigam a compilar tudo duas vezes.
   const comum = { uCorte: { value: 3 }, uFaixa: { value: 0 }, uContorno: { value: 1 } };
 
   const fantasma = new THREE.ShaderMaterial({
@@ -99,13 +98,10 @@ function iniciar() {
     blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
-    clipping: true,
-    clippingPlanes: [planoFantasma],
     vertexShader: `
       #include <common>
       #include <morphtarget_pars_vertex>
       #include <skinning_pars_vertex>
-      #include <clipping_planes_pars_vertex>
       varying vec3 vN; varying vec3 vV; varying float vY;
       void main(){
         #include <beginnormal_vertex>
@@ -117,14 +113,12 @@ function iniciar() {
         #include <morphtarget_vertex>
         #include <skinning_vertex>
         #include <project_vertex>
-        #include <clipping_planes_vertex>
         vN = normalize(transformedNormal); vV = -mvPosition.xyz; vY = (modelMatrix * vec4(transformed,1.)).y;
       }`,
     fragmentShader: `
-      #include <clipping_planes_pars_fragment>
       uniform float uCorte, uFaixa; varying vec3 vN; varying vec3 vV; varying float vY;
       void main(){
-        #include <clipping_planes_fragment>
+        if (vY < uCorte) discard;
         float f = 1. - abs(dot(normalize(vN), normalize(vV)));
         float a = .3;
         vec3 c = vec3(.004,.03,.15)*a + mix(vec3(.1,.35,1.), vec3(.62,.9,1.), f) * (.05 + .95*pow(f,2.2));
@@ -168,7 +162,6 @@ function iniciar() {
   const acoes = {}, materiais = [], fantasmas = [], morfos = [], peso = {}, alvo = {};
   const mouse = { x: 0, y: 0, vivo: false }, olhar = { x: 0, y: 0 };
   const cam = { v: null }, PASSADA = 1.1; // m/s, medido no pé de apoio da animação
-  let modo = "pele", corteLab = 2.1, sorrisoAbertura = 0, meta = null, aceno = 0, acenoEm = 0, susto = 0;
 
   function sombra() {
     const c = document.createElement("canvas");
@@ -199,32 +192,30 @@ function iniciar() {
   // A versão leve guarda as posições compactadas. Esta matriz devolve a medida original, em metros.
   function preparar(m, repouso) {
     const lente = m.name === "oculos_lente", haste = m.name === "oculos_haste";
-    m.clippingPlanes = [planoPele];
     if (m.name === "metal") m.envMapIntensity = 3.5;
-    if (lente) Object.assign(m, { depthWrite: false, opacity: 0.07, roughness: 0.02 });
+    if (lente) Object.assign(m, { depthWrite: false, opacity: 0.07, roughness: 0.02, forceSinglePass: true });
     if (m.map) m.map.anisotropy = 8;
     if (m.normalMap) m.normalMap.anisotropy = 8;
     materiais.push(m);
-    if (lente) return;
-    const forca = /pele/.test(m.name) ? 0.42 : /oculos|metal/.test(m.name) ? 0.1 : /olho|dente|lingua|palpebra/.test(m.name) ? 0 : /tenis/.test(m.name) ? 0.12 : 0.42;
+    const forca = lente ? 0 : /pele/.test(m.name) ? 0.42 : /oculos|metal/.test(m.name) ? 0.1 : /olho|dente|lingua|palpebra/.test(m.name) ? 0 : /tenis/.test(m.name) ? 0.12 : 0.42;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, comum, { uRepouso: { value: repouso } });
+      Object.assign(s.uniforms, comum, { uRepouso: { value: repouso }, uForca: { value: forca } });
       s.vertexShader = "varying vec3 vP; varying float vMundoY; uniform mat4 uRepouso;\n" + s.vertexShader
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = (uRepouso * vec4(position,1.)).xyz;")
         .replace("#include <project_vertex>", "#include <project_vertex>\nvMundoY = (modelMatrix*vec4(transformed,1.)).y;");
       const luzHaste = haste
         ? "outgoingLight += vec3(.27,.185,.16)*smoothstep(.40,.80,1.-abs(dot(normal,normalize(vViewPosition))))*smoothstep(.03,.075,vP.z)*(1.-smoothstep(.166,.174,vP.z))*smoothstep(-.003,.003,vP.y-mix(1.497,1.464,clamp((abs(vP.x)-.180)/.0125,0.,1.)));"
         : "";
-      s.fragmentShader = "varying vec3 vP; varying float vMundoY; uniform float uCorte, uFaixa, uContorno;\n" + s.fragmentShader.replace(
+      s.fragmentShader = "varying vec3 vP; varying float vMundoY; uniform float uCorte, uFaixa, uContorno, uForca;\n" + s.fragmentShader.replace("void main() {", "void main() {\nif (vMundoY > uCorte) discard;").replace(
         "#include <opaque_fragment>",
         `${luzHaste}
         { float f = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
-          outgoingLight += vec3(.16,.42,1.) * uContorno * ${forca.toFixed(2)} * pow(f, 3.2) * smoothstep(-.35,.9, abs(normal.x) + normal.y*.6);
-          outgoingLight += vec3(.4,.8,1.) * uFaixa * exp(-abs(vMundoY-uCorte)*70.); }
+          outgoingLight += vec3(.16,.42,1.) * uContorno * uForca * pow(f, 3.2) * smoothstep(-.35,.9, abs(normal.x) + normal.y*.6);
+          outgoingLight += vec3(.4,.8,1.) * uFaixa * step(.001, uForca) * exp(-abs(vMundoY-uCorte)*70.); }
         #include <opaque_fragment>`,
       );
     };
-    m.customProgramCacheKey = () => "elemar" + forca + haste;
+    m.customProgramCacheKey = () => "elemar" + haste;
   }
 
   // Esqueleto em octaedros, com uma esfera em cada junta.
@@ -242,7 +233,15 @@ function iniciar() {
       const y = p.getY(i);
       p.setXYZ(i, p.getX(i), y > 0.5 ? 1 : y < -0.5 ? 0 : 0.16, p.getZ(i));
     }
-    const mat = (cor, opacity) => new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity, depthTest: false, depthWrite: false, clippingPlanes: [planoFantasma] });
+    const mat = (cor, opacity) => {
+      const m = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity, depthTest: false, depthWrite: false });
+      m.onBeforeCompile = (s) => {
+        s.uniforms.uCorte = comum.uCorte;
+        s.vertexShader = "varying float vMundoY;\n" + s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvMundoY = (modelMatrix*instanceMatrix*vec4(transformed,1.)).y;");
+        s.fragmentShader = "varying float vMundoY; uniform float uCorte;\n" + s.fragmentShader.replace("void main() {", "void main() {\nif (vMundoY < uCorte) discard;");
+      };
+      return m;
+    };
     const nOssos = lista.filter((l) => l[1]).length, nJuntas = lista.length - nOssos;
     const hastes = new THREE.InstancedMesh(geo, mat(0x9fe9ff, 0.5), nOssos),
       fios = new THREE.InstancedMesh(geo, Object.assign(mat(0xffffff, 0.75), { wireframe: true }), nOssos),
@@ -270,6 +269,30 @@ function iniciar() {
       [hastes, fios, juntas].forEach((m) => (m.instanceMatrix.needsUpdate = true));
     };
     return grupo;
+  }
+
+  // O raio X é preparado em segundo plano, com o boneco já em cena.
+  async function prepararRaioX(malhas, raiz) {
+    for (const o of malhas) {
+      if (o.material.name === "oculos_lente") continue;
+      const f = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, fantasma) : new THREE.Mesh(o.geometry, fantasma);
+      if (o.isSkinnedMesh) f.bind(o.skeleton, o.bindMatrix);
+      if (o.morphTargetInfluences) {
+        f.morphTargetInfluences = o.morphTargetInfluences;
+        f.morphTargetDictionary = o.morphTargetDictionary;
+      }
+      f.frustumCulled = false;
+      f.renderOrder = 10;
+      f.visible = false;
+      o.add(f);
+      fantasmas.push(f);
+    }
+    ossos = montarOssos(raiz);
+    ossos.visible = false;
+    cena.add(ossos);
+    ossos.atualizar();
+    await desenho.compileAsync(cena, camera).catch(() => {});
+    raioPronto = true;
   }
 
   function tocar(nome, vezes) {
@@ -414,16 +437,15 @@ function iniciar() {
         girar(cabeca, olhar.x * 0.24 + az * 0.5, olhar.y * 0.13);
         olhos.forEach((o) => girar(o, olhar.x * 0.3, olhar.y * 0.16));
       }
+      if (!raioPronto) corte = 2.05;
       const aberto = corte < 2;
       fantasmas.forEach((f) => (f.visible = aberto));
-      ossos.visible = aberto;
+      if (ossos) ossos.visible = aberto;
       if (aberto) ossos.atualizar();
       const andando = acoes.Andar?.isRunning() ? acoes.Andar.getEffectiveWeight() : 0;
       desloca.value += dt * PASSADA * andando;
       corpo.parent.getObjectByName("sombra").material.opacity = 1 - 0.55 * andando;
     }
-    planoPele.constant = corte;
-    planoFantasma.constant = -corte;
     comum.uCorte.value = corte;
     comum.uFaixa.value = smoothstep(corte, -0.05, 0.1) * (1 - smoothstep(corte, 1.92, 2.04));
     desenho.render(cena, noLab ? cameraLab : camera);
@@ -432,9 +454,17 @@ function iniciar() {
   const relogio = new THREE.Clock();
   function volta() {
     requestAnimationFrame(volta);
-    const dt = Math.min(relogio.getDelta(), 0.05);
+    const real = relogio.getDelta(), dt = Math.min(real, 0.05);
     if (window.parado || document.hidden || !lugar || !visivel.get(lugar)) return;
     quadro(dt);
+    // Em máquina lenta, abre mão de nitidez para manter o movimento.
+    media += (clamp(real * 1000, 0, 200) - media) * 0.04;
+    if (corpo && media > 48 && nitidez > 1) {
+      nitidez = Math.max(1, nitidez - 0.5);
+      media = 16;
+      desenho.setPixelRatio(nitidez);
+      medir();
+    }
   }
 
   // Interação
@@ -539,22 +569,8 @@ function iniciar() {
           vistos.add(m);
         }
         if (o.morphTargetDictionary) morfos.push(o);
-        if (vidro) continue;
-        const f = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, fantasma) : new THREE.Mesh(o.geometry, fantasma);
-        if (o.isSkinnedMesh) f.bind(o.skeleton, o.bindMatrix);
-        if (o.morphTargetInfluences) {
-          f.morphTargetInfluences = o.morphTargetInfluences;
-          f.morphTargetDictionary = o.morphTargetDictionary;
-        }
-        f.frustumCulled = false;
-        f.renderOrder = 10;
-        f.visible = false;
-        o.add(f);
-        fantasmas.push(f);
       }
-      ossos = montarOssos(g.scene);
-      ossos.visible = false;
-      cena.add(ossos, g.scene);
+      cena.add(g.scene);
       mixer = new THREE.AnimationMixer(g.scene);
       mixer.addEventListener("finished", () => {
         aceno = 0;
@@ -562,14 +578,8 @@ function iniciar() {
       });
       for (const c of g.animations) acoes[c.name] = mixer.clipAction(c);
       corpo = g.scene;
-      // Prepara também o raio X agora, para a rolagem não engasgar depois.
-      fantasmas.forEach((f) => (f.visible = true));
-      ossos.visible = true;
-      ossos.atualizar();
-      planoPele.constant = 1;
-      planoFantasma.constant = -1;
+      capa.classList.add("quase");
       await desenho.compileAsync(cena, camera).catch(() => {});
-      desenho.render(cena, camera);
       tocar(lugar === lab ? "Parado" : animacaoDoCapitulo());
       quadro(0);
       await new Promise((r) => setTimeout(r, calmo.matches ? 0 : 350)); // deixa o preenchimento chegar ao topo
@@ -577,15 +587,16 @@ function iniciar() {
       tela.classList.add("pronto");
       capa.classList.add("fora");
       setTimeout(() => capa.remove(), 900);
+      setTimeout(() => prepararRaioX(malhas, g.scene), 700);
       if (lugar === arte && estado.passo < 0.4 && !calmo.matches) setTimeout(acenar, 900);
       const raiox = (liga) => {
+        if (!raioPronto) return;
         fantasmas.forEach((f) => (f.visible = liga));
         ossos.visible = liga;
         if (liga) ossos.atualizar();
-        planoPele.constant = liga ? -1 : 3;
-        planoFantasma.constant = liga ? 1 : -3;
+        comum.uCorte.value = liga ? -1 : 3;
       };
-      window.boneco = { raiox, THREE, cena, camera, cameraLab, desenho, mixer, acoes, quadro, tocar, vista, orbita, cam, estado, comum, chao, acenar };
+      window.boneco = { raiox, get raioPronto() { return raioPronto; }, THREE, cena, camera, cameraLab, desenho, mixer, acoes, quadro, tocar, vista, orbita, cam, estado, comum, chao, acenar };
     })
     .catch((e) => {
       console.error(e);

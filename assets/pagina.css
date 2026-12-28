@@ -1600,3 +1600,11 @@ h2 {
     font-size: 13px;
   }
 }
+.quase .linha {
+  animation: pulsa 0.9s ease-in-out infinite alternate;
+}
+@keyframes pulsa {
+  to {
+    opacity: 0.25;
+  }
+}
