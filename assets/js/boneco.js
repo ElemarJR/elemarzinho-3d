@@ -4,16 +4,15 @@ import * as THREE from "three";
 import { GLTFLoader } from "./lib/GLTFLoader.js";
 import { OrbitControls } from "./lib/OrbitControls.js";
 import { RoomEnvironment } from "./lib/RoomEnvironment.js";
+import { MeshoptDecoder } from "./lib/meshopt_decoder.module.js";
 
-const ARQUIVO = "modelo/elemarzinho_jogo.glb",
-  BYTES = 11765388;
 const um = (s) => document.querySelector(s),
   todos = (s) => [...document.querySelectorAll(s)];
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const arte = um("#arte"),
   abre = um(".abre"),
   lab = um("#palco"),
-  capa = um(".capa"),
+  capa = um(".montando"),
   espera = um(".espera"),
   estado = window.palco;
 const calmo = matchMedia("(prefers-reduced-motion: reduce)");
@@ -56,7 +55,7 @@ let desenho;
 try {
   desenho = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 } catch {
-  espera.innerHTML = "<span>Este navegador não abriu o 3D. Ative a aceleração gráfica e recarregue a página.</span>";
+  window.modelo.catch(() => {}).then(() => window.falhou("Este navegador não abriu o 3D. Ative a aceleração gráfica e recarregue a página."));
 }
 if (desenho) iniciar();
 
@@ -197,7 +196,8 @@ function iniciar() {
     return m;
   }
 
-  function preparar(m) {
+  // A versão leve guarda as posições compactadas. Esta matriz devolve a medida original, em metros.
+  function preparar(m, repouso) {
     const lente = m.name === "oculos_lente", haste = m.name === "oculos_haste";
     m.clippingPlanes = [planoPele];
     if (m.name === "metal") m.envMapIntensity = 3.5;
@@ -208,9 +208,9 @@ function iniciar() {
     if (lente) return;
     const forca = /pele/.test(m.name) ? 0.42 : /oculos|metal/.test(m.name) ? 0.1 : /olho|dente|lingua|palpebra/.test(m.name) ? 0 : /tenis/.test(m.name) ? 0.12 : 0.42;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, comum);
-      s.vertexShader = "varying vec3 vP; varying float vMundoY;\n" + s.vertexShader
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = position;")
+      Object.assign(s.uniforms, comum, { uRepouso: { value: repouso } });
+      s.vertexShader = "varying vec3 vP; varying float vMundoY; uniform mat4 uRepouso;\n" + s.vertexShader
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = (uRepouso * vec4(position,1.)).xyz;")
         .replace("#include <project_vertex>", "#include <project_vertex>\nvMundoY = (modelMatrix*vec4(transformed,1.)).y;");
       const luzHaste = haste
         ? "outgoingLight += vec3(.27,.185,.16)*smoothstep(.40,.80,1.-abs(dot(normal,normalize(vViewPosition))))*smoothstep(.03,.075,vP.z)*(1.-smoothstep(.166,.174,vP.z))*smoothstep(-.003,.003,vP.y-mix(1.497,1.464,clamp((abs(vP.x)-.180)/.0125,0.,1.)));"
@@ -510,29 +510,15 @@ function iniciar() {
     }
   });
 
-  // Carga
-  async function baixar() {
-    const r = await fetch(ARQUIVO);
-    if (!r.ok) throw Error(r.status);
-    const barra = espera.querySelector("progress"), leitor = r.body.getReader(), partes = [];
-    let n = 0;
-    for (;;) {
-      const { done, value } = await leitor.read();
-      if (done) break;
-      partes.push(value);
-      n += value.length;
-      barra.value = Math.min(1, n / BYTES);
-    }
-    return new Blob(partes).arrayBuffer();
-  }
+  // Carga: pagina.js baixa o arquivo e cuida do aguarde
   vigia.observe(arte);
   vigia.observe(lab);
   const medidor = new ResizeObserver(medir);
   medidor.observe(arte);
   medidor.observe(lab);
   volta();
-  baixar()
-    .then((b) => new GLTFLoader().parseAsync(b, ""))
+  window.modelo
+    .then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b, ""))
     .then(async (g) => {
       const malhas = [], vistos = new Set();
       g.scene.traverse((o) => {
@@ -541,12 +527,17 @@ function iniciar() {
         if (/Neck$/.test(o.name)) pescoco = o;
         if (/(Left|Right)Eye$/.test(o.name)) olhos.push(o);
       });
+      g.scene.updateMatrixWorld(true);
       for (const o of malhas) {
         const m = o.material, vidro = m.name === "oculos_lente";
         o.frustumCulled = false;
         o.castShadow = !/oculos|metal/.test(m.name);
         o.receiveShadow = !vidro;
-        if (!vistos.has(m)) preparar(m), vistos.add(m);
+        if (!vistos.has(m)) {
+          const osso = o.skeleton?.bones.indexOf(cabeca) ?? -1;
+          preparar(m, osso < 0 ? new THREE.Matrix4() : new THREE.Matrix4().multiplyMatrices(cabeca.matrixWorld, o.skeleton.boneInverses[osso]).multiply(o.bindMatrix));
+          vistos.add(m);
+        }
         if (o.morphTargetDictionary) morfos.push(o);
         if (vidro) continue;
         const f = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, fantasma) : new THREE.Mesh(o.geometry, fantasma);
@@ -580,15 +571,24 @@ function iniciar() {
       await desenho.compileAsync(cena, camera).catch(() => {});
       desenho.render(cena, camera);
       tocar(lugar === lab ? "Parado" : animacaoDoCapitulo());
-      espera.remove();
       quadro(0);
+      await new Promise((r) => setTimeout(r, calmo.matches ? 0 : 350)); // deixa o preenchimento chegar ao topo
+      espera.remove();
       tela.classList.add("pronto");
       capa.classList.add("fora");
+      setTimeout(() => capa.remove(), 900);
       if (lugar === arte && estado.passo < 0.4 && !calmo.matches) setTimeout(acenar, 900);
-      window.boneco = { THREE, cena, camera, cameraLab, desenho, mixer, acoes, quadro, tocar, vista, orbita, cam, estado, comum, chao, acenar };
+      const raiox = (liga) => {
+        fantasmas.forEach((f) => (f.visible = liga));
+        ossos.visible = liga;
+        if (liga) ossos.atualizar();
+        planoPele.constant = liga ? -1 : 3;
+        planoFantasma.constant = liga ? 1 : -3;
+      };
+      window.boneco = { raiox, THREE, cena, camera, cameraLab, desenho, mixer, acoes, quadro, tocar, vista, orbita, cam, estado, comum, chao, acenar };
     })
     .catch((e) => {
       console.error(e);
-      if (espera.isConnected) espera.innerHTML = "<span>O modelo não carregou. Verifique a conexão e recarregue a página.</span>";
+      window.falhou("O modelo não carregou. Verifique a conexão e recarregue a página.");
     });
 }

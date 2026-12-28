@@ -1,3 +1,44 @@
+// Carga do modelo. O aguarde da abertura mostra quanto já chegou.
+(() => {
+  const palco = document.querySelector(".montando"),
+    barras = document.querySelectorAll(".montando progress, .espera progress"),
+    numero = palco.querySelector("output"),
+    aviso = palco.querySelector(".aviso"),
+    total = +palco.dataset.bytes;
+  const mostrar = (p) => {
+    palco.style.setProperty("--p", p);
+    barras.forEach((b) => (b.value = p));
+    numero.textContent = Math.round(p * 100) + "%";
+  };
+  const lento = setTimeout(() => (aviso.textContent = "A conexão está lenta, mas ele está vindo."), 9000);
+  async function ler() {
+    const r = await window.pedido;
+    if (!r.ok) throw Error("modelo: " + r.status);
+    const leitor = r.body.getReader(),
+      partes = [];
+    let n = 0;
+    for (;;) {
+      const { done, value } = await leitor.read();
+      if (done) break;
+      partes.push(value);
+      n += value.length;
+      mostrar(Math.min(1, n / total));
+    }
+    mostrar(1);
+    aviso.textContent = "Pronto. Só falta entrar em cena.";
+    return new Blob(partes).arrayBuffer();
+  }
+  window.modelo = ler().finally(() => clearTimeout(lento));
+  window.falhou = (texto) => {
+    palco.classList.add("falhou");
+    palco.querySelector(".aguarde b").textContent = "Ele não apareceu";
+    aviso.textContent = texto;
+    const espera = document.querySelector(".espera span");
+    if (espera) espera.textContent = texto;
+  };
+  window.modelo.catch(() => window.falhou("O modelo não carregou. Verifique a conexão e recarregue a página."));
+})();
+
 // Abertura em capítulos, comparador e linha do tempo. O boneco em 3D fica em boneco.js.
 const palco = (window.palco = { passo: 0, capitulo: 0 });
 const um = (s) => document.querySelector(s),

@@ -14,7 +14,8 @@ Ele é um dos lutadores do [eximia FIGHT](https://elemarjr.github.io/eximia-figh
 
 | Arquivo | Para que serve | Tamanho |
 | --- | --- | --- |
-| [`elemarzinho_jogo.glb`](modelo/elemarzinho_jogo.glb) | Navegador e jogo. 122 mil triângulos | 12 MB |
+| [`elemarzinho_leve.glb`](modelo/elemarzinho_leve.glb) | O que a página carrega. 97 mil triângulos, malha e texturas compactadas | 1,7 MB |
+| [`elemarzinho_jogo.glb`](modelo/elemarzinho_jogo.glb) | Jogos e outros programas. 122 mil triângulos, sem compactação | 12 MB |
 | [`elemarzinho_alta.glb`](modelo/elemarzinho_alta.glb) | Vídeo e imagem. Mais detalhe na malha e nas texturas | 28 MB |
 | [`elemarzinho.blend`](modelo/elemarzinho.blend) | Abrir e editar no Blender | 21 MB |
 
@@ -31,7 +32,7 @@ A ficha serviu duas vezes. Primeiro como medida: o contorno das três vistas def
 | Pasta | O que tem |
 | --- | --- |
 | [`index.html`](index.html) e [`assets/`](assets/) | A página. O 3D fica em [`boneco.js`](assets/js/boneco.js) |
-| [`modelo/`](modelo/) | A ficha e os três arquivos do personagem |
+| [`modelo/`](modelo/) | A ficha e os arquivos do personagem |
 | [`modelo/montagem/`](modelo/montagem/) | O código em Python que junta malhas, texturas, esqueleto e animações |
 
 Para montar o `elemarzinho_jogo.glb` de novo, use Python 3.13 e um compilador C.
@@ -41,6 +42,8 @@ pip install bpy==5.3.1 numpy scipy scikit-image opencv-python-headless
 cd modelo/montagem
 python3 montar.py
 ```
+
+A versão leve sai desse arquivo com o [`leve.mjs`](modelo/montagem/leve.mjs), em Node. Para abri-la em three.js, use o `MeshoptDecoder`.
 
 A pasta traz as malhas e as texturas já prontas. As etapas de escultura e pintura, que vieram antes, não estão aqui.
 

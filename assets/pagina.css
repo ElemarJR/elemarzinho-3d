@@ -957,17 +957,112 @@ footer {
 .palco canvas {
   opacity: 1;
 }
+/* aguarde: o raio X é preenchido de baixo para cima conforme o modelo chega */
+.montando {
+  --p: 0;
+  --x: 71%;
+  --topo: 16%;
+  --pe: 87%;
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.4s 0.15s;
+}
+.montando.fora {
+  opacity: 0;
+}
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.montando {
+  --corte: calc(var(--pe) - (var(--pe) - var(--topo)) * var(--p));
+}
 .capa {
   position: absolute;
   height: 100%;
   aspect-ratio: 1;
-  left: 71%;
+  left: var(--x);
   transform: translateX(-50%);
   background: url(img/capa.webp) center/100% 100% no-repeat;
-  transition: opacity 0.4s 0.2s;
 }
-.capa.fora {
-  opacity: 0;
+.capa.raiox {
+  background-image: url(img/capa-raiox.webp);
+  clip-path: inset(0 0 calc(100% - var(--corte)) 0);
+}
+.capa.cor {
+  clip-path: inset(var(--corte) 0 0 0);
+}
+.linha {
+  position: absolute;
+  left: var(--x);
+  top: var(--corte);
+  width: 34svh;
+  height: 2px;
+  transform: translate(-50%, -1px);
+  background: linear-gradient(90deg, transparent, #c9f1ff 22% 78%, transparent);
+  box-shadow: 0 0 22px 3px #6cc6ff;
+}
+.montando {
+  transition:
+    --p 0.35s ease-out,
+    opacity 0.4s 0.15s;
+}
+.aguarde {
+  position: absolute;
+  left: min(var(--x) + 24svh, 100% - 236px);
+  top: 44%;
+  width: 184px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.aguarde b {
+  grid-column: 1/-1;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.aguarde .aviso {
+  grid-column: 1/-1;
+  color: #d9e4ff;
+  min-height: 2.8em;
+}
+.aguarde progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff33;
+}
+.aguarde progress::-webkit-progress-bar {
+  background: #ffffff33;
+}
+.aguarde progress::-webkit-progress-value {
+  background: #fff;
+  transition: width 0.35s ease-out;
+}
+.aguarde progress::-moz-progress-bar {
+  background: #fff;
+}
+.aguarde output {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.6em;
+  text-align: right;
+}
+.falhou :is(progress, output, .linha) {
+  display: none;
+}
+.falhou .cor {
+  clip-path: none;
+}
+.falhou .raiox {
+  display: none;
 }
 .abre {
   background: radial-gradient(
@@ -1332,9 +1427,33 @@ blockquote {
     grid-template-rows: 64px minmax(250px, 1fr) auto auto;
     min-height: 100svh;
   }
-  .capa {
-    left: 50%;
+  .montando {
+    --x: 50%;
+    --topo: 14%;
+    --pe: 93%;
+  }
+  .capa.cor {
     background-image: url(img/capa-alta.webp);
+  }
+  .capa.raiox {
+    background-image: url(img/capa-alta-raiox.webp);
+  }
+  .aguarde {
+    left: 50%;
+    top: auto;
+    bottom: 12%;
+    width: 250px;
+    transform: translateX(-50%);
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: #04103be0;
+    font-size: 14px;
+  }
+  .aguarde b {
+    font-size: 17px;
+  }
+  .aguarde .aviso {
+    min-height: 0;
   }
   .percurso h1 {
     font-size: min(21vw, 11svh);
@@ -1405,9 +1524,25 @@ blockquote {
     padding: 8px 0 4px;
     font-size: 12px;
   }
-  .capa {
-    left: 71%;
+  .montando {
+    --x: 71%;
+    --topo: 16%;
+    --pe: 87%;
+  }
+  .capa.cor {
     background-image: url(img/capa.webp);
+  }
+  .capa.raiox {
+    background-image: url(img/capa-raiox.webp);
+  }
+  .aguarde {
+    left: auto;
+    right: 24px;
+    bottom: auto;
+    top: 34%;
+    width: 150px;
+    transform: none;
+    font-size: 12px;
   }
   .percurso h1 {
     font-size: 21svh;
@@ -1419,7 +1554,7 @@ blockquote {
 }
 @media (prefers-reduced-motion: reduce) {
   .arte canvas,
-  .capa,
+  .montando,
   .rostos img {
     transition: none;
   }
@@ -1456,5 +1591,12 @@ h2 {
   .vistas button {
     padding: 0 9px;
     font-size: 12px;
+  }
+}
+@media (min-width: 741px) and (max-width: 1200px) and (orientation: landscape) {
+  .aguarde {
+    left: min(var(--x) + 22svh, 100% - 176px);
+    width: 150px;
+    font-size: 13px;
   }
 }
