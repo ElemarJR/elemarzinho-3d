@@ -39,7 +39,7 @@
   window.modelo.catch(() => window.falhou("O modelo não carregou. Verifique a conexão e recarregue a página."));
 })();
 
-// Abertura em capítulos, comparador e linha do tempo. O boneco em 3D fica em boneco.js.
+// Abertura em capítulos e linha do tempo. O boneco em 3D fica em boneco.js.
 const palco = (window.palco = { passo: 0, capitulo: 0 });
 const um = (s) => document.querySelector(s),
   todos = (s) => [...document.querySelectorAll(s)];
@@ -113,23 +113,6 @@ new ResizeObserver(configurar).observe(abertura);
 reduzir.addEventListener("change", configurar);
 addEventListener("resize", configurar);
 addEventListener("scroll", desenhar, { passive: true });
-
-// Ficha × 3D
-const tela = um("#tela"),
-  faixa = tela.querySelector("input"),
-  cenas = todos(".cenas button");
-const cortar = () => tela.style.setProperty("--c", faixa.value + "%");
-faixa.addEventListener("input", cortar);
-cenas.forEach((b) =>
-  b.addEventListener("click", () => {
-    cenas.forEach((x) => x.setAttribute("aria-pressed", x === b));
-    um(".modelo").src = `assets/img/modelo-${b.dataset.i}.webp`;
-    um(".desenho").src = `assets/img/ficha-${b.dataset.i}.webp`;
-    faixa.value = 50;
-    cortar();
-  }),
-);
-cortar();
 
 // A noite: na primeira vez que aparece, a linha do tempo corre sozinha uma vez.
 const hora = um("#hora"),

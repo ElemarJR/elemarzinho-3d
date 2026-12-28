@@ -293,6 +293,11 @@ function iniciar() {
     ossos.atualizar();
     await desenho.compileAsync(cena, camera).catch(() => {});
     raioPronto = true;
+    if (lugar === arte) {
+      // já deixa o laboratório com uma imagem, para quem rolar até lá
+      mudar(lab);
+      mudar(arte);
+    }
   }
 
   function tocar(nome, vezes) {
@@ -336,6 +341,7 @@ function iniciar() {
   }
   function mudar(novo) {
     if (lugar === novo) return;
+    if (corpo && lugar) deixarRetrato();
     lugar = novo;
     const noLab = novo === lab;
     orbita.enabled = noLab;
@@ -348,6 +354,19 @@ function iniciar() {
       cam.lab = true;
       vista("frente", true);
     }
+    if (corpo) quadro(0);
+    novo.querySelector(".retrato")?.remove();
+  }
+  // Há um só boneco vivo. Onde ele não está, fica a última imagem dele.
+  function deixarRetrato() {
+    quadro(0);
+    const c = document.createElement("canvas");
+    c.className = "retrato";
+    c.width = tela.width;
+    c.height = tela.height;
+    c.getContext("2d").drawImage(tela, 0, 0);
+    lugar.querySelector(".retrato")?.remove();
+    tela.after(c);
   }
   const animacaoDoCapitulo = () => (estado.capitulo === 3 ? "Andar" : "Parado");
 

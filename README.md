@@ -6,7 +6,7 @@
 
 O Elemarzinho nasceu como uma [ficha de personagem](modelo/ficha.png), com frente, perfil e costas. A partir dessa única imagem, o Claude criou um modelo 3D com esqueleto, expressões e quatro animações.
 
-**[Conhecer o Elemarzinho ↗](https://elemarjr.github.io/elemarzinho-3d/)** · [Comparar ficha e modelo](https://elemarjr.github.io/elemarzinho-3d/#ficha) · [Mexer com ele](https://elemarjr.github.io/elemarzinho-3d/#mexa) · [Ver a evolução](https://elemarjr.github.io/elemarzinho-3d/#noite)
+**[Conhecer o Elemarzinho ↗](https://elemarjr.github.io/elemarzinho-3d/)** · [Mexer com ele](https://elemarjr.github.io/elemarzinho-3d/#mexa) · [Ver a evolução](https://elemarjr.github.io/elemarzinho-3d/#noite)
 
 Ele é um dos lutadores do [eximia FIGHT](https://elemarjr.github.io/eximia-fight/).
 
