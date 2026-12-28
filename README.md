@@ -1,0 +1,68 @@
+[![Elemarzinho em 3D: careca, de óculos pretos e camiseta cinza, acenando na página do projeto](docs/home.jpg)](https://elemarjr.github.io/elemarzinho-3d/)
+
+# Elemarzinho em 3D
+
+**Saiu de um desenho. Hoje anda, acena e fala.**
+
+O Elemarzinho nasceu como uma [ficha de personagem](modelo/ficha.png), com frente, perfil e costas. A partir dessa única imagem, o Claude criou um modelo 3D com esqueleto, expressões e quatro animações.
+
+**[Conhecer o Elemarzinho ↗](https://elemarjr.github.io/elemarzinho-3d/)** · [Comparar ficha e modelo](https://elemarjr.github.io/elemarzinho-3d/#ficha) · [Mexer com ele](https://elemarjr.github.io/elemarzinho-3d/#mexa) · [Ver a evolução](https://elemarjr.github.io/elemarzinho-3d/#noite)
+
+Ele é um dos lutadores do [eximia FIGHT](https://elemarjr.github.io/eximia-fight/).
+
+## O modelo
+
+| Arquivo | Para que serve | Tamanho |
+| --- | --- | --- |
+| [`elemarzinho_jogo.glb`](modelo/elemarzinho_jogo.glb) | Navegador e jogo. 122 mil triângulos | 12 MB |
+| [`elemarzinho_alta.glb`](modelo/elemarzinho_alta.glb) | Vídeo e imagem. Mais detalhe na malha e nas texturas | 28 MB |
+| [`elemarzinho.blend`](modelo/elemarzinho.blend) | Abrir e editar no Blender | 21 MB |
+
+- **Esqueleto:** 54 ossos, com os nomes usados pelo Mixamo. Inclui todos os dedos e os olhos.
+- **Animações:** `Parado`, `Acenar`, `Andar` e `Falar`.
+- **Rosto:** controles com os nomes usados pelo ARKit, como `jawOpen`, `mouthSmileLeft` e `eyeBlinkRight`.
+
+Ainda não foi testado com animações do Mixamo nem com captura de rosto pelo iPhone.
+
+## Por dentro
+
+A ficha serviu duas vezes. Primeiro como medida: o contorno das três vistas define o volume do corpo. Depois como tinta: as cores do desenho são projetadas na malha.
+
+| Pasta | O que tem |
+| --- | --- |
+| [`index.html`](index.html) e [`assets/`](assets/) | A página. O 3D fica em [`boneco.js`](assets/js/boneco.js) |
+| [`modelo/`](modelo/) | A ficha e os três arquivos do personagem |
+| [`modelo/montagem/`](modelo/montagem/) | O código em Python que junta malhas, texturas, esqueleto e animações |
+
+Para montar o `elemarzinho_jogo.glb` de novo, use Python 3.13 e um compilador C.
+
+```sh
+pip install bpy==5.3.1 numpy scipy scikit-image opencv-python-headless
+cd modelo/montagem
+python3 montar.py
+```
+
+A pasta traz as malhas e as texturas já prontas. As etapas de escultura e pintura, que vieram antes, não estão aqui.
+
+## Abrir a página no seu computador
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Depois acesse [localhost na porta 8000](http://127.0.0.1:8000/).
+
+## O que falta
+
+- [ ] Dar mais volume à asa do nariz, vista de perfil
+- [ ] Refazer a ponta da haste dos óculos, vista de frente
+- [ ] Alisar a gola nos ombros
+- [ ] Dar mais volume à orelha, vista por trás
+- [ ] Melhorar a pálpebra fechada
+- [ ] Levar o modelo para o eximia FIGHT
+
+[Recursos e licenças](licencas/README.md)
+
+## Sobre o projeto
+
+Um experimento de [Elemar Jr](https://elemarjr.com/), feito com o Claude. Para levar IA à engenharia de software da sua empresa, [conheça a eximia.co](https://eximia.co/).
