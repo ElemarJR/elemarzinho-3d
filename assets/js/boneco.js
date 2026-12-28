@@ -571,7 +571,14 @@ function iniciar() {
       });
       for (const c of g.animations) acoes[c.name] = mixer.clipAction(c);
       corpo = g.scene;
-      if (desenho.compileAsync) await desenho.compileAsync(cena, camera).catch(() => {});
+      // Prepara também o raio X agora, para a rolagem não engasgar depois.
+      fantasmas.forEach((f) => (f.visible = true));
+      ossos.visible = true;
+      ossos.atualizar();
+      planoPele.constant = 1;
+      planoFantasma.constant = -1;
+      await desenho.compileAsync(cena, camera).catch(() => {});
+      desenho.render(cena, camera);
       tocar(lugar === lab ? "Parado" : animacaoDoCapitulo());
       espera.remove();
       quadro(0);
