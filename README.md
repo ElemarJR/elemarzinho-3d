@@ -76,7 +76,7 @@ Depois acesse [localhost na porta 8000](http://127.0.0.1:8000/).
 - [ ] Dar mais volume à orelha, vista por trás
 - [ ] Melhorar a pálpebra fechada
 - [x] Criar os movimentos de luta
-- [ ] Levar o modelo para o eximia FIGHT
+- [x] Levar o modelo para o eximia FIGHT
 
 [Recursos e licenças](licencas/README.md)
 
