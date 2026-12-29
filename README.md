@@ -4,7 +4,7 @@
 
 **Saiu de um desenho. Hoje anda, fala e luta.**
 
-O Elemarzinho nasceu como uma [ficha de personagem](modelo/ficha.png), com frente, perfil e costas. A partir dessa única imagem, o Claude criou um modelo 3D com esqueleto, expressões e 16 animações, 12 delas de luta.
+O Elemarzinho nasceu como uma [ficha de personagem](modelo/ficha.png), com frente, perfil e costas. A partir dessa única imagem, o Claude criou um modelo 3D com esqueleto, expressões e 22 animações, 18 delas de luta.
 
 **[Conhecer o Elemarzinho ↗](https://elemarjr.github.io/elemarzinho-3d/)** · [Mexer com ele](https://elemarjr.github.io/elemarzinho-3d/#mexa) · [Ver a evolução](https://elemarjr.github.io/elemarzinho-3d/#noite)
 
@@ -14,15 +14,15 @@ Ele é um dos lutadores do [eximia FIGHT](https://elemarjr.github.io/eximia-figh
 
 | Arquivo | Para que serve | Tamanho |
 | --- | --- | --- |
-| [`elemarzinho_leve.glb`](modelo/elemarzinho_leve.glb) | O que a página carrega. 97 mil triângulos, malha e texturas compactadas | 1,9 MB |
+| [`elemarzinho_leve.glb`](modelo/elemarzinho_leve.glb) | O que a página carrega. 97 mil triângulos, malha e texturas compactadas | 2,0 MB |
 | [`elemarzinho_jogo.glb`](modelo/elemarzinho_jogo.glb) | Jogos e outros programas. 122 mil triângulos, sem compactação | 12 MB |
-| [`elemarzinho_alta.glb`](modelo/elemarzinho_alta.glb) | Vídeo e imagem. Mais detalhe na malha e nas texturas | 28 MB |
-| [`elemarzinho.blend`](modelo/elemarzinho.blend) | Abrir e editar no Blender | 21 MB |
+| [`elemarzinho_alta.glb`](modelo/elemarzinho_alta.glb) | Vídeo e imagem. Mais detalhe na malha e nas texturas | 29 MB |
+| [`elemarzinho.blend`](modelo/elemarzinho.blend) | Abrir e editar no Blender | 22 MB |
 | [`marcador.glb`](modelo/marcador.glb) | A arma dele na luta. Basta pôr como filho do osso `mixamorig:RightHand`, já vem na posição certa | 16 KB |
 
 - **Esqueleto:** 54 ossos, com os nomes usados pelo Mixamo. Inclui todos os dedos e os olhos.
 - **Animações do dia a dia:** `Parado`, `Acenar`, `Andar` e `Falar`.
-- **Animações de luta:** `Guarda`, `Correr`, `Agachar`, `Saltar`, `Rolar`, `Defender`, `Riscar`, `Marcar`, `Mergulho`, `Atordoado`, `Cair` e `Vencer`. O rosto acompanha cada golpe. Todas ficam no lugar: quem desloca o personagem é o jogo. As que não são ciclo começam e terminam na `Guarda`.
+- **Animações de luta:** `Guarda`, `Avancar`, `Recuar`, `Correr`, `Agachar`, `Saltar`, `SaltoLongo`, `Rolar`, `Defender`, `Riscar`, `Marcar`, `Chute`, `Rasteira`, `Voadora`, `Mergulho`, `Atordoado`, `Cair` e `Vencer`. O rosto acompanha cada golpe. Todas ficam no lugar: quem desloca o personagem é o jogo. As que não são ciclo começam e terminam na `Guarda`.
 - **Rosto:** controles com os nomes usados pelo ARKit, como `jawOpen`, `mouthSmileLeft` e `eyeBlinkRight`.
 
 Ainda não foi testado com animações do Mixamo nem com captura de rosto pelo iPhone.
@@ -47,7 +47,7 @@ python3 montar.py
 
 ### Os movimentos de luta
 
-Eles nascem no [eximia FIGHT](https://github.com/ElemarJR/eximia-fight), onde cada golpe tem seu tempo. O `tools/gravar-movimentos.py` do jogo grava tudo em [`luta.json`](modelo/montagem/luta.json), e o [`luta.py`](modelo/montagem/luta.py) põe nos arquivos do personagem, sem tocar em malha nem textura.
+Eles nascem no [eximia FIGHT](https://github.com/ElemarJR/eximia-fight), onde cada golpe tem seu tempo e cada passo tem peso: o pé fica cravado no chão, a bacia oscila e o corpo absorve a queda. A caminhada do dia a dia também vem de lá. O `tools/gravar-movimentos.py` do jogo grava tudo em [`luta.json`](modelo/montagem/luta.json), e o [`luta.py`](modelo/montagem/luta.py) põe nos arquivos do personagem, sem tocar em malha nem textura.
 
 ```sh
 cd modelo/montagem
