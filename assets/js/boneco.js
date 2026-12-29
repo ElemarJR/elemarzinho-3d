@@ -45,7 +45,7 @@ const VISTAS = {
 };
 const LUTA = new Set(["Guarda", "Avancar", "Recuar", "Correr", "Agachar", "Saltar", "SaltoLongo", "Rolar", "Defender", "Riscar", "Marcar", "Chute", "Rasteira", "Voadora", "Mergulho", "Atordoado", "Cair", "Vencer"]);
 // Velocidade do chão em cada movimento, em m/s, medida na gravação. Com três números: só entre os dois instantes.
-const CHAO = { Andar: 1.11, Avancar: 2.62, Recuar: -2.06, Correr: 4.19, SaltoLongo: [5.15, 0.1, 1.65], Rolar: [3.4, 0.17, 0.67], Voadora: [2.6, 0.12, 0.83] };
+const CHAO = { Andar: 0.99, Avancar: 2.58, Recuar: -2.19, Correr: 4.84, SaltoLongo: [5.15, 0.1, 1.65], Rolar: [3.4, 0.17, 0.67], Voadora: [2.6, 0.12, 0.83] };
 // Movimentos que se leem melhor quase de lado
 const DE_LADO = /Avancar|Recuar|Correr|Salto|Chute|Rasteira|Voadora|Bicuda|Tampada|Empurrar/;
 // O que ele faz no capítulo "Em movimento", e por quantos segundos
