@@ -156,3 +156,17 @@ const olho = new IntersectionObserver(
   { threshold: 0.6 },
 );
 olho.observe(um(".rostos"));
+
+// Problemas conhecidos: cada botão leva o boneco ao ângulo, à expressão ou ao movimento em que a falha aparece.
+todos("[data-ver]").forEach((b) =>
+  b.addEventListener("click", () => {
+    const pedidos = b.dataset.ver.split(",").map((x) => x.split(":"));
+    const ver = (detail) => dispatchEvent(new CustomEvent("ver", { detail }));
+    ver();
+    // o que ficou de outro pedido sai antes
+    todos("#expressoes [aria-pressed=true]").forEach((x) => x.click());
+    if (!pedidos.some(([k]) => k === "a")) um('[data-a="Parado"]')?.click();
+    for (const [k, v] of pedidos) k === "v" ? ver(v) : um(`#mexa [data-${k}="${v}"]`)?.click();
+    um("#palco").scrollIntoView({ block: "center", behavior: reduzir.matches ? "auto" : "smooth" });
+  }),
+);

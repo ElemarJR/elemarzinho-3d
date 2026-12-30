@@ -70,11 +70,14 @@ Depois acesse [localhost na porta 8000](http://127.0.0.1:8000/).
 
 ## O que falta
 
-- [ ] Dar mais volume à asa do nariz, vista de perfil
-- [ ] Refazer a ponta da haste dos óculos, vista de frente
-- [ ] Alisar a gola nos ombros
-- [ ] Dar mais volume à orelha, vista por trás
-- [ ] Melhorar a pálpebra fechada
+A página mostra a ficha e a [lista do que ainda não bate com ela](https://elemarjr.github.io/elemarzinho-3d/#problemas).
+
+- [ ] [Alisar a orelha e apoiar a haste dos óculos, vistas de costas](https://github.com/ElemarJR/elemarzinho-3d/issues/3)
+- [ ] [Dar dobra à pálpebra fechada](https://github.com/ElemarJR/elemarzinho-3d/issues/4)
+- [ ] [Arredondar a boca no “ô” e na surpresa](https://github.com/ElemarJR/elemarzinho-3d/issues/5)
+- [ ] [Encher o nariz e curvar os óculos, de perfil](https://github.com/ElemarJR/elemarzinho-3d/issues/6)
+- [ ] [Baixar a sobrancelha na cara de bravo](https://github.com/ElemarJR/elemarzinho-3d/issues/7)
+- [ ] [Alisar a gola nos ombros](https://github.com/ElemarJR/elemarzinho-3d/issues/8)
 - [x] Criar os movimentos de luta
 - [x] Levar o modelo para o eximia FIGHT
 
