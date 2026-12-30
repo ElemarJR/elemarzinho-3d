@@ -55,7 +55,7 @@ const DE_LADO = /Avancar|Recuar|Correr|Salto|Chute|Rasteira|Voadora|Bicuda|Tampa
 // O que ele faz no capítulo "Em movimento", e por quantos segundos
 const DESFILE = [["Andar", 3.4], ["Correr", 3.4], ["Chute", 2.4], ["SaltoLongo", 2.7]];
 const EXPRESSOES = {
-  sorriso: { mouthSmileLeft: 1, mouthSmileRight: 1 },
+  sorriso: window.versaoFight ? {mouthSmileLeft:1, mouthSmileRight:1, mouthUpperUpLeft:.65, mouthUpperUpRight:.65, jawOpen:.14, browDownLeft:.8, browDownRight:.8} : { mouthSmileLeft: 1, mouthSmileRight: 1 },
   boca: { jawOpen: 1 },
   surpresa: { browInnerUp: 1, browOuterUpLeft: 1, browOuterUpRight: 1, eyeWideLeft: 1, eyeWideRight: 1 },
   bravo: { browDownLeft: 1, browDownRight: 1, eyeSquintLeft: 0.6, eyeSquintRight: 0.6, mouthFrownLeft: 0.8, mouthFrownRight: 0.8 },
@@ -221,7 +221,7 @@ function iniciar() {
     if (marcador) return;
     marcador = new THREE.Group();
     maoDireita.add(marcador);
-    new GLTFLoader().loadAsync("modelo/marcador.glb?v=2").then((g) => {
+    new GLTFLoader().loadAsync(window.pastaModelo + "marcador.glb?v=2").then((g) => {
       g.scene.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = true;
@@ -354,7 +354,7 @@ function iniciar() {
   }
 
   function vista(nome, ja) {
-    const [az, y, d, el] = VISTAS[nome];
+    const [az, y, d, el] = window.versaoFight && nome === "rosto" ? [0, 1.34, 6.8, 3.7] : VISTAS[nome];
     const estreito = Math.max(1, (/^rosto/.test(nome) ? 0.86 : nome === "golpe" ? 0.8 : 0.55) / cameraLab.aspect);
     const p = ponto(az, y, d * estreito, el);
     meta = { alvo: new THREE.Vector3(0, y, 0), p };
@@ -659,6 +659,7 @@ function iniciar() {
   window.modelo
     .then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b, ""))
     .then(async (g) => {
+      if (window.versaoFight) g.scene.scale.setScalar(0.90);
       const malhas = [], vistos = new Set();
       g.scene.traverse((o) => {
         if (o.isMesh) malhas.push(o);

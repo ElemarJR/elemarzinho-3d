@@ -10,7 +10,14 @@ O Elemarzinho nasceu como uma [ficha de personagem](modelo/ficha.png), com frent
 
 Ele é um dos lutadores do [eximia FIGHT](https://elemarjr.github.io/eximia-fight/).
 
-## O modelo
+## Duas versões
+
+A [comparação interativa](https://elemarjr.github.io/elemarzinho-3d/#dupla) coloca Original e Fight na mesma pose. Gire a câmera, pause o movimento e aproxime o rosto para conferir a expressão.
+
+- **Original** segue a ficha inicial. Os caminhos dos arquivos originais continuam disponíveis.
+- **[Fight](modelo/fight/)** adapta o personagem às proporções do vídeo. Veja a [ficha de estudo](modelo/fight/ficha.png), as [poses no jogo](modelo/fight/bancada.jpg) e os arquivos de [jogo](modelo/fight/elemarzinho_jogo.glb), [alta resolução](modelo/fight/elemarzinho_alta.glb) e [Blender](modelo/fight/elemarzinho.blend).
+
+## O modelo Original
 
 | Arquivo | Para que serve | Tamanho |
 | --- | --- | --- |
@@ -47,7 +54,7 @@ python3 montar.py
 
 ### Os movimentos de luta
 
-Eles nascem no [eximia FIGHT](https://github.com/ElemarJR/eximia-fight), onde cada golpe tem seu tempo e cada passo tem peso: o pé fica cravado no chão, a bacia oscila e o corpo absorve a queda. A caminhada do dia a dia também vem de lá. O `tools/gravar-movimentos.py` do jogo grava tudo em [`luta.json`](modelo/montagem/luta.json), e o [`luta.py`](modelo/montagem/luta.py) põe nos arquivos do personagem, sem tocar em malha nem textura.
+Eles nascem no [eximia FIGHT](https://github.com/ElemarJR/eximia-fight), onde cada golpe tem seu tempo e cada passo tem peso: o pé fica cravado no chão, a bacia oscila e o corpo absorve a queda. A caminhada do dia a dia também vem de lá. A versão Original mantém a gravação histórica em [`luta.json`](modelo/montagem/luta.json), e o [`luta.py`](modelo/montagem/luta.py) põe nos arquivos do personagem, sem tocar em malha nem textura.
 
 ```sh
 cd modelo/montagem
