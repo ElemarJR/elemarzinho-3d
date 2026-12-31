@@ -2,9 +2,9 @@
 
 # Elemarzinho em 3D
 
-**[Fight E2 em 3D e vídeo de referência](https://elemarjr.github.io/elemarzinho-3d/fight/)** · [Arquivos e montagem](modelo/fight/e2/)
+**[Fight E3 em 3D e vídeo de referência](https://elemarjr.github.io/elemarzinho-3d/fight/)** · [Arquivos e montagem](modelo/fight/e3/)
 
-A E2 é uma candidata separada. O laboratório anterior continua disponível com o Original e a primeira versão Fight.
+É possível alternar entre E3 e [E2](modelo/fight/e2/) com a mesma pose e a mesma câmera. O laboratório anterior continua disponível com o Original e a primeira versão Fight.
 
 **Saiu de um desenho. Hoje anda, fala e luta.**
 

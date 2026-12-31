@@ -1,4 +1,5 @@
-import { poses } from './poses-e2.mjs';
+const e3 = process.argv.includes('--e3');
+const { poses } = await import(e3 ? './e3/poses.mjs' : './poses-e2.mjs');
 // A malha e cada destino de expressão passam pela mesma transformação em repouso.
 // Não há escala no osso da cabeça durante a reprodução.
 import { NodeIO } from '@gltf-transform/core';
@@ -10,11 +11,13 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-const dest = resolve(process.argv[2] ?? '../fight/e2');
+const dest = resolve(
+  process.argv.slice(2).find((a) => !a.startsWith('--')) ?? (e3 ? '../fight/e3' : '../fight/e2'),
+);
 
 process.chdir(fileURLToPath(new URL('../../', import.meta.url)));
 const nome = 'elemarzinho';
-import { forma, remodelar } from './escultura.mjs';
+const { forma, remodelar } = await import(e3 ? './e3/escultura.mjs' : './escultura.mjs');
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const pasta = 'modelo/fight';
 function conferir() {
@@ -55,11 +58,14 @@ async function gerar(tipo) {
   olhos(root);
   await remodelar(doc);
   poses(doc);
-  root.getDefaultScene().setExtras({ variante: 'fight', revisao: 'E2' });
+  root.getDefaultScene().setExtras({ variante: 'fight', revisao: e3 ? 'E3' : 'E2' });
   await io.write(dest + '/' + arquivo, doc);
 }
 conferir();
-assert(![resolve(pasta), resolve('modelo')].includes(dest), 'Use uma pasta separada para a E2');
+assert(
+  ![resolve(pasta), resolve('modelo'), resolve(pasta, e3 ? 'e2' : 'e3')].includes(dest),
+  'Use uma pasta separada para a revisão',
+);
 mkdirSync(dest, { recursive: true });
 await gerar('jogo');
 if (process.argv.includes('--alta')) await gerar('alta');

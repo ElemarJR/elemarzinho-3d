@@ -21,7 +21,11 @@ let q = 199,
 const canvas = document.querySelector('canvas'),
   scene = new T.Scene(),
   cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
-const root = '../modelo/fight/e2/';
+const versions = new Map();
+const files = Array.from(document.querySelectorAll('.files a'), (a) => [a, a.getAttribute('href')]);
+const versionParam = new URLSearchParams(location.search).get('rev');
+let revision = versionParam === 'E2' ? 'E2' : 'E3';
+const modelPath = (rev) => '../modelo/fight/' + rev.toLowerCase() + '/web.glb';
 const imagePath = (n) => 'quadros/' + n + '.png';
 const mark = (el, v) => el.setAttribute('aria-pressed', String(v));
 const v = new T.Vector3();
@@ -52,8 +56,15 @@ function pose() {
   });
 }
 function apply() {
+  mark($('e2'), revision === 'E2');
+  mark($('e3'), revision === 'E3');
+  $('rev').textContent = revision;
+  $('files-title').textContent = 'Fight ' + revision;
+  document.title = 'Elemarzinho Fight · ' + revision + ' | Elemar Jr.';
+  for (const [a, path] of files)
+    a.href = path.replace('e3/', revision.toLowerCase() + '/').replace('E3.blend', revision + '.blend');
   $('ref').src = imagePath(q);
-  $('photo').src = imagePath('Blender-' + q);
+  $('photo').src = imagePath((revision === 'E2' ? '' : 'E3-') + 'Blender-' + q);
   $('time').textContent = (q / 24).toFixed(2).replace('.', ',') + ' s';
   $('video').href =
     'https://elemarjr.github.io/eximia-fight/assets/video/referencia.mp4#t=' +
@@ -68,7 +79,7 @@ function apply() {
   $('tools').hidden = !live;
   canvas.hidden = !model || !live;
   $('photo').hidden = !canvas.hidden;
-  $('title').textContent = canvas.hidden ? 'Blender · E2' : '3D · Fight E2';
+  $('title').textContent = (canvas.hidden ? 'Blender · ' : '3D · Fight ') + revision;
   $('note').textContent = failed
     ? 'O 3D não carregou. Exibindo os renders do Blender.'
     : !model
@@ -178,33 +189,79 @@ function paint() {
   renderer.render(scene, cam);
 }
 new ResizeObserver(request).observe($('result'));
-apply();
-async function open() {
+
+function prepare(rev) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  glb = await loader.loadAsync(root + 'web.glb');
-  if (glb.scene.userData.revisao !== 'E2') throw Error('A revisão E2 é necessária');
-  renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  model = glb.scene;
-  model.traverse((o) => {
-    if (!o.isMesh) return;
-    o.frustumCulled = false;
-    if (o.material.name === 'oculos_lente')
-      Object.assign(o.material, { transparent: true, opacity: 0.065, depthWrite: false });
-    if (o.material.name === 'dentes') o.material.emissive.setRGB(0.23, 0.21, 0.19);
+  return loader.loadAsync(modelPath(rev)).then((g) => {
+    if (g.scene.userData.revisao !== rev) throw Error('Revisão inesperada para ' + rev);
+    g.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      o.frustumCulled = false;
+      o.castShadow = o.material.name !== 'oculos_lente';
+      o.receiveShadow = true;
+      if (o.material.name === 'oculos_lente')
+        Object.assign(o.material, { transparent: true, opacity: 0.065, depthWrite: false });
+      if (o.material.name === 'dentes') o.material.emissive.setRGB(0.23, 0.21, 0.19);
+    });
+    return g;
   });
-  const key = new T.DirectionalLight(0xfff0dc, 1.55),
-    rim = new T.DirectionalLight(0xa6cfff, 2.1);
-  key.position.set(-2, 4, 4);
-  rim.position.set(2, 3, -3);
-  scene.add(model, key, rim, new T.AmbientLight(0xffffff, 2.28));
-  mixer = new T.AnimationMixer(model);
-  pose();
+}
+let requestId = 0;
+async function select(rev) {
+  const id = ++requestId;
+  revision = rev;
+  failed = false;
+  if (model) {
+    mixer.stopAllAction();
+    scene.remove(model);
+    model = null;
+  }
+  apply();
+  try {
+    if (!versions.has(rev)) versions.set(rev, prepare(rev));
+    const g = await versions.get(rev);
+    if (id !== requestId) return;
+    if (!renderer) {
+      renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      const key = new T.DirectionalLight(0xfff0dc, 2.27),
+        rim = new T.DirectionalLight(0xa6cfff, 2.1);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFShadowMap;
+      key.position.set(-2.1, 4, 4.3);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1536, 1536);
+      Object.assign(key.shadow.camera, {
+        left: -1.25,
+        right: 1.25,
+        top: 2.3,
+        bottom: -0.69,
+        near: 0.2,
+        far: 12,
+      });
+      key.shadow.camera.updateProjectionMatrix();
+      key.shadow.normalBias = 0.0031;
+      key.shadow.bias = -0.00019;
+      key.shadow.radius = 7;
+      rim.position.set(2, 3, -3);
+      scene.add(key, rim, new T.AmbientLight(0xffffff, 1.695));
+    }
+    glb = g;
+    model = glb.scene;
+    scene.add(model);
+    mixer = new T.AnimationMixer(model);
+    pose();
+  } catch (e) {
+    if (id !== requestId) return;
+    versions.delete(rev);
+    console.error(e);
+    failed = true;
+    model = null;
+  }
   apply();
 }
-open().catch((e) => {
-  console.error(e);
-  failed = true;
-  live = false;
-  apply();
-});
+for (const rev of ['E2', 'E3'])
+  $(rev.toLowerCase()).onclick = () => {
+    if (rev !== revision || failed) select(rev);
+  };
+select(revision);

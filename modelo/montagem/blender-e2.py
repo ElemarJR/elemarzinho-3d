@@ -1,13 +1,17 @@
-"""Importa o GLB E2, organiza o estúdio e monta as cinco poses na linha do tempo."""
+"""Importa o GLB Fight, organiza o estúdio e monta as cinco poses na linha do tempo."""
 from pathlib import Path
 import bpy,sys,math
 from mathutils import Vector
 argv=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
 pasta=Path(argv[0]).resolve()
+revisao='E3' if '--e3' in argv else 'E2'
+argv=[arg for arg in argv if arg!='--e3']
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(pasta/'elemarzinho_alta.glb'),bone_heuristic='BLENDER')
 s=bpy.context.scene
-s.name='Elemarzinho • Fight E2'
+if 'Caneta'+revisao not in bpy.data.objects:
+ raise ValueError('O GLB não corresponde à revisão '+revisao)
+s.name=f'Elemarzinho • Fight {revisao}'
 s.render.engine='CYCLES'
 s.cycles.samples=int(argv[1]) if len(argv)>1 else 32
 s.cycles.use_denoising=True
@@ -84,7 +88,7 @@ for area in bpy.context.screen.areas:
   area.spaces.active.overlay.show_overlays=False
 bpy.ops.file.pack_all()
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(pasta/'Elemarzinho-Fight-E2.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(pasta/f'Elemarzinho-Fight-{revisao}.blend'),compress=True)
 for i in [1,2,4,0,3]:
  q=markers[i][0]
  if len(argv)>2 and str(q) not in argv[2:]:continue

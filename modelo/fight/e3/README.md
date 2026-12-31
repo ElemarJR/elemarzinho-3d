@@ -1,0 +1,53 @@
+# Elemarzinho Fight E3
+
+[Comparar o modelo com o vídeo](https://elemarjr.github.io/elemarzinho-3d/fight/) · [Assistir à referência](https://elemarjr.github.io/eximia-fight/assets/video/referencia.mp4)
+
+A E3 é uma candidata para o eximia FIGHT. O Original, a primeira Fight e a E2 permanecem disponíveis. A E3 parte das malhas da primeira Fight, altera as proporções da cabeça, do corpo e dos óculos, reposiciona os olhos e remodela as expressões. O esqueleto mantém 54 ossos e 23 canais de expressão.
+
+## Comparação
+
+[Estúdio da E3](https://elemarjr.github.io/elemarzinho-3d/fight/) · [Abrir na E2](https://elemarjr.github.io/elemarzinho-3d/fight/?rev=E2) · [Arquivos da E2](../e2/)
+
+Ao alternar E2 e E3, o estúdio preserva pose, enquadramento escolhido, giro e zoom. O ajuste automático do tamanho considera a silhueta visível de cada modelo. O render do Blender usa uma câmera fixa por quadro. A referência mostra recortes dos quadros do vídeo.
+
+A E3 refaz o contorno do maxilar, as arcadas, o material das sobrancelhas, a direção dos olhos e a relação entre cabeça, tronco e membros. Os dedos da mão direita contornam o eixo do marcador. A mão esquerda se apoia na perna nas duas poses de joelhos e segura a outra extremidade do marcador no fecho.
+
+## Arquivos
+
+- [Projeto Blender](Elemarzinho-Fight-E3.blend) com texturas incorporadas, cinco câmeras e iluminação de estúdio. Abre no sorriso, no quadro 199. Use os marcadores na linha do tempo para trocar de cena.
+- [GLB em alta resolução](elemarzinho_alta.glb) para edição e [GLB do jogo](elemarzinho_jogo.glb) para integração.
+- [GLB do visualizador](web.glb) derivado do GLB do jogo com Meshopt e texturas WebP. O visualizador verifica a revisão E3 antes de montar a cena. A iluminação, a transparência das lentes e o tratamento dos dentes diferem entre o Blender e o navegador.
+
+## Referências
+
+Cada clipe Video contém uma pose fixa extraída do estudo do [vídeo a 24 quadros por segundo](https://elemarjr.github.io/eximia-fight/assets/video/referencia.mp4). A linha do tempo mantém cada pose até a próxima marca. Os 22 movimentos anteriores continuam disponíveis separadamente.
+
+| Quadro | Clipe | Cena |
+| --- | --- | --- |
+| 181 | Video181 | Surpresa de joelhos |
+| 199 | Video199 | Sorriso de joelhos, mão esquerda apoiada na perna |
+| 315 | Video315 | Impacto de perfil, com o oponente fora do estudo |
+| 589 | Video589 | Mergulho com o marcador erguido |
+| 703 | Video703 | Fecho com o olhar no marcador |
+
+O marcador integrado é filho da mão direita e aparece nas cinco poses. Nos movimentos anteriores, ele fica oculto para o jogo continuar a usar o acessório externo. As cinco poses incluem ajustes locais de posição dos ombros e da cabeça. O alcance dos braços e o avanço do joelho dianteiro no impacto são ajustados na pose. A escala da cabeça é definida na malha e permanece constante. Ao comparar, considere que a câmera do estudo é ortográfica e que o vídeo corta parte das pernas no impacto.
+
+## Reconstrução
+
+Desde a raiz do repositório, com Node.js e Python com o módulo bpy 5.3.1 instalado, os comandos abaixo substituem os arquivos gerados da E3. Os quadros de referência em fight/quadros são mantidos.
+
+```sh
+cd modelo/montagem
+npm ci
+npm test
+node reconstruir.mjs ../fight/e3 --alta --e3
+node web-e2.mjs ../fight/e3/elemarzinho_jogo.glb ../fight/e3/web.glb
+node verificar-e2.mjs --e3
+python3 blender-e2.py ../fight/e3 32 --e3
+for f in ../fight/e3/Blender-*.png
+do
+  mv "$f" "../../fight/quadros/E3-$(basename "$f")"
+done
+```
+
+Para inspecionar o comparador, sirva a raiz do projeto com um servidor HTTP local e abra /fight/. Os módulos, as fontes e arquivos 3D do comparador estão no repositório.

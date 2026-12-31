@@ -382,3 +382,35 @@ input {
     gap: 7px;
   }
 }
+
+.selectors {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.selectors .modes {
+  display: flex;
+  align-items: center;
+}
+@media (max-width: 920px) {
+  .intro {
+    flex-direction: column;
+    align-items: start;
+  }
+  .selectors {
+    width: 100%;
+    gap: 8px;
+  }
+  .selectors .modes:last-child {
+    flex: 1;
+  }
+  .selectors .modes button {
+    white-space: nowrap;
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 365px) {
+  .selectors .modes button {
+    padding: 8px;
+  }
+}

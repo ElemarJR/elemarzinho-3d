@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Elemarzinho Fight · E2 | Elemar Jr.</title>
+    <title>Elemarzinho Fight · E3 | Elemar Jr.</title>
     <meta
       name="description"
       content="Explore a reconstrução em 3D do Elemarzinho ao lado dos cinco quadros do vídeo de eximia FIGHT que orientaram a modelagem."
     />
     <link rel="icon" href="../assets/img/favicon.png" />
-    <link rel="stylesheet" href="estudio.css" />
+    <link rel="stylesheet" href="estudio.css?v=3" />
     <script type="importmap">
       { "imports": { "three": "../assets/js/three.module.min.js" } }
     </script>
@@ -22,12 +22,17 @@
     <main>
       <div class="intro">
         <div>
-          <small>eximia FIGHT　 /　 Estudo E2</small>
+          <small>eximia FIGHT　 /　 Estudo <span id="rev">E3</span></small>
           <h1>Elemarzinho<span>.</span></h1>
         </div>
-        <div class="modes" role="group" aria-label="Visualização">
-          <button id="live" aria-pressed="true">Modelo 3D</button
-          ><button id="bake" aria-pressed="false">Blender</button>
+        <div class="selectors">
+          <div class="modes" role="group" aria-label="Versão Fight">
+            <button id="e2" aria-pressed="false">E2</button><button id="e3" aria-pressed="true">E3</button>
+          </div>
+          <div class="modes" role="group" aria-label="Visualização">
+            <button id="live" aria-pressed="true">Modelo 3D</button
+            ><button id="bake" aria-pressed="false">Blender</button>
+          </div>
         </div>
       </div>
       <div id="poses" role="group" aria-label="Quadros de referência">
@@ -43,9 +48,9 @@
           <div id="source"><img id="ref" src="quadros/199.png" alt="Quadro do vídeo de referência" /></div>
         </section>
         <section>
-          <h2 id="title">Fight · E2</h2>
+          <h2 id="title">Fight · E3</h2>
           <div id="result">
-            <img id="photo" src="quadros/Blender-199.png" alt="Renderização do Blender" /><canvas
+            <img id="photo" src="quadros/E3-Blender-199.png" alt="Renderização do Blender" /><canvas
               hidden
               tabindex="0"
               aria-label="Gire o modelo com as setas ou arrastando"
@@ -55,7 +60,8 @@
       </div>
       <div class="bar">
         <div class="modes">
-          <button id="body" aria-pressed="true">Corpo</button><button id="head" aria-pressed="false">Rosto</button>
+          <button id="body" aria-pressed="true">Corpo</button
+          ><button id="head" aria-pressed="false">Rosto</button>
         </div>
         <div id="tools">
           <label>Giro <input id="angle" type="range" min="-180" max="180" step="1" value="0" /></label
@@ -68,19 +74,19 @@
         <a id="video" target="_blank" rel="noopener">Ver trecho do vídeo ↗</a>
       </div>
       <div id="arquivos">
-        <h2>Arquivos <span>Fight E2</span></h2>
+        <h2>Arquivos <span id="files-title">Fight E3</span></h2>
         <p>
-          As cinco poses estão nos quadros 181, 199, 315, 589 e 703 do Blender. O modelo mantém o esqueleto de 54
-          ossos e os 22 movimentos da versão anterior.
+          As cinco poses estão nos quadros 181, 199, 315, 589 e 703 do Blender. O modelo mantém o esqueleto de
+          54 ossos e os 22 movimentos da versão anterior.
         </p>
         <div class="files">
-          <a href="../modelo/fight/e2/Elemarzinho-Fight-E2.blend" download>Projeto Blender ↓</a>
-          <a href="../modelo/fight/e2/elemarzinho_alta.glb" download>GLB em alta resolução ↓</a>
-          <a href="../modelo/fight/e2/elemarzinho_jogo.glb" download>GLB para o jogo ↓</a>
-          <a href="../modelo/fight/e2/web.glb" download>GLB do visualizador ↓</a>
+          <a href="../modelo/fight/e3/Elemarzinho-Fight-E3.blend" download>Projeto Blender ↓</a>
+          <a href="../modelo/fight/e3/elemarzinho_alta.glb" download>GLB em alta resolução ↓</a>
+          <a href="../modelo/fight/e3/elemarzinho_jogo.glb" download>GLB para o jogo ↓</a>
+          <a href="../modelo/fight/e3/web.glb" download>GLB do visualizador ↓</a>
         </div>
       </div>
     </main>
-    <script type="module" src="estudio.js"></script>
+    <script type="module" src="estudio.js?v=3"></script>
   </body>
 </html>
