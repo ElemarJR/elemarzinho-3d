@@ -136,11 +136,44 @@
         gap: 13px;
       }
     }
+    #mix {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0 8px;
+      font-weight: 550;
+    }
+    #mix input {
+      width: min(250px, 32vw);
+      accent-color: #7af2da;
+      margin: 0;
+    }
+    #mix output {
+      min-width: 3ch;
+      text-align: right;
+      color: #7af2da;
+    }
+    #sobre {
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (max-width: 520px) {
+      #mix {
+        flex-wrap: wrap;
+        font-size: 12px;
+      }
+      #mix input {
+        flex: 1;
+      }
+      #mix label {
+        max-width: 155px;
+      }
+    }
   </style>
   <main>
     <header>
       <div>
-        <small>EXIMIA FIGHT &nbsp; / &nbsp; ESTUDO ZERO</small>
+        <small>EXIMIA &nbsp; / &nbsp; FIGHT ZERO</small>
         <h1>Elemarzinho</h1>
       </div>
       <strong id="nome"></strong>
@@ -160,7 +193,7 @@
       </figure>
       <figure>
         <figcaption>Blender</figcaption>
-        <div><img id="blender" alt="Renderização do modelo" /></div>
+        <div><img id="blender" alt="Renderização do modelo" /><img id="sobre" alt="" /></div>
       </figure>
       <figure>
         <figcaption>3D interativo</figcaption>
@@ -174,6 +207,12 @@
         ><button id="reverse">Lado oposto</button><button id="reset">Restaurar vista</button>
       </div>
     </footer>
+    <p id="mix">
+      <label for="mistura">Sobrepor vídeo ao Blender</label
+      ><input type="range" min="0" max="100" step="1" value="0" id="mistura" /><output for="mistura" id="valor"
+        >0%</output
+      >
+    </p>
     <p>
       A câmera é estimada a partir do vídeo. O modelo usa íris verdes. No impacto, a referência corta os pés.
     </p>
@@ -185,11 +224,11 @@
     Object.assign(window, {
       modelo: 'Elemarzinho-Zero.glb',
       shots: {
-        181: [212, 179, 1, 'Susto'],
-        199: [212, 179, 1, 'Sorriso'],
-        315: [291, 173, 0.936, 'Impacto'],
-        589: [260, 102, 0.644, 'Mergulho'],
-        703: [258, 145, 0.819, 'Fecho'],
+        181: [213, 179, 1, 'Susto'],
+        199: [213, 178, 1, 'Sorriso'],
+        315: [291.5, 174, 0.923, 'Impacto'],
+        589: [259, 99, 0.635, 'Mergulho'],
+        703: [257, 145, 0.818, 'Fecho'],
       },
       imagens: {
         181: '../../../fight/quadros/181.png',

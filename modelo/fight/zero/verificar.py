@@ -1,0 +1,60 @@
+"""Valida o arquivo entregue ou uma nova geração do modelo, sem iniciar o Blender."""
+
+import json
+import struct
+import sys
+from pathlib import Path
+
+
+def validar(arquivo):
+    bruto = arquivo.read_bytes()
+    assinatura, versao, tamanho, n, tipo = struct.unpack_from("<4s4I", bruto, 0)
+    assert (assinatura, versao, tamanho, tipo) == (b"glTF", 2, len(bruto), 0x4E4F534A)
+    gltf = json.loads(bruto[20 : 20 + n])
+    comprimento, formato = struct.unpack_from("<II", bruto, 20 + n)
+    assert formato == 0x004E4942 and comprimento + n + 28 == tamanho
+    dados = memoryview(bruto)[28 + n :]
+    for bloco in gltf["bufferViews"]:
+        assert bloco.get("byteOffset", 0) + bloco["byteLength"] <= len(dados)
+
+    def valores(indice):
+        a = gltf["accessors"][indice]
+        b = gltf["bufferViews"][a["bufferView"]]
+        assert a["componentType"] == 5126 and "byteStride" not in b
+        pos = b.get("byteOffset", 0) + a.get("byteOffset", 0)
+        return struct.unpack_from(f"<{a['count']}f", dados, pos)
+
+    assert len(gltf["skins"]) == 1
+    ossos = gltf["skins"][0]["joints"]
+    assert len(ossos) == 18
+    malhas = gltf["meshes"]
+    assert len(malhas) == 94
+    nos = gltf["nodes"]
+    rosto = next(i for i, no in enumerate(nos) if no.get("name") == "Rosto")
+    formas = malhas[nos[rosto]["mesh"]]["extras"]["targetNames"]
+    quadros = {
+        "Video199": None,
+        "Video315": "Impacto",
+        "Video181": "Susto",
+        "Video589": "Mergulho",
+        "Video703": "Fecho",
+    }
+    assert len(gltf["animations"]) == len(quadros)
+    assert {a["name"] for a in gltf["animations"]} == set(quadros)
+    assert set(formas) == set(quadros.values()) - {None}
+    for clipe in gltf["animations"]:
+        canais = clipe["channels"]
+        alvos = {(c["target"]["node"], c["target"]["path"]): c["sampler"] for c in canais}
+        assert len(alvos) == len(canais)
+        assert all((osso, canal) in alvos for osso in ossos for canal in ("translation", "rotation"))
+        amostra = clipe["samplers"][alvos[rosto, "weights"]]
+        assert valores(amostra["input"]) == (0.0, 1.0)
+        pesos = tuple(float(nome == quadros[clipe["name"]]) for nome in formas)
+        assert valores(amostra["output"]) == pesos * 2, clipe["name"]
+    print(
+        f"{arquivo.name} contém {len(ossos)} ossos, {len(malhas)} malhas e {len(quadros)} poses verificadas."
+    )
+
+
+if __name__ == "__main__":
+    validar(Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("Elemarzinho-Zero.glb"))

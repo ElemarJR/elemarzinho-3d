@@ -16,21 +16,44 @@ const orbit = new OrbitControls(camera, render.domElement);
 orbit.minZoom = 0.58;
 orbit.maxZoom = 6;
 orbit.enablePan = true;
-const luz = (x, y, z, p, col) => {
+// A sombra só precisa ser recalculada quando a pose muda.
+render.shadowMap.enabled = true;
+render.shadowMap.type = T.PCFShadowMap;
+render.shadowMap.autoUpdate = false;
+const luz = (x, y, z, p, col, sombra = false) => {
   const l = new T.DirectionalLight(col, p);
   l.position.set(x, y, z);
   scene.add(l);
+  if (sombra) {
+    l.castShadow = true;
+    l.target.position.set(0, -0.46, 0);
+    scene.add(l.target);
+    Object.assign(l.shadow.camera, { left: -1.21, right: 1.21, top: 1.25, bottom: -1.25, near: 1, far: 15 });
+    l.shadow.camera.updateProjectionMatrix();
+    l.shadow.mapSize.set(1024, 1024);
+    l.shadow.bias = -0.00014;
+    l.shadow.normalBias = 0.0019;
+    l.shadow.radius = 5;
+    l.shadow.intensity = 0.69;
+  }
 };
-scene.add(new T.HemisphereLight(0xfff4ee, 0xced1e1, 1.15));
-luz(-3, 6, 5, 1.97, 0xffefee);
-luz(3, 2, 4, 0.54, 0xffece2);
-luz(4, 7, -6, 2.35, 0xffddad);
-luz(-4, 1, -5, 1.47, 0xc9c9ff);
+scene.add(new T.HemisphereLight(0xfffafa, 0xe1edff, 1.2));
+luz(-2.8, 6, 5, 1.53, 0xfff2ec, true);
+luz(-1, 0, 5, 0.39, 0xf4fbff);
+luz(4, 1, 4, 0.48, 0xffedf1);
+luz(4.5, 7, -1.4, 1.64, 0xffdab2);
+luz(-5.6, 3, -4.8, 1.52, 0xd3d8ff);
 let face = true,
   pose = 199,
   mixer,
   glb;
 const shots = window.shots;
+function misturar() {
+  const nivel = $('mistura').valueAsNumber;
+  $('sobre').style.opacity = nivel / 100;
+  $('valor').textContent = nivel + '%';
+}
+$('mistura').oninput = misturar;
 function draw() {
   render.render(scene, camera);
 }
@@ -54,12 +77,16 @@ function sync() {
   a.paused = true;
   mixer.update(0);
   scene.updateMatrixWorld(true);
+  render.shadowMap.needsUpdate = true;
   let img = $('original');
   img.src = window.imagens[pose];
   let px = 100 / (span * 250 * k);
   img.style.width = 848 * px + '%';
   img.style.left = 50 - x * px + '%';
   img.style.top = 50 - (y - cy * 250 * k) * px + '%';
+  $('sobre').src = img.src;
+  $('sobre').style.cssText = img.style.cssText;
+  misturar();
   $('nome').textContent = label + ' · ' + pose;
   $('blender').src = window.renders[(face ? '' : 'corpo') + pose];
   for (const b of document.querySelectorAll('[data-pose]'))
@@ -81,7 +108,11 @@ new GLTFLoader().load(
     scene.add(g.scene);
     mixer = new T.AnimationMixer(g.scene);
     g.scene.traverse((o) => {
-      if (o.isMesh) o.frustumCulled = false;
+      if (o.isMesh) {
+        o.frustumCulled = false;
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
     });
     for (const b of document.querySelectorAll('[data-pose]'))
       b.onclick = () => {
@@ -96,7 +127,10 @@ new GLTFLoader().load(
       face = false;
       sync();
     };
-    $('reset').onclick = sync;
+    $('reset').onclick = () => {
+      $('mistura').value = 0;
+      sync();
+    };
     $('plus').onclick = () => {
       camera.zoom = Math.min(6, camera.zoom * 1.24);
       camera.updateProjectionMatrix();
