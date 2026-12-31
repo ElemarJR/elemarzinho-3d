@@ -2,6 +2,10 @@
 
 # Elemarzinho em 3D
 
+**[Fight E2 em 3D e vídeo de referência](https://elemarjr.github.io/elemarzinho-3d/fight/)** · [Arquivos e montagem](modelo/fight/e2/)
+
+A E2 é uma candidata separada. O laboratório anterior continua disponível com o Original e a primeira versão Fight.
+
 **Saiu de um desenho. Hoje anda, fala e luta.**
 
 O Elemarzinho nasceu como uma [ficha de personagem](modelo/ficha.png), com frente, perfil e costas. A partir dessa única imagem, o Claude criou um modelo 3D com esqueleto, expressões e 22 animações, 18 delas de luta.
