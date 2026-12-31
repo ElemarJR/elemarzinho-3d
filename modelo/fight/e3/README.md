@@ -10,6 +10,8 @@ A E3 é uma candidata para o eximia FIGHT. O Original, a primeira Fight e a E2 p
 
 Ao alternar E2 e E3, o estúdio preserva pose, enquadramento escolhido, giro e zoom. O ajuste automático do tamanho considera a silhueta visível de cada modelo. O render do Blender usa uma câmera fixa por quadro. A referência mostra recortes dos quadros do vídeo.
 
+Na vista de corpo da E3, o recorte usa a projeção da pose na escala estimada do vídeo. No quadro 315 o vídeo termina antes dos pés. O estúdio mostra a imagem até esse limite e mantém os dois tênis visíveis no 3D. O ângulo de referência é de −79°. A posição dos pés foi estimada pelo apoio das solas e pela direção das pernas.
+
 A E3 refaz o contorno do maxilar, as arcadas, o material das sobrancelhas, a direção dos olhos e a relação entre cabeça, tronco e membros. Os dedos da mão direita contornam o eixo do marcador. A mão esquerda se apoia na perna nas duas poses de joelhos e segura a outra extremidade do marcador no fecho.
 
 ## Arquivos
@@ -24,13 +26,15 @@ Cada clipe Video contém uma pose fixa extraída do estudo do [vídeo a 24 quadr
 
 | Quadro | Clipe | Cena |
 | --- | --- | --- |
-| 181 | Video181 | Surpresa de joelhos |
-| 199 | Video199 | Sorriso de joelhos, mão esquerda apoiada na perna |
-| 315 | Video315 | Impacto de perfil, com o oponente fora do estudo |
-| 589 | Video589 | Mergulho com o marcador erguido |
-| 703 | Video703 | Fecho com o olhar no marcador |
+| [181](https://elemarjr.github.io/elemarzinho-3d/fight/?rev=E3&q=181) | Video181 | Surpresa de joelhos |
+| [199](https://elemarjr.github.io/elemarzinho-3d/fight/?rev=E3&q=199) | Video199 | Sorriso de joelhos, mão esquerda apoiada na perna |
+| [315](https://elemarjr.github.io/elemarzinho-3d/fight/?rev=E3&q=315) | Video315 | Impacto de perfil, com o oponente fora do estudo |
+| [589](https://elemarjr.github.io/elemarzinho-3d/fight/?rev=E3&q=589) | Video589 | Mergulho com o marcador erguido |
+| [703](https://elemarjr.github.io/elemarzinho-3d/fight/?rev=E3&q=703) | Video703 | Fecho com o olhar no marcador tampado |
 
-O marcador integrado é filho da mão direita e aparece nas cinco poses. Nos movimentos anteriores, ele fica oculto para o jogo continuar a usar o acessório externo. As cinco poses incluem ajustes locais de posição dos ombros e da cabeça. O alcance dos braços e o avanço do joelho dianteiro no impacto são ajustados na pose. A escala da cabeça é definida na malha e permanece constante. Ao comparar, considere que a câmera do estudo é ortográfica e que o vídeo corta parte das pernas no impacto.
+O marcador integrado é filho da mão direita e aparece nas cinco poses. A tampa da ponta acompanha o marcador no fecho e fica oculta nos outros quatro quadros. Nos movimentos anteriores, ele fica oculto para o jogo continuar a usar o acessório externo. As cinco poses incluem ajustes locais de posição dos ombros e da cabeça. O alcance dos braços e o avanço do joelho dianteiro no impacto são ajustados na pose. A escala da cabeça é definida na malha e permanece constante. Ao comparar, considere que a câmera do estudo é ortográfica e que o vídeo corta parte das pernas no impacto.
+
+O gerador usa a posição dos cotovelos em pixels do vídeo e uma profundidade estimada em metros. Essas coordenadas servem para calcular as transformações do esqueleto durante a montagem. As poses podem ser vistas de qualquer ângulo. A verificação da E3 cobre as translações dos membros, a tampa no fecho e o contato de ambas as solas com o chão no impacto, com tolerância de 2 mm nos três GLBs.
 
 ## Reconstrução
 

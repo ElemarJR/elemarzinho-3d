@@ -1,8 +1,52 @@
+import { Matrix4, Vector3 } from 'three';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+
+// Amostra uma pose fixa e calcula a altura das solas com os mesmos pesos do GLB.
+function conferirImpacto(root, channels, file) {
+  for (const c of channels) {
+    const target = c.getTargetNode(),
+      value = c.getSampler().getOutput();
+    if (c.getTargetPath() === 'translation') target.setTranslation(value.getElement(0, []));
+    if (c.getTargetPath() === 'rotation') target.setRotation(value.getElement(0, []));
+  }
+  for (const name of ['sola_D', 'sola_E']) {
+    const mesh = root.listMeshes().find((m) => m.getName() === name);
+    assert(mesh, file + ' ' + name);
+    const skin = root
+        .listNodes()
+        .find((n) => n.getMesh() === mesh)
+        .getSkin(),
+      bind = skin.getInverseBindMatrices();
+    const matrices = skin
+      .listJoints()
+      .map((bone, i) =>
+        new Matrix4()
+          .fromArray(bone.getWorldMatrix())
+          .multiply(new Matrix4().fromArray(bind.getElement(i, []))),
+      );
+    let min = Infinity;
+    const v = new Vector3(),
+      p = new Vector3();
+    for (const primitive of mesh.listPrimitives()) {
+      const positions = primitive.getAttribute('POSITION');
+      const joints = primitive.getAttribute('JOINTS_0');
+      const weights = primitive.getAttribute('WEIGHTS_0');
+      for (let i = 0; i < positions.getCount(); i++) {
+        p.fromArray(positions.getElement(i, []));
+        const ids = joints.getElement(i, []),
+          w = weights.getElement(i, []);
+        let y = 0;
+        for (let j = 0; j < w.length; j++) if (w[j]) y += w[j] * v.copy(p).applyMatrix4(matrices[ids[j]]).y;
+        min = Math.min(min, y);
+      }
+    }
+    assert(Math.abs(min) < 0.002, file + ' Video315 ' + name + ' fora do piso em ' + min + ' m');
+  }
+}
 
 await MeshoptDecoder.ready;
 const io = new NodeIO()
@@ -49,6 +93,39 @@ for (const file of ['elemarzinho_alta', 'elemarzinho_jogo', 'web']) {
   assert.deepEqual(marker.getScale(), [0, 0, 0]);
   for (const clip of scene.listAnimations().filter((a) => shots.includes(a.getName()))) {
     const ch = clip.listChannels();
+    if (revision === 'E3') {
+      const cover = ch.find(
+        (c) => c.getTargetNode().getName() === 'TampaFecho' && c.getTargetPath() === 'scale',
+      );
+      assert(cover, file + ' tampa em ' + clip.getName());
+      const closed = clip.getName() === 'Video703';
+      assert(
+        cover
+          .getSampler()
+          .getOutput()
+          .getArray()
+          .every((x) => (closed ? x > 0 : x === 0)),
+        file + ' tampa em ' + clip.getName(),
+      );
+      // As poses guardam o comprimento dos segmentos junto com a rotação.
+      // Sem a translação o GLB volta à distância da posição de repouso.
+      for (const suffix of ['LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftLeg', 'RightLeg']) {
+        const channel = ch.find(
+          (c) =>
+            c.getTargetPath() === 'translation' &&
+            c
+              .getTargetNode()
+              .getName()
+              .endsWith(':' + suffix),
+        );
+        const name = file + ' ' + clip.getName() + ' ' + suffix;
+        assert(channel, name);
+        const xyz = channel.getSampler().getOutput().getElement(0, []);
+        const length = Math.hypot(...xyz);
+        assert(length > 0.09 && length < 0.45, name + ' comprimento ' + length);
+      }
+    }
+
     assert(ch.some((c) => c.getTargetPath() === 'weights'));
     assert(
       ch.some(
@@ -65,6 +142,15 @@ for (const file of ['elemarzinho_alta', 'elemarzinho_jogo', 'web']) {
     for (const joint of skeleton(scene))
       assert(ch.some((c) => c.getTargetNode() === joint && c.getTargetPath() === 'rotation'));
   }
+  if (revision === 'E3')
+    conferirImpacto(
+      scene,
+      scene
+        .listAnimations()
+        .find((a) => a.getName() === 'Video315')
+        .listChannels(),
+      file,
+    );
   console.log(
     file,
     skeleton(scene).length,

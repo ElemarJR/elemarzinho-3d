@@ -30,22 +30,26 @@ export function arcada(doc, mesh, p) {
   const bone = p.getAttribute('JOINTS_0').getElement(0, []);
   for (let i = 0; i <= N; i++) {
     const u = (i / N) * 2 - 1,
-      x = (sup ? 0.102 : 0.094) * Math.sin(u * 1.27),
+      x = (sup ? 0.119 : 0.117) * Math.sin(u * 1.27),
       a = Math.abs(x);
-    const incisal = (sup ? 1.394 : 1.405) + (sup ? 1.29 : 1.05) * x * x;
-    const z0 = (sup ? 0.29 : 0.287) - 4.26 * x * x - 197 * x ** 4;
-    const sep = Math.exp(-((Math.sin(u * 4 * Math.PI) / 0.215) ** 2));
+    const incisal = (sup ? 1.394 : 1.405) + (sup ? 1.892 : 1.621) * x * x;
+    const z0 = (sup ? 0.29 : 0.287) - 4.26 * x * x - 134 * x ** 4;
+    const passo = u * (sup ? 4 : 4.65) + 0.038 * Math.sin(9 * u) + 0.024 * Math.sin(19 * u);
+    const sep = Math.exp(-((Math.sin(passo * Math.PI) / 0.228) ** 2));
     for (const [j, [h, d]] of section.entries()) {
-      const y = incisal + (sup ? 1 : -1) * (h * (sup ? 0.06 : 0.043) + sep * 0.00061);
+      const y =
+        incisal +
+        (sup ? 1 : -1) * (h * (sup ? 0.061 : 0.056) + sep * 0.0016 + 0.0014 * Math.sin(8.5 * u + 0.6));
       const z = z0 - d - sep * 0.00058 - h * h * 0.008;
       vertices.push(x, y, z);
       const brightness =
-        (sup ? 1 : 0.81) * (1 - 0.17 * sep - 0.15 * h - 0.16 * u * u - 0.678 * Math.exp(-h * 9));
+        (sup ? 1 : 0.81) *
+        (1 - 0.226 * sep - 0.027 * Math.cos(17 * u) - 0.15 * h - 0.16 * u * u - 0.678 * Math.exp(-h * 9));
       colors.push(brightness, brightness, brightness);
       joints.push(...bone);
       weights.push(1, 0, 0, 0);
       uv.push(i / N, h);
-      jaw.push(0, sup ? -0.0118 : -0.064, sup ? 0 : -0.026);
+      jaw.push(0, sup ? -0.0118 : -0.064, sup ? 0 : -0.021);
       funnel.push(-x * 0.49, sup ? 0.014 : -0.031, -0.019);
       if (i < N) {
         const k = i * count + j,

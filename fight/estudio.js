@@ -10,7 +10,19 @@ const frames = {
   589: { body: [245, 174, 250], face: [257, 100, 104], angle: -34 },
   703: { body: [257, 253, 356], face: [258, 146, 142], angle: -12 },
 };
-let q = 199,
+// Centro e altura da silhueta E3 em pixels do vídeo (848 × 480).
+// O quadro de impacto termina antes das solas. O modelo inteiro permanece visível.
+const bodyE3 = {
+  181: [211, 256, 322],
+  199: [211, 256, 322],
+  315: [275, 297, 400],
+  589: [252, 177, 255],
+  703: [251, 253, 359],
+};
+let lighting;
+const params = new URLSearchParams(location.search);
+const initialFrame = Number(params.get('q'));
+let q = Object.hasOwn(frames, initialFrame) ? initialFrame : 199,
   head = false,
   live = true,
   model,
@@ -23,10 +35,10 @@ const canvas = document.querySelector('canvas'),
   cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
 const versions = new Map();
 const files = Array.from(document.querySelectorAll('.files a'), (a) => [a, a.getAttribute('href')]);
-const versionParam = new URLSearchParams(location.search).get('rev');
+const versionParam = params.get('rev');
 let revision = versionParam === 'E2' ? 'E2' : 'E3';
-const modelPath = (rev) => '../modelo/fight/' + rev.toLowerCase() + '/web.glb';
-const imagePath = (n) => 'quadros/' + n + '.png';
+const modelPath = (rev) => '../modelo/fight/' + rev.toLowerCase() + '/web.glb' + (rev === 'E3' ? '?v=f78' : '');
+const imagePath = (n) => 'quadros/' + n + '.png' + (String(n).startsWith('E3-') ? '?v=f78' : '');
 const mark = (el, v) => el.setAttribute('aria-pressed', String(v));
 const v = new T.Vector3();
 let cache = [],
@@ -62,7 +74,9 @@ function apply() {
   $('files-title').textContent = 'Fight ' + revision;
   document.title = 'Elemarzinho Fight · ' + revision + ' | Elemar Jr.';
   for (const [a, path] of files)
-    a.href = path.replace('e3/', revision.toLowerCase() + '/').replace('E3.blend', revision + '.blend');
+    a.href =
+      path.replace('e3/', revision.toLowerCase() + '/').replace('E3.blend', revision + '.blend') +
+      (revision === 'E3' ? '?v=f78' : '');
   $('ref').src = imagePath(q);
   $('photo').src = imagePath((revision === 'E2' ? '' : 'E3-') + 'Blender-' + q);
   $('time').textContent = (q / 24).toFixed(2).replace('.', ',') + ' s';
@@ -87,6 +101,7 @@ function apply() {
       : live
         ? 'Arraste para girar. Use o zoom para conferir os detalhes.'
         : 'Renderização da mesma pose no Blender com iluminação de estúdio.';
+  if (q === 315 && !head && !failed && model) $('note').textContent += ' O vídeo corta os pés.';
   request();
 }
 function reset() {
@@ -150,8 +165,10 @@ function paint() {
     h = $('result').clientHeight,
     f = frames[q];
   if (!w || !h) return;
-  const [x, y, dy] = head ? f.face : f.body;
-  const height = head ? Math.min(h * 0.79, w * 0.91) : Math.min(h * 0.906, w * (q === 589 ? 1.12 : 1.39));
+  const [x, y, dy] = head ? f.face : revision === 'E3' ? bodyE3[q] : f.body;
+  const height = head
+    ? Math.min(h * 0.79, w * 0.91)
+    : Math.min(h * 0.906, w * (q === 315 && revision === 'E3' ? 1.024 : q === 589 ? 1.12 : 1.39));
   const k = height / dy;
   fit($('ref'), x, y, k, w, h, 848);
   const [cx, cy, ch] = {
@@ -244,8 +261,18 @@ async function select(rev) {
       key.shadow.bias = -0.00019;
       key.shadow.radius = 7;
       rim.position.set(2, 3, -3);
-      scene.add(key, rim, new T.AmbientLight(0xffffff, 1.695));
+      const fill = new T.DirectionalLight(0xffe3d7, 0);
+      fill.position.set(-4, 2, -1);
+      const ambient = new T.AmbientLight(0xffffff, 1.695);
+      scene.add(key, rim, fill, ambient);
+      lighting = { key, fill, ambient };
     }
+    const { key, fill, ambient } = lighting;
+    const current = revision === 'E3';
+    key.position.set(...(current ? [-3.15, 3.68, 4.02] : [-2.1, 4, 4.3]));
+    key.intensity = current ? 2.95 : 2.27;
+    fill.intensity = current ? 1.31 : 0;
+    ambient.intensity = current ? 1.395 : 1.695;
     glb = g;
     model = glb.scene;
     scene.add(model);
