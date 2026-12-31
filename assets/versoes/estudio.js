@@ -1,0 +1,335 @@
+import * as T from 'three';
+import { expressoesE3 } from '../../modelo/montagem/e3/expressoes.mjs?v=f78';
+import { GLTFLoader } from '../js/lib/GLTFLoader.js';
+import { MeshoptDecoder } from '../js/lib/meshopt_decoder.module.js';
+
+const area = document.querySelector('#dupla');
+const tela = area.querySelector('canvas'),
+  aviso = area.querySelector('output');
+const controle = (id) => area.querySelector('#' + id);
+const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+let visivel = false,
+  rodando = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tempo = 0,
+  angulo = 0,
+  dados,
+  antes = 0,
+  pedido;
+const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 20);
+
+let estudio = true,
+  original,
+  arena,
+  solicitacao = 0;
+async function carregar(fight) {
+  const [g, arma] = await Promise.all([
+    gltf.loadAsync(fight ? 'modelo/fight/e3/web.glb?v=f78' : 'modelo/elemarzinho_leve.glb'),
+    gltf.loadAsync(fight ? 'modelo/fight/marcador.glb' : 'modelo/marcador.glb'),
+  ]);
+  if (fight && g.scene.userData.revisao !== 'E3') throw Error('Fight E3 ausente');
+  const cena = new T.Scene();
+  const luz = new T.DirectionalLight(0xfff0dc, 2.95),
+    fill = new T.DirectionalLight(0xffe3d7, 1.31),
+    rim = new T.DirectionalLight(0xa6cfff, 2.1);
+  luz.position.set(-3.15, 3.68, 4.02);
+  fill.position.set(-4, 2, -1);
+  rim.position.set(2, 3, -3);
+  luz.castShadow = true;
+  luz.shadow.mapSize.set(1536, 1536);
+  Object.assign(luz.shadow.camera, { left: -1.25, right: 1.25, top: 2.3, bottom: -0.69, near: 0.2, far: 12 });
+  luz.shadow.camera.updateProjectionMatrix();
+  luz.shadow.normalBias = 0.0031;
+  luz.shadow.bias = -0.00019;
+  cena.add(g.scene, luz, fill, rim, new T.AmbientLight(0xffffff, 1.395));
+  const faces = [];
+  g.scene.traverse((o) => {
+    if (o.isBone && /RightHand$/.test(o.name)) o.add(arma.scene);
+    if (o.morphTargetDictionary) faces.push(o);
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    o.receiveShadow = true;
+    o.castShadow = o.material.name !== 'oculos_lente';
+    if (!o.castShadow) Object.assign(o.material, { transparent: true, opacity: 0.065, depthWrite: false });
+    if (fight && o.material.name === 'dentes') o.material.emissive.setRGB(0.23, 0.21, 0.19);
+  });
+  const corpo = new T.AnimationMixer(g.scene),
+    acessorio = new T.AnimationMixer(arma.scene);
+  let acao, objeto;
+  function pose() {
+    const n = estudio ? 'Parado' : controle('gesto').value;
+    corpo.stopAllAction();
+    acessorio.stopAllAction();
+    acao = corpo.clipAction(T.AnimationClip.findByName(g.animations, n)).reset().play();
+    const clipe = T.AnimationClip.findByName(arma.animations, n);
+    objeto = clipe && acessorio.clipAction(clipe).reset().play();
+    arma.scene.visible = !['Acenar', 'Andar', 'Falar', 'Parado'].includes(n);
+  }
+  function quadro(t) {
+    acao.time = (t % 1) * acao.getClip().duration;
+    corpo.update(0);
+    if (objeto) {
+      objeto.time = (t % 1) * objeto.getClip().duration;
+      acessorio.update(0);
+    }
+    const expr = estudio ? '' : controle('humor').value;
+    if (!expr) return;
+    const pesos = fight
+      ? expressoesE3[expr]
+      : {
+          sorriso: { mouthSmile: 1, mouthUpperUp: 0.62, jawOpen: 0.15, browDown: 0.7 },
+          susto: { eyeWide: 0.8, browOuterUp: 0.8, browInnerUp: 0.8, jawOpen: 0.8 },
+          esforco: { mouthFrown: 0.8, mouthUpperUp: 0.8, jawOpen: 0.29, browDown: 0.92 },
+        }[expr];
+    for (const o of faces)
+      for (const [key, i] of Object.entries(o.morphTargetDictionary))
+        o.morphTargetInfluences[i] = pesos?.[key.replace(/(Left|Right)$/, '')] ?? 0;
+  }
+  const head = g.scene.getObjectByName('mixamorigHead');
+  return {
+    cena,
+    pose,
+    quadro,
+    centro: () => head.localToWorld(new T.Vector3(0, fight ? 0.29 : 0.225, 0)),
+    altura: fight ? 1.91 : 1.73,
+    duracao: () => acao.getClip().duration,
+    revisao: g.scene.userData.revisao,
+  };
+}
+let renderer,
+  modo = 'dupla',
+  elevacao = 0,
+  zoom = 1,
+  rosto = false;
+const painel = tela.parentElement,
+  deslocamento = new T.Vector3();
+const vistas = area.querySelectorAll('[data-vista]');
+const limitar = T.MathUtils.clamp;
+function marcarVista(b) {
+  for (const x of vistas) x.setAttribute('aria-pressed', x === b);
+}
+function mostrar(valor) {
+  modo = painel.dataset.modo = valor;
+  for (const b of area.querySelectorAll('[data-modelo]'))
+    b.setAttribute('aria-pressed', b.dataset.modelo === valor);
+  tela.setAttribute(
+    'aria-label',
+    { original: 'Original', fight: 'Fight E3', dupla: 'Original à esquerda e Fight E3 à direita' }[valor],
+  );
+
+  pedir();
+}
+const params = new URLSearchParams(location.search);
+const inicial = params.get('modelo') || (controle('lab') && params.get('versao'));
+if (['original', 'fight'].includes(inicial)) mostrar(inicial);
+for (const b of area.querySelectorAll('[data-modelo]'))
+  b.onclick = () => {
+    mostrar(b.dataset.modelo);
+    const url = new URL(location.href);
+    if (controle('lab')) url.searchParams.delete('versao');
+    if (modo === 'dupla') url.searchParams.delete('modelo');
+    else url.searchParams.set('modelo', modo);
+    url.hash = 'dupla';
+    history.replaceState(history.state, '', url);
+  };
+function girar(a, e) {
+  angulo = Math.atan2(Math.sin(a), Math.cos(a));
+  elevacao = limitar(e, -1.53, 1.53);
+  if (controle('giro')) controle('giro').value = (angulo * 180) / Math.PI;
+  marcarVista(null);
+  pedir();
+}
+const fontes = area.querySelectorAll('[data-fonte]');
+const controles = area.querySelector('fieldset');
+async function trocar(fonte) {
+  if (!renderer) return;
+  const seq = ++solicitacao;
+  const est = fonte === 'estudio';
+  aviso.hidden = false;
+  aviso.textContent = 'Carregando 3D…';
+  try {
+    const [base, fight] = await Promise.all([(original ??= carregar(false)), (arena ??= carregar(true))]);
+    if (seq !== solicitacao) return;
+    dados = [base, fight];
+    estudio = est;
+    painel.dataset.revisao = fight.revisao;
+    painel.dataset.fonte = fonte;
+    for (const x of fontes) x.setAttribute('aria-pressed', x.dataset.fonte === fonte);
+    controles.hidden = est;
+    controles.disabled = est;
+    controle('baixarPose').hidden = !est;
+
+    dados.forEach((d) => d.pose());
+    tempo = 0;
+    aviso.hidden = true;
+    pausar();
+  } catch (e) {
+    if (seq !== solicitacao) return;
+    console.error(e);
+    aviso.textContent = 'Falha ao abrir o 3D. Selecione o modo para tentar de novo.';
+    arena = null;
+    if (!dados) original = null;
+  }
+}
+for (const b of fontes)
+  b.onclick = () => {
+    const url = new URL(location.href);
+    if (b.dataset.fonte === 'arena') url.searchParams.set('fonte', 'arena');
+    else url.searchParams.delete('fonte');
+    url.hash = 'dupla';
+    history.replaceState(history.state, '', url);
+    trocar(b.dataset.fonte);
+  };
+function enquadrar(b) {
+  rosto = b.dataset.vista === 'rosto';
+  painel.dataset.detail = rosto;
+  zoom = 1;
+  deslocamento.set(0, 0, 0);
+  if (!rosto) girar((+b.dataset.graus * Math.PI) / 180, 0);
+  marcarVista(b);
+  pedir();
+}
+for (const b of vistas) b.onclick = () => enquadrar(b);
+function repor() {
+  enquadrar(vistas[0]);
+}
+function ampliar(fator) {
+  zoom = limitar(zoom * fator, 0.48, 6);
+  pedir();
+}
+for (const b of area.querySelectorAll('[data-lente]'))
+  b.onclick = () => {
+    const op = b.dataset.lente;
+    if (op === 'inicio') repor();
+    else ampliar(op === 'mais' ? 1.25 : 0.8);
+  };
+function pedir() {
+  if (visivel && dados && !pedido) pedido = requestAnimationFrame(pintar);
+}
+function pintar(agora) {
+  pedido = 0;
+  if (!visivel) return;
+  if (!estudio && rodando && antes) tempo += Math.min((agora - antes) / 1000, 0.08) / dados[0].duracao();
+  antes = agora;
+  const quantos = modo === 'dupla' ? 2 : 1;
+  const w = Math.floor(tela.clientWidth / quantos),
+    h = tela.clientHeight;
+  if (!w || !h) return;
+  if (
+    tela.width !== Math.floor(quantos * w * renderer.getPixelRatio()) ||
+    tela.height !== Math.floor(h * renderer.getPixelRatio())
+  )
+    renderer.setSize(quantos * w, h, false);
+  const lista = quantos === 2 ? dados : [dados[modo === 'fight' ? 1 : 0]];
+  lista.forEach((d, i) => {
+    d.quadro(tempo);
+    const k = d.altura / 2;
+    const centro = rosto ? d.centro() : new T.Vector3(0, k, 0);
+    const salto = !estudio && /Saltar|Voadora|SaltoLongo|Mergulho/.test(controle('gesto').value);
+    if (salto && !rosto) centro.y += 0.44;
+
+    const v = rosto ? Math.max(0.565, (0.55 * h) / w) : Math.max(salto ? 1.78 : 1.16, (0.68 * h) / w);
+    camera.top = (v * k) / zoom;
+    camera.bottom = -camera.top;
+    camera.right = (camera.top * w) / h;
+    camera.left = -camera.right;
+    centro.addScaledVector(deslocamento, k);
+    camera.position.setFromSphericalCoords(5, Math.PI / 2 - elevacao, angulo).add(centro);
+    camera.lookAt(centro);
+    camera.updateProjectionMatrix();
+    renderer.setViewport(i * w, 0, w, h);
+    renderer.setScissor(i * w, 0, w, h);
+    renderer.render(d.cena, camera);
+  });
+  if (!estudio && rodando) pedir();
+}
+function pausar() {
+  controle('pausa').textContent = rodando ? 'Pausar' : 'Reproduzir';
+  antes = 0;
+  pedir();
+}
+controle('pausa').onclick = () => {
+  rodando = !rodando;
+  pausar();
+};
+controle('gesto').onchange = () => {
+  tempo = 0;
+  dados.forEach((d) => d.pose());
+  rodando = true;
+  pausar();
+};
+controle('humor').onchange = () => {
+  dados.forEach((d) => d.pose());
+  pedir();
+};
+if (controle('giro')) controle('giro').oninput = (e) => girar((+e.target.value * Math.PI) / 180, elevacao);
+const toques = new Map();
+function gesto() {
+  const [a, b] = toques.values();
+  return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.hypot(a.x - b.x, a.y - b.y) } : a;
+}
+tela.oncontextmenu = (e) => e.preventDefault();
+tela.onpointerdown = (e) => {
+  tela.setPointerCapture(e.pointerId);
+  toques.set(e.pointerId, e);
+};
+tela.onlostpointercapture = tela.onpointerup = tela.onpointercancel = (e) => toques.delete(e.pointerId);
+tela.onpointermove = (e) => {
+  if (!toques.has(e.pointerId)) return;
+  const a = gesto();
+  toques.set(e.pointerId, e);
+  const b = gesto();
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  if (toques.size > 1 || e.buttons === 2 || e.shiftKey) {
+    if (a.r && b.r) ampliar(b.r / a.r);
+    const passo = (2 * camera.top) / tela.clientHeight;
+    deslocamento
+      .add(new T.Vector3(-dx, dy, 0).applyQuaternion(camera.quaternion).multiplyScalar(passo))
+      .clampLength(0, 2);
+    pedir();
+  } else girar(angulo - (dx * 6) / tela.clientWidth, elevacao + (dy * 4) / tela.clientHeight);
+};
+tela.addEventListener(
+  'wheel',
+  (e) => {
+    if (controle('viewer') && !e.ctrlKey && !e.metaKey && !controle('viewer').classList.contains('amplo'))
+      return;
+    e.preventDefault();
+    ampliar(Math.exp(-limitar(e.deltaY, -200, 200) * 0.002));
+  },
+  { passive: false },
+);
+tela.onkeydown = (e) => {
+  const acao = {
+    ArrowLeft: () => girar(angulo - 0.12, elevacao),
+    ArrowRight: () => girar(angulo + 0.12, elevacao),
+    ArrowUp: () => girar(angulo, elevacao + 0.12),
+    ArrowDown: () => girar(angulo, elevacao - 0.12),
+    '+': () => ampliar(1.2),
+    '-': () => ampliar(1 / 1.2),
+    Home: () => repor(),
+  }[e.key];
+  if (acao) {
+    e.preventDefault();
+    acao();
+  }
+};
+new ResizeObserver(pedir).observe(tela);
+new IntersectionObserver(async ([entrada]) => {
+  visivel = entrada.isIntersecting;
+  antes = 0;
+  if (!visivel) return;
+  if (!renderer)
+    try {
+      renderer = new T.WebGLRenderer({ canvas: tela, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setScissorTest(true);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFShadowMap;
+      await trocar(params.get('fonte') === 'arena' ? 'arena' : 'estudio');
+    } catch (e) {
+      console.error(e);
+      aviso.textContent = 'Não foi possível abrir a comparação em 3D. As fichas estão disponíveis abaixo.';
+    }
+  pedir();
+}).observe(tela);
