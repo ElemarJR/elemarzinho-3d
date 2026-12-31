@@ -37,13 +37,14 @@ const luz = (x, y, z, p, col, sombra = false) => {
     l.shadow.intensity = 0.69;
   }
 };
-scene.add(new T.HemisphereLight(0xfffafa, 0xe1edff, 1.2));
-luz(-2.8, 6, 5, 1.53, 0xfff2ec, true);
+scene.add(new T.HemisphereLight(0xfffafa, 0xeee2e1, 1.23));
+luz(-1.65, 5.6, 5.3, 1.55, 0xfff2ec, true);
 luz(-1, 0, 5, 0.39, 0xf4fbff);
 luz(4, 1, 4, 0.48, 0xffedf1);
-luz(4.5, 7, -1.4, 1.64, 0xffdab2);
-luz(-5.6, 3, -4.8, 1.52, 0xd3d8ff);
-let isolada = false,
+luz(4.5, 7, -0.88, 1.97, 0xffdab2);
+luz(-5.6, 3, -4.8, 1.46, 0xdde3ff);
+let frontal = false,
+  isolada = false,
   face = true,
   pose = 199,
   mixer,
@@ -64,6 +65,12 @@ function size() {
   draw();
 }
 function mostrarCabeca() {
+  // Só a coluna interativa muda de orientação. O centro da cabeça é a origem.
+  const [yaw, pitch, roll] = shots[pose].slice(4).map(T.MathUtils.degToRad);
+  glb.scene.quaternion.identity();
+  if (frontal) glb.scene.quaternion.setFromEuler(new T.Euler(pitch, yaw, roll, 'ZXY')).invert();
+  $('frente').setAttribute('aria-pressed', frontal);
+  $('modo').textContent = frontal ? '3D interativo · rosto de frente' : '3D interativo';
   $('isolar').setAttribute('aria-pressed', isolada);
   glb.scene.traverse((o) => {
     if (!o.isMesh) return;
@@ -74,7 +81,7 @@ function mostrarCabeca() {
   draw();
 }
 function sync() {
-  if (!face) isolada = false;
+  if (!face) isolada = frontal = false;
   mostrarCabeca();
   const [x, y, k, label] = shots[pose];
   const span = (face ? 206 : 452) / 250,
@@ -122,6 +129,17 @@ new GLTFLoader().load(
     mixer = new T.AnimationMixer(g.scene);
     g.scene.traverse((o) => {
       if (o.isMesh) {
+        // A cor dos vértices escurece a cavidade oral. Evitar o brilho especular ali.
+        if (o.name === 'Rosto') {
+          o.material = o.material.clone();
+          o.material.onBeforeCompile = (shader) => {
+            const etapa = '#include <roughnessmap_fragment>';
+            shader.fragmentShader = shader.fragmentShader.replace(
+              etapa,
+              etapa + '\n roughnessFactor = mix(0.98, roughnessFactor, smoothstep(0.12,0.54,diffuseColor.r));',
+            );
+          };
+        }
         o.frustumCulled = false;
         o.castShadow = true;
         o.receiveShadow = true;
@@ -140,7 +158,14 @@ new GLTFLoader().load(
       face = false;
       sync();
     };
+    $('frente').onclick = () => {
+      frontal = !frontal;
+      face = true;
+      isolada = frontal;
+      sync();
+    };
     $('isolar').onclick = () => {
+      frontal = false;
       isolada = !isolada;
       if (!face) {
         face = true;
@@ -148,7 +173,7 @@ new GLTFLoader().load(
       } else mostrarCabeca();
     };
     $('reset').onclick = () => {
-      isolada = false;
+      isolada = frontal = false;
       $('mistura').value = 0;
       sync();
     };

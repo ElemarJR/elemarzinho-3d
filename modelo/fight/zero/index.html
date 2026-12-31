@@ -196,7 +196,7 @@
         <div><img id="blender" alt="Renderização do modelo" /><img id="sobre" alt="" /></div>
       </figure>
       <figure>
-        <figcaption>3D interativo</figcaption>
+        <figcaption id="modo">3D interativo</figcaption>
         <div id="view"><canvas id="tela"></canvas></div>
       </figure>
     </section>
@@ -204,6 +204,7 @@
       <span id="status">Abrindo o modelo…</span>
       <div class="group">
         <button id="minus" aria-label="Reduzir">−</button><button id="plus" aria-label="Ampliar">+</button
+        ><button id="frente" aria-pressed="false">Rosto de frente</button
         ><button id="isolar" aria-pressed="false">Isolar cabeça no 3D</button
         ><button id="reverse">Lado oposto</button><button id="reset">Restaurar vista</button>
       </div>
@@ -215,7 +216,8 @@
       >
     </p>
     <p>
-      A câmera é estimada a partir do vídeo. O modelo usa íris castanhas. No impacto, a referência corta os pés.
+      Use “Rosto de frente” e troque de pose para comparar as expressões com a mesma orientação no 3D. A câmera
+      é estimada a partir do vídeo. O modelo usa íris castanhas. No impacto, a referência corta os pés.
     </p>
   </main>
   <script type="importmap">
@@ -225,11 +227,11 @@
     Object.assign(window, {
       modelo: 'Elemarzinho-Zero.glb',
       shots: {
-        181: [213, 179, 1, 'Susto'],
-        199: [213, 178, 1, 'Sorriso'],
-        315: [291.5, 175.4, 0.923, 'Impacto'],
-        589: [259, 99, 0.635, 'Mergulho'],
-        703: [257, 145, 0.818, 'Fecho'],
+        181: [213, 179, 1, 'Susto', 5.35, 3.95, 1.35],
+        199: [213, 178, 1, 'Sorriso', 5.45, 3.55, 2.85],
+        315: [291.5, 175.4, 0.923, 'Impacto', 57.3, 1.03, -6.2],
+        589: [259, 99, 0.635, 'Mergulho', 39.6, -4.45, -16.9],
+        703: [257, 145, 0.818, 'Fecho', 17.74, 11.04, -5.92],
       },
       imagens: {
         181: '../../../fight/quadros/181.png',

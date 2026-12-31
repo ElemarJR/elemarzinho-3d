@@ -4,15 +4,23 @@ Modelo independente com cinco poses reconstruídas a partir dos quadros do víde
 
 [Comparação dos rostos](rostos.png) · [Corpo inteiro](poses.png) · [Giro no navegador](giro.png) · [Cena do Blender](Elemarzinho-Zero.blend) · [Modelo 3D](Elemarzinho-Zero.glb)
 
+## Expressões
+
+[Antes e depois com a cabeça de frente](frente.png) · [Vídeo, versão anterior e nova versão](expressoes.png)
+
+A vista frontal mantém a mesma câmera e a mesma luz nas cinco poses. No sorriso, uma bochecha sobe mais que a outra e a pálpebra inferior acompanha o canto da boca. No impacto, os olhos se contraem e os dentes se apertam. No susto, a testa acompanha a elevação das sobrancelhas. No mergulho, o olhar se dirige para baixo. No fecho, as pálpebras baixam e as sobrancelhas relaxam.
+
 ## Cabeça e mandíbula
 
-O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`8a14146`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
+O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`08b4c5c`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
 
 A [verificação da mandíbula](controle.png) usa os quadros [315](../../../fight/quadros/315.png) e [319](referencia-319.png) do vídeo. A segunda linha conserva a cabeça de impacto com uma aproximação da posição do braço e do marcador quatro quadros depois. Essa configuração serve apenas para inspeção. O arquivo 3D contém os cinco clipes da tabela. As [vistas sem o braço](rotacao.png) mostram o mesmo impacto no Blender com a câmera em quatro posições.
 
 ## Verificação visual
 
 Na raiz do repositório, execute `python3 -m http.server 8000 --bind 127.0.0.1` e abra [o comparador local](http://127.0.0.1:8000/modelo/fight/zero/). A terceira coluna carrega o GLB diretamente. Arraste para girar, use a roda para ampliar e restaure a vista para comparar as três colunas. O controle **Sobrepor vídeo ao Blender** coloca o quadro de referência sobre a segunda coluna com a transparência escolhida. **Isolar cabeça no 3D** oculta o corpo e o marcador na terceira coluna para inspecionar a mandíbula. **Restaurar vista** exibe o corpo novamente e zera a sobreposição.
+
+Ative **Rosto de frente** e alterne as poses para comparar os gestos sem a inclinação da cabeça. Apenas a terceira coluna muda de orientação. Você pode girar e ampliar o rosto. A troca de pose recentraliza a vista. Para sair do modo frontal, desative o botão, alterne o isolamento, selecione o corpo inteiro ou restaure a vista.
 
 | Cena | Quadro no Blender | Quadro do vídeo | Clipe GLB |
 | --- | --- | --- | --- |
@@ -42,4 +50,6 @@ Para reproduzir a segunda linha da verificação, use uma cópia do gerador com 
 
 Execute `python3 verificar.py` para validar a estrutura do GLB, a cor das duas íris, os ossos, os clipes e a expressão facial de cada quadro. Para validar uma nova geração, use `python3 verificar.py saida/Elemarzinho-Zero.glb`.
 
-O modelo anterior continua disponível no histórico do Git em `8a14146`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.
+Com o mesmo ambiente Python usado na geração, execute `python3 verificar_arcadas.py` ou `python3 verificar_arcadas.py saida/Elemarzinho-Zero.blend`. O teste projeta raios de frente em direção aos vértices das duas arcadas nas cinco poses. Verifica se os dentes visíveis estão dentro da abertura da boca e se ficam ocultos no susto e no fecho. A verificação depende da ordem dos anéis e das 256 colunas da malha do rosto.
+
+O modelo anterior continua disponível no histórico do Git em `08b4c5c`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.
