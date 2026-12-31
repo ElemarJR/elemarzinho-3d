@@ -30,6 +30,22 @@ def validar(arquivo):
     malhas = gltf["meshes"]
     assert len(malhas) == 94
     nos = gltf["nodes"]
+    # A cor efetiva das íris está nos vértices, multiplicada pelo material.
+    iris = [no for no in nos if no.get("name", "").startswith("Íris ")]
+    assert len(iris) == 2
+    for no in iris:
+        primitiva = malhas[no["mesh"]]["primitives"][0]
+        material = gltf["materials"][primitiva["material"]]
+        assert material["name"] == "Castanho"
+        fator = material["pbrMetallicRoughness"].get("baseColorFactor", [1] * 4)
+        cores = gltf["accessors"][primitiva["attributes"]["COLOR_0"]]
+        assert cores["componentType"] == 5126 and cores["type"] == "VEC3"
+        bloco = gltf["bufferViews"][cores["bufferView"]]
+        inicio = bloco.get("byteOffset", 0) + cores.get("byteOffset", 0)
+        for i in range(cores["count"]):
+            cor = struct.unpack_from("<3f", dados, inicio + i * bloco.get("byteStride", 12))
+            r, g, b = (canal * m for canal, m in zip(cor, fator))
+            assert r > g > b > 0, no["name"]
     rosto = next(i for i, no in enumerate(nos) if no.get("name") == "Rosto")
     formas = malhas[nos[rosto]["mesh"]]["extras"]["targetNames"]
     quadros = {

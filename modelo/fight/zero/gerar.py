@@ -26,7 +26,7 @@ s.render.image_settings.file_format = "PNG"
 s.view_settings.view_transform = "Standard"
 s.view_settings.exposure = -0.185
 s.world = bpy.data.worlds.new("Luz ambiente")
-s.world.color = (0.29, 0.268, 0.333)
+s.world.color = (0.344, 0.299, 0.395)
 # Coordenadas de desenho. X horizontal, Y vertical e Z para a frente.
 U = 1 / 250
 C = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)
@@ -74,12 +74,12 @@ def mat(name, color, rough=0.57, glow=0, paint=False):
 
 mat("Pele", "ef9975", 0.42, paint=True)
 mat("Pêssego", "f09a77")
-mat("Osso", "fff8f4", 0.58, 0.021, paint=True)
+mat("Osso", "fff8f4", 0.58, 0.105, paint=True)
 mat("Narinas", "7d3025")
-mat("Armação", "090811", 0.325)
+mat("Armação", "08070c", 0.38)
 mat("Aço", "ded1c5", 0.26)
 mat("Esclera", "f0e4e0", 0.5, 0.01, paint=True)
-mat("Verde", "ffffff", 0.37, paint=True)
+mat("Castanho", "ffffff", 0.37, paint=True)
 mat("Pupila", "090c10", 0.24)
 mat("Luz", "ffffff", 0.15, 0.8)
 allmesh = {}
@@ -173,7 +173,7 @@ def ball(name, p, r, material, R=None, n=32):
     if material == "Esclera":
         # A borda e a porção superior ficam sob a sombra da pálpebra.
         luz = (
-            0.98 - 0.38 * smooth(0.09, 0.73, np.sin(b)) - 0.4 * smooth(0.91, 0.05, np.cos(a) * np.cos(b))
+            0.92 - 0.5 * smooth(-0.04, 0.68, np.sin(b)) - 0.4 * smooth(0.91, 0.05, np.cos(a) * np.cos(b))
         )
         col = np.array(rgba("fff0e6")[:3]) * luz[..., None]
     return grid(name, pt + p, material, True, col=col)
@@ -207,69 +207,74 @@ def path3(points, n=36):
 # e da nuca são independentes. A abertura da boca segue dois anéis labiais.
 width = [
     (-85, 0.1),
-    (-84, 7.9),
-    (-81, 16.9),
-    (-77, 23.4),
-    (-71, 31.53),
-    (-65, 40.21),
-    (-53, 51.33),
-    (-38, 56.52),
-    (-22, 60.3),
-    (-4, 61),
-    (14, 62.8),
-    (27, 62.4),
-    (42, 59),
-    (58, 52),
-    (70, 42),
-    (80, 27),
-    (85, 13),
-    (86, 6.1),
+    (-84, 7.24),
+    (-81, 14.55),
+    (-77, 20.58),
+    (-73, 27.18),
+    (-69, 33.1),
+    (-63, 39.25),
+    (-57, 44.39),
+    (-48, 50.45),
+    (-41, 53.49),
+    (-32, 56.3),
+    (-22, 58.45),
+    (-4, 60.52),
+    (14, 61.7),
+    (27, 60.8),
+    (42, 57.75),
+    (58, 51.67),
+    (70, 40.7),
+    (80, 26),
+    (85, 12),
     (86.3, 0.1),
 ]
 front = [
-    (-85, 33),
-    (-83, 44),
-    (-79, 52.1),
-    (-72, 58.35),
-    (-63, 62.1),
-    (-53, 66.1),
-    (-43, 68.6),
+    (-85, 43),
+    (-83, 51.7),
+    (-79, 57.6),
+    (-72, 62.7),
+    (-63, 64.58),
+    (-53, 65.67),
+    (-43, 68.3),
     (-30, 71),
     (-13, 71),
-    (1, 67),
-    (14, 68.4),
-    (28, 68),
-    (44, 63),
-    (58, 55),
-    (70, 45),
-    (80, 29),
-    (85, 14),
-    (86, 7),
-    (86.3, 1),
+    (1, 72.45),
+    (14, 77.6),
+    (21, 78.81),
+    (31, 78.61),
+    (43, 74.56),
+    (55, 64.2),
+    (70, 50),
+    (80, 30),
+    (85, 13),
+    (86.3, 0),
 ]
 back = [
-    (-85, 33),
-    (-81, 7),
-    (-71, -9.45),
-    (-58, -28.6),
-    (-44, -47.9),
-    (-27, -63),
-    (-8, -71),
-    (9, -75),
-    (23, -76),
-    (38, -72),
-    (55, -64),
-    (70, -50),
-    (80, -30),
-    (85, -12),
-    (86.3, 1),
+    (-85, 43),
+    (-81, 18),
+    (-76, 4),
+    (-71, -11.64),
+    (-62, -28.23),
+    (-55, -39.66),
+    (-45, -55.04),
+    (-27, -72.2),
+    (-8, -81.2),
+    (5, -83),
+    (15, -82.3),
+    (25, -80.4),
+    (38, -73.8),
+    (55, -62.2),
+    (70, -47),
+    (80, -31),
+    (85, -13),
+    (86.3, 0),
 ]
 # A expressão só altera os tecidos do rosto.
 # meia largura da boca, altura central, elevação do canto, abertura, sorriso
 gestos = {
     199: (36.7, -46, 16.4, 10.85, 1),
     181: (19.2, -46.85, -3.37, 4.87, 0),
-    315: (44.5, -47.45, -4.45, 29.28, 0.66),
+    315: (42.24, -49.95, 4.69, 28.28, 0.74),
     589: (40.4, -44, 15.65, 16.95, 1),
     703: (30.2, -48.8, 11.6, 1.36, 0.46),
 }
@@ -283,9 +288,9 @@ def labios(x):
     m = h + up * f**2.1 * fall
     gap = g * np.maximum(0, 1 - f**2.2) ** 0.86
     if q == 315:
-        gap = g * (0.58 + 0.81 * f * f) * np.maximum(0, 1 - f**7.1) ** 0.498
-        m = h + (up * f**6 + 4.29 * G(f - 0.71, 0.256)) * fall
-        m += 1.15 * G(f - 0.915, 0.105) * fall
+        gap = g * (0.375 + 0.969 * f * f) * np.maximum(0, 1 - f**8.51) ** 0.427
+        m = h + (up * f**6 + 6.44 * G(f - 0.772, 0.421)) * fall
+        m -= 4.12 * G(f - 0.956, 0.085) * fall
     return m, gap
 
 
@@ -313,11 +318,19 @@ def volume(x, y):
     z -= 3.85 * G(x, 13) * G(y + 33, 3.55)
     z -= 1.28 * G(a - 15.7, 2.35) * G(y + 26.2, 4.4)
     z += 1.2 * G(x, 11) * G(y + 20.4, 6.1)
-    z -= 1.03 * G(x, 12) * G(y + 60, 3.75)
+    if q == 315:
+        # No impacto os músculos projetam os lábios e o queixo avança.
+        z += (
+            6.26 * G(y + 49, 29) * G(a, 39)
+            - 3.61 * G(y + 56, 5.24) * G(a, 16)
+            + 5.93 * G(y + 23, 11) * G(a, 19)
+        )
+
+    z -= 1.32 * G(x, 14) * G(y + 60, 3.9)
     z += 2.75 * G(x, 11.5) * G(y + 26.8, 5.9) + 1.61 * G(x, 12.9) * G(y + 23.1, 8.5)
     z += (6.2 + sm * 7.1) * G(a - 39, 15) * G(y + 22 - sm * 5.01, 11.66)
     z -= (sm * 7.5 + (-4.85 if q == 315 else 0)) * G(a - w, 6.5) * G(y - h - up, 6.2)
-    z += 2.15 * G(a, 17) * G(y + 68, 7.75) + 2.93 * G(a - 32, 15) * G(y + 37, 18)
+    z += 2.3 * G(a, 16.5) * G(y + 70.6, 7.1) + 2.93 * G(a - 32, 15) * G(y + 37, 18)
     # A ponta e as asas emergem da ponte por uma união arredondada.
     for cx, cy, cz, rx, ry, rz in [(0, -22.7, 78.6, 11.6, 10.4, 10.2), (10, -24.5, 74.9, 6.1, 5.9, 7.8)]:
         rr = 1 - ((a - cx) / rx) ** 2 - ((y - cy) / ry) ** 2
@@ -360,7 +373,11 @@ def face():
     upper = mid + gap * 0.5
     v = np.linspace(0, 1, 65)[:, None]
     ylo = -85 + (lower + 85) * np.sin(pi / 2 * v)
-    yhi = 86.3 - (86.3 - upper) * np.cos(pi / 2 * np.linspace(0, 1, 121)[:, None])
+    # Concentra anéis no polo superior para que a calota feche em curva.
+    t = np.linspace(0, 1, 121)[:, None]
+    u_topo = np.maximum((t - 0.78) / 0.22, 0)
+    t += 0.22 * u_topo**3 * (1 - u_topo)
+    yhi = 86.3 - (86.3 - upper) * np.cos(pi / 2 * t)
     y = np.vstack((ylo, yhi))
     # Anéis junto aos lábios partilham as mesmas abscissas.
     d = np.vstack((lower - ylo, yhi - upper))
@@ -369,7 +386,7 @@ def face():
     c = np.cos(alpha)
     x = spline(y, width) * a
     fade = smooth(0, 0.5, c)
-    x += (0.17 if q == 315 else 0.18) * (xf - x) * G(y - h, 24) * smooth(0.22, 0.75, c)
+    x += (0.426 if q == 315 else 0.18) * (xf - x) * G(y - h, 24) * smooth(0.22, 0.75, c)
     f = spline(y, front)
     b = spline(y, back)
     z = (f + b) / 2 + (f - b) / 2 * c
@@ -379,32 +396,72 @@ def face():
     mask = smooth(w + 3, w - 3, np.abs(x)) * fade
     if q == 315:
         z -= (
-            3.18 * G(np.abs(x) - 42.8, 7.4) * G(y + 41, 11.4)
-            + 3.55 * G(np.abs(x) - 41, 7.4) * G(y + 56, 6.75) * fade
+            1.27 * G(np.abs(x) - 42.8, 7.4) * G(y + 41, 11.4)
+            + 1.99 * G(np.abs(x) - 41, 7.4) * G(y + 56, 6.75) * fade
         )
+        z -= 3.8 * G(np.abs(x) - 39.2, 6.45) * G(y + 57, 6.8) * fade
     if q == 315:
-        z += G(np.abs(x) - 40.5, 7.42) * G(y + 61.8, 3.8) * 1.99 * fade
+        z += G(np.abs(x) - 40.5, 7.42) * G(y + 61.8, 4.6) * 0.77 * fade
     z += mask * (
         (0.34 if q in (703, 181) else 0.54 if q == 315 else 1.01) * G(d - 2.8, 2.0)
         - (0.76 if q in (703, 181) else 0.78 if q == 315 else 2.5) * G(d, 1.56)
     )
+    # Osso temporal, ramo mandibular e ângulo sob a orelha.
+    lado = smooth(14, 45, np.abs(x))
+    ramo = smooth(-11, 7, z) * smooth(45, 22, z)
+    altura = G(y + 45, 20)
+    x *= 1 + lado * altura * ((0.079 if q == 315 else 0.026) * ramo - 0.111 * G(z + 10, 11))
+    x *= 1 + lado * (0.02 * G(y + 30, 18)) * G(z - 31, 19)
+    x *= 1 - 0.012 * G(y + 72, 7.43) * G(z - 39, 25)
+    x *= 1 + 0.028 * G(y + 26, 15) * G(z - 28, 24) * lado
+    # A borda inferior do queixo vira sob o corpo da mandíbula.
+    y -= 1.23 * smooth(45, 86, y)
+    # Sob o occipital, o osso da mandíbula se projeta sobre o pescoço.
+    y += G(y + 76, 17) * G(z - 4, 27) * ((2.1 if q == 315 else 4.35) + 1.21 * lado)
+    y += G(y + 85, 16) * G(z - 46, 26) * (7.72 if q == 315 else 0.16)
+    y -= (9.86 if q == 315 else 1.56) * G(y + 55, 21) * G(z - 8, 22) * lado
+    # Teto arredondado, sem facetas na convergência dos meridianos.
+    topo = smooth(19, 53, y)
+    raio = np.sqrt(np.maximum(0.000001, 1 - ((y - 16.65) / 68.42) ** 2))
+    x = x * (1 - topo) + topo * (63.6 * raio * a)
+    z = z * (1 - topo) + topo * (79.35 * raio * c - 1.46)
+    # Suavizar a curva da nuca sem alterar os lábios.
+    peso = smooth(31, 3, z) * smooth(-6, -36, y) * smooth(-83, -70, y)
+    for _ in range(15):
+        for vert in (x, y, z):
+            vert += peso * (
+                0.151 * (np.roll(vert, 1, 0) + np.roll(vert, -1, 0) - 2 * vert)
+                + 0.082 * (np.roll(vert, 1, 1) + np.roll(vert, -1, 1) - 2 * vert)
+            )
     # A raiz da orelha se acomoda numa depressão contínua da têmpora.
-    encaixe = G(y + 17, 18) * G(z + 15, 15)
+    encaixe = G(y + 19, 18) * G(z + 18, 15)
     x *= 1 - 0.062 * encaixe
     earshade = G(np.abs(x) - 54, 9) * G(y + 18, 25) * smooth(28, -6, z)
     col = skin(y)
+    # Sombra de contato sob o lóbulo e separação entre a mandíbula e a nuca.
+    oc = lado * G(y + 46, 19) * G(z + 9, 13)
+    col *= (
+        1
+        - (
+            0.58 * oc
+            + 0.54 * G(y + 63, 11) * smooth(15, -19, z)
+            + 0.36 * G(y + 69, 7) * G(z - 21, 19) * lado
+        )[..., None]
+    )
+    col += (0.222 * G(y + 22, 12) * G(z - 30, 19) * lado)[..., None] * [1, 0.57, 0.36]
+    col += (0.072 * G(y + 68, 6.8) * G(x, 14) * fade)[..., None] * [1, 0.54, 0.34]
     # A luz sob a pele avermelha a ponta, as asas e as maçãs do rosto.
     col -= np.stack([0.063, 0.104, 0.048]) * (G(y + 25, 7.85) * G(x, 14.7) * fade)[..., None]
     col += (0.36 * G(y + 20.1, 8.9) * G(np.abs(x) - 40, 13) * fade)[..., None] * [1, 0.46, 0.28]
     col *= 1 - (0.22 * G(np.abs(x) - 4, 1.38) * G(y - 17, 3.7) * fade)[..., None]
     # Tons de contato dos lábios e volume das bochechas.
-    col *= 1 - (0.23 * G(y + 37, 7) * G(np.abs(x) - 33, 11) * fade)[..., None]
+    col *= 1 - (0.28 * G(y + 37, 7) * G(np.abs(x) - 33, 11) * fade)[..., None]
     col *= 1 - (0.25 * G(y + 59.8, 4.7) * G(x, 15) * fade)[..., None]
     col += (0.087 * G(y + 70, 6) * G(x, 15) * fade)[..., None] * [1, 0.58, 0.33]
-    col *= 1 - (0.28 * G(y + 34, 3.9) * G(x, 11.3) * fade)[..., None]
-    col += (0.19 * G(y + 21, 4.8) * G(x, 6) * fade)[..., None] * [1, 0.51, 0.29]
+    col *= 1 - (0.24 * G(y + 34, 3.9) * G(x, 11.3) * fade)[..., None]
+    col += (0.202 * G(y + 21, 4.8) * G(x, 6) * fade)[..., None] * [1, 0.51, 0.29]
     col *= 1 - (0.21 * G(y + 26.7, 4.8) * G(np.abs(x) - 15.6, 2.1) * fade)[..., None]
-    col *= 1 - (0.46 * G(y + 28.6, 2.1) * G(np.abs(x) - 10.8, 4.5) * fade)[..., None]
+    col *= 1 - (0.58 * G(y + 28.6, 2.1) * G(np.abs(x) - 10.8, 4.5) * fade)[..., None]
     col *= 1 - (0.27 * G(y - 12, 9.5) * G(np.abs(x) - 20, 25) * fade)[..., None]
     col -= np.stack([0.024, 0.085, 0.053]) * (G(np.abs(x) - 38, 18) * G(y + 22, 12) * fade)[..., None]
     arco = y - 32.5 + 3.2 * G(x, 16) - 2.8 * G(np.abs(x) - 33, 13)
@@ -412,10 +469,10 @@ def face():
         1
         - (
             (
-                0.43 * G(arco, 1.05)
-                + 0.348 * G(arco - 6, 1.14)
-                - 0.21 * G(arco + 1.46, 1.17)
-                - 0.16 * G(arco - 7.4, 1.11)
+                0.32 * G(arco, 1.07)
+                + 0.237 * G(arco - 6, 1.18)
+                - 0.145 * G(arco + 1.46, 1.17)
+                - 0.08 * G(arco - 7.4, 1.11)
             )
             * fade
             * smooth(48, 32, np.abs(x))
@@ -424,20 +481,22 @@ def face():
     col *= (
         1
         - (
-            0.245 * earshade
-            + 0.48 * G(y + 1, 16) * G(np.abs(x) - 25, 18) * fade
+            0.275 * earshade
+            + 0.59 * G(y + 1, 16) * G(np.abs(x) - 25, 18) * fade
             + 0.257 * G(y + 30.2, 3.7) * G(x, 16) * fade
         )[..., None]
     )
-    col *= 1 - (G(d, 2.75) * mask)[..., None] * np.array([0.25, 0.49, 0.43])
-    col *= 1 - (0.71 * G(np.abs(x) - w, 5.75) * G(d, 5.25) * fade * sm)[..., None]
+    col *= 1 - (G(d, 2.54) * mask)[..., None] * np.array([0.38, 0.57, 0.51])
+    col[65:] *= 1 - (G(d[65:], 2.11) * mask[65:])[..., None] * 0.34
+    col *= 1 - (0.27 * G(y - 5, 5.45) * G(z - 5, 36) * lado)[..., None]
+    col *= 1 - (0.824 * G(np.abs(x) - w, 7.37) * G(d, 5.44) * fade * sm)[..., None]
     col *= 1 - (0.188 * G(y + 31.1, 3.95) * G(x, 15.25) * fade)[..., None]
     col += (0.167 * G(y + 22, 5.7) * G(x, 7.2) * fade)[..., None] * [0.7, 0.51, 0.32]
     col *= 1 - (0.19 * G(y + 25, 5.72) * G(np.abs(x) - 15, 2.9) * fade)[..., None]
     orb = G(np.abs(x) - 24, 19.4) * G(y, 16.8) * fade
     col *= (
         1
-        - (0.205 * orb + 0.235 * G(np.abs(x) - 25, 20) * G(y + 19, 4.6) * fade + 0.226 * G(y + 82, 11))[
+        - (0.332 * orb + 0.235 * G(np.abs(x) - 25, 20) * G(y + 19, 4.6) * fade + 0.226 * G(y + 82, 11))[
             ..., None
         ]
     )
@@ -445,6 +504,13 @@ def face():
     col *= 1 - (G(y + 65, 3) * G(x, 18) * fade)[..., None] * 0.11
     # Corte real no interior da boca. A faixa liga os dois lábios por dentro.
     pts = np.stack([x, y, z], -1)
+    # Regulariza o bordo inferior, preservando o ângulo e a abertura da boca.
+    inferior = smooth(-55, -70, y) * smooth(-85, -79, y) * smooth(53, 28, z)
+    for _ in range(6):
+        pts += inferior[..., None] * (
+            0.109 * (np.roll(pts, 1, 0) + np.roll(pts, -1, 0) - 2 * pts)
+            + 0.121 * (np.roll(pts, 1, 1) + np.roll(pts, -1, 1) - 2 * pts)
+        )
     # Distribui a curvatura do canto nos anéis vizinhos.
     dobra = G(np.abs(xf) - w, 7) * smooth(0, 0.4, np.cos(ang))
     for _ in range(1):
@@ -479,12 +545,12 @@ def face():
         )
     # Arcadas curvas com bordas arredondadas e leve separação dos incisivos.
     for sign in [-1, 1]:
-        x = np.linspace(-35.9 if q == 315 else -29, 35.9 if q == 315 else 29, 145)
+        x = np.linspace(-40.04 if q == 315 else -29, 40.04 if q == 315 else 29, 145)
         a = np.abs(x)
         sep = G(np.sin(pi * x / 8.6), 0.195)
         top = sign == 1
-        edge = (-50.85 if q == 315 else -48 if q != 589 else -46) + (
-            0.0084 if q == 315 else 0.0067
+        edge = (-51.39 if q == 315 else -48 if q != 589 else -46) + (
+            0.00725 if q == 315 else 0.0067
         ) * x * x
         edge += sign * (0.135 + sep * 0.149) + 0.11 * np.sin(x * 0.39)
         edge += sign * (8 if q in (181, 703) else 0)
@@ -502,13 +568,13 @@ def face():
                 [13, -5],
             ]
         )
-        y = edge + sign * section[:, 0:1] * (1.24 if q == 315 and not top else 1.0)
+        y = edge + sign * section[:, 0:1] * (1.47 if q == 315 and top else 1.138 if q == 315 else 1.0)
         z = (
-            (50 if q in (181, 703) else 60.1)
-            - (0.0129 if q == 315 else 0.0128) * x * x
+            (50 if q in (181, 703) else 69.1 if q == 315 else 60.1)
+            - (0.01486 if q == 315 else 0.0128) * x * x
             + section[:, 1:2]
             - 0.19 * sep
-            - (0 if top else 1.13)
+            - (0 if top else (0.81 if q == 315 else 1.13))
         )
         tooth = (
             np.array(rgba("faf4ec")[:3])
@@ -521,13 +587,18 @@ def face():
             )[..., None]
         )
         # As extremidades recuam para dentro da cavidade e terminam em curva.
-        lateral = smooth(0.8, 1, a / np.max(a))
+        lateral = smooth(0.89, 1, a / np.max(a))
         z -= lateral * (2.15 + 1.14 * G(section[:, 0:1], 0.94))
         y = edge + (y - edge) * (1 - 0.23 * lateral)
         z -= (1.88 if q == 315 else 0.4) * smooth(0.7, 1, a / a.max())
-        tooth *= 1 - 0.989 * smooth(0.785, 0.995, a / np.max(a))[None, :, None]
+        tooth *= 1 - 0.92 * smooth(0.87, 0.995, a / np.max(a))[None, :, None]
+        if q == 315 and not top:
+            # A raiz da arcada inferior recua para acompanhar a mandíbula.
+            z -= 4.7 * smooth(-50, -64, y) + 0.94 * smooth(13, 30, a)
         # Fechamento curvo, sem borda plana atrás dos últimos molares.
         px = np.broadcast_to(x, y.shape).copy()
+        if q == 315 and not top:
+            px *= 1 - 0.174 * smooth(-45, -64, y) * smooth(14, 33, np.abs(px))
         for idx, dir in [(0, -1), (-1, 1)]:
             center = np.array([px[:, idx].mean(), y[:, idx].mean(), z[:, idx].mean()])
             center[0] += dir * 1.34
@@ -535,6 +606,7 @@ def face():
                 linha[:, idx] = cc
             tooth[:, idx] *= 0.3
         grid("Dentes" + str(sign), np.stack([px, y, z], -1), "Osso", loop=True, flip=not top, col=tooth)
+    return pts
 
 
 def orelha(side):
@@ -544,30 +616,45 @@ def orelha(side):
     u = r * np.cos(t)
     # Hélice, anti-hélice, concha e trago. O lóbulo se prende à face pelo lado inferior.
     helix = G(r - 0.806, 0.171)
-    rim = G(r - 0.425, 0.126) * smooth(-0.61, 0.18, v)
-    concha = G(u - 0.12, 0.342) * G(v + 0.125, 0.29)
-    trago = G(u - 0.622, 0.186) * G(v + 0.18, 0.225)
-    lobulo = G(v + 0.68, 0.29) * G(u - 0.14, 0.485)
+    rim = G(r - 0.43, 0.136) * smooth(-0.26, 0.047, v)
+    concha = G(u - 0.171, 0.32) * G(v + 0.096, 0.201)
+    trago = G(u - 0.587, 0.32) * G(v + 0.146, 0.247)
+    lobulo = G(v + 0.638, 0.323) * G(u - 0.075, 0.615)
     x = (
-        61.8
-        - 5.35 * u
-        + 4.35 * v
-        + 5.8 * helix
-        + 6.43 * rim
-        - 4.12 * concha
-        + 6.55 * trago
-        + 2.12 * lobulo
-        - 6.1 * r**6
+        61.4
+        - 4.33 * u
+        + 7.1 * v
+        + 5.33 * helix
+        + 6.92 * rim
+        - 5.61 * concha
+        + 7.2 * trago
+        + 3.45 * lobulo
+        - 4.65 * r**6
     )
-    y = -16.05 + 23.21 * v - 2.06 * G(u - 0.14, 0.53) * G(v + 0.87, 0.47) + 2.21 * G(v + 0.95, 0.15)
-    z = -10.8 + 20.16 * u - 2.16 * v + 2.34 * lobulo + 3.68 * rim
-    cor = 1.0 - 0.49 * G(r - 0.59, 0.127) - 0.49 * concha + 0.12 * helix + 0.32 * rim - 0.25 * G(r, 0.53)
+    y = (
+        (-23.25 if q == 315 else -17.47)
+        + 23.85 * v
+        - 1.82 * G(u - 0.14, 0.53) * G(v + 0.87, 0.47)
+        + 2.43 * G(v + 0.95, 0.15)
+    )
+    z = (-10.63 if q == 315 else -16.3) + 19.86 * u - 3.9 * v + 2.9 * lobulo + 3.95 * rim - 5.42 * trago
+    cor = (
+        1.0
+        - 0.58 * G(r - 0.577, 0.126) * smooth(-0.61, -0.09, v)
+        - 0.83 * concha
+        + 0.16 * helix
+        + 0.44 * rim
+        - 0.245 * G(r, 0.48)
+        + 0.21 * lobulo
+        + 0.72 * trago
+        + 0.35 * G(v + 0.39, 0.16) * G(u - 0.28, 0.32)
+    )
     col = skin(x) * cor[..., None]
-    col[..., 1:] *= (0.91 - 0.38 * G(r, 0.62))[..., None]
+    col[..., 1:] *= (0.879 - 0.389 * G(r, 0.62))[..., None]
     # Face interna do pavilhão fechada até a raiz.
     pt = np.stack([side * x, y, z], -1)
     base = pt[-1].copy()
-    raiz = np.array([side * 49, -13, -13.5])
+    raiz = np.array([side * 49, -16.45, -17.5])
     curva = np.linspace(0, np.pi / 2, 11)[1:, None, None]
     pele = base[None] + (raiz - base[None]) * (1 - np.cos(curva))
     pele[:, :, 0] -= side * 2.31 * np.sin(2 * curva[:, :, 0])
@@ -577,23 +664,35 @@ def orelha(side):
     grid("Orelha" + str(side), pt, "Pele", True, col=col, flip=side < 0)
 
 
-def olho(side):
+def testa(pele, x, y):
+    # Interpolar a superfície final mantém os pelos sobre a curvatura do crânio.
+    frente = pele[67:, :59]
+    # A malha é simétrica. A primeira metade da frente tem X crescente.
+    xs = np.abs(x[0])
+    alturas = np.array([np.interp(xs, r[:, 0], r[:, 1]) for r in frente])
+    profundidades = np.array([np.interp(xs, r[:, 0], r[:, 2]) for r in frente])
+    return np.column_stack(
+        [np.interp(alvo, ys, zs) for alvo, ys, zs in zip(y.T, alturas.T, profundidades.T)]
+    )
+
+
+def olho(side, pele):
     name = str(side)
-    center = np.array([24.52 * side, 1.28, 57.3 if q == 315 else 52.84])
+    center = np.array([(20.27 if q == 315 else 24.52) * side, 1.28, 63.63 if q == 315 else 53.34])
     radius = 14.16
     ball("Globo" + name, center, [radius] * 3, "Esclera", n=52)
-    az, el = {181: (-4, -5.32), 199: (-4, -0.5), 315: (-4.05, 18.5), 589: (9, 20), 703: (-7, 12.3)}[q]
+    az, el = {181: (-4, -5.32), 199: (-4, -0.5), 315: (-8.41, 10.87), 589: (9, 20), 703: (-7, 12.3)}[q]
     rot = rmat(az - side * (6 if q == 703 else 2), el)
     # Íris de geometria independente, sobre uma calota do globo.
     a, r = np.meshgrid(np.arange(96) * 2 * pi / 96, np.linspace(0.001, 1, 15))
-    t = r * (5.08 if q == 589 else 6.26)
+    t = r * (5.38 if q == 589 else 6.6)
     iris = np.stack([np.cos(a) * t, np.sin(a) * t, np.sqrt((radius + 0.12) ** 2 - t * t)], -1) @ rot.T
     cor = (
-        np.array(rgba("427449")[:3])
+        np.array(rgba("814522")[:3])
         * (0.93 + 0.15 * np.sin(45 * a + 0.8 * np.cos(8 * r)) - 0.24 * np.sin(a))[..., None]
     )
     cor *= 1 - 0.79 * smooth(0.8, 0.994, r)[..., None]
-    grid("Íris verde" + name, center + iris, "Verde", True, col=cor, flip=True)
+    grid("Íris castanha" + name, center + iris, "Castanho", True, col=cor, flip=True)
     ball("Pupila" + name, center + rot @ np.array([0, 0, 13.77]), [3.99, 3.99, 0.81], "Pupila", rot, 32)
     ball("Brilho" + name, center + rot @ np.array([-2.1, 2.85, 13.98]), [1.1, 1.1, 0.52], "Luz", rot, 16)
     # A pálpebra fecha sobre a esfera e se funde à órbita.
@@ -603,7 +702,7 @@ def olho(side):
         h = {
             181: (11.46, 9.31),
             199: (6.82, 6.18),
-            315: (11.07, 10.1),
+            315: (7.65, 9.81),
             589: (13.1, 12.7),
             703: (5.41, 5.93),
         }[q][sign < 0]
@@ -625,27 +724,27 @@ def olho(side):
             0.88, 0.51, abs(t)
         )
         col = skin(x) * (1 - escuro[..., None])
-        col *= 1 - (0.24 * G(np.abs(x) - 24, 18) * G(y, 18))[..., None]
+        col *= 1 - (0.41 * G(np.abs(x) - 24, 18) * G(y, 18))[..., None]
         grid("Pálpebra" + str(sign) + name, np.stack([x, y, z], -1), "Pele", col=col, flip=sign < 0)
     t, v = np.meshgrid(np.linspace(0, 1, 53), np.linspace(0, pi, 10))
-    a = 6.9 + 37.8 * t
+    a = 6.9 + (34.48 if q == 315 else 37.8) * t
     height = {
         181: (21.67, 17.54, 9.15),
         199: (7.15, 14.2, 6.75),
-        315: (10, 13, 12.93),
+        315: (7.63, 14.43, 16.05),
         589: (16, 20, 11.8),
         703: (24.3, 22.5, 9.95),
     }[q]
-    y = height[0] * (1 - t) + height[1] * t + height[2] * np.sin(pi * t)
+    y = height[0] * (1 - t) + height[1] * t + height[2] * np.sin(pi * t) ** (1.02 if q == 315 else 1.0)
     if q == 199:
         y += side * 1.8 * np.sin(pi * t) - 1.7 * (1 - t)
-    y += np.cos(v) * (4.25 - 1.88 * t) * np.sin(pi * t) ** 0.29
+    y += np.cos(v) * ((6.22 if q == 315 else 4.73) - 1.96 * t) * np.sin(pi * t) ** 0.29
     x = side * a
-    z = volume(x, y) + 0.07 + np.sin(v) * 0.63
+    z = testa(pele, x, y) + 0.13 + np.sin(v) * 0.61
     fio = (
-        (0.985 + 0.018 * np.sin(82 * t + 1.2 * np.cos(v))) * np.sin(v) ** 0.074 * np.sin(t * pi) ** 0.089
+        (0.985 + 0.018 * np.sin(82 * t + 1.2 * np.cos(v))) * np.sin(v) ** 0.153 * np.sin(t * pi) ** 0.122
     )
-    cor = (1 - fio[..., None]) * np.array(rgba("a7573a")[:3]) + fio[..., None] * np.array(
+    cor = (1 - fio[..., None]) * np.array(rgba("b56445")[:3]) + fio[..., None] * np.array(
         rgba("48241a")[:3]
     )
     grid("Sobrancelha" + name, np.stack([x, y, z], -1), "Pele", flip=side > 0, col=cor)
@@ -658,53 +757,56 @@ def oculos():
         v = shape(np.sin(t))
         u = shape(np.cos(t))
         x = side * (26.4 + 21.78 * u * (1 + 0.087 * v))
-        y = -4.1 + 16.5 * v + 2.05 * u
-        z = 82.1 - 0.00582 * x * x
+        y = -3.55 + 16.48 * v + (3.17 if q == 315 else 1.5) * u + ((2.88 - 0.044 * x) if q == 315 else 0)
+        z = 85.6 - 0.00376 * x * x + (1.38 * v if q == 315 else 0)
         tube(
             "Aro" + str(side),
             np.stack([x, y, z], -1),
-            2.4 + 1.45 * smooth(-0.2, 1, v),
+            2.64 + 1.52 * smooth(-0.2, 1, v),
             "Armação",
             loop=True,
             n=16,
             ratio=1.18,
         )
+        ajuste = 5.31 if q == 315 and side < 0 else -3 if q == 315 else 0
         path = path3(
             [
-                [side * 44, 11.4, 68.3],
-                [side * 52, 12.4, 65.1],
-                [side * 58, 11.6, 52],
-                [side * 62, 9, 14],
-                [side * 62, 6, -17],
-                [side * 62, 1, -24],
+                [side * 44, 12.75 + ajuste, 76.73],
+                [side * 52, 14.8 + ajuste * 0.87, 72.65],
+                [side * 58, 13.5 + ajuste * 0.65, 52],
+                [side * 62.25, 9.75 + ajuste * 0.39, 14],
+                [side * 62, 3.42, -21],
+                [side * 62, -3.3, -28],
             ]
         )
         tube(
             "Haste" + str(side),
             path,
-            np.linspace(4.6, 2.94, len(path)),
+            np.linspace(5.94, 3.32, len(path)),
             "Armação",
             axis=(1, 0, 0),
             ratio=1.16,
         )
-        ball("Rebite" + str(side), [side * 50, 12.3, 70.5], [1.15, 1.2, 1.25], "Aço", n=14)
-        ball("Rebite lateral" + str(side), [side * 60, 13, 50], [1, 1, 1], "Aço", n=12)
-    ponte = path3([[-10.8, 10, 81.1], [-5, 8.6, 81.1], [0, 7.2, 81.2], [5, 8.6, 81.1], [10.8, 10, 81.1]])
-    tube("Ponte", ponte, 3.85 - 2.18 * (np.abs(ponte[:, 0]) / 10.8) ** 2, "Armação")
+        ball("Rebite" + str(side), [side * 49, 13.3 + ajuste, 80.13], [1.15, 1.2, 1.25], "Aço", n=14)
+        ball("Rebite lateral" + str(side), [side * 60, 13 + ajuste * 0.65, 50], [1, 1, 1], "Aço", n=12)
+    ponte = path3(
+        [[-10.8, 10, 83.3], [-5, 8.6, 83.45], [0, 7.2, 83.5], [5, 8.6, 83.45], [10.8, 10, 83.3]]
+    )
+    tube("Ponte", ponte, 4.21 - 2.18 * (np.abs(ponte[:, 0]) / 10.8) ** 2, "Armação")
 
 
 def modelar():
-    face()
+    pele = face()
     for side in [-1, 1]:
         orelha(side)
-        olho(side)
+        olho(side, pele)
     oculos()
 
 
 centros = {
     181: (213, 179, 5.35, 3.95, 1.35, 1),
     199: (213, 178, 5.45, 3.55, 2.85, 1),
-    315: (291.5, 174, 56.25, 2.12, -1.85, 0.923),
+    315: (291.5, 175.4, 57.3, 1.03, -6.2, 0.923),
     589: (259, 99, 36, -9.7, -17.75, 0.635),
     703: (257, 145, 17.8, 9.2, -6.34, 0.818),
 }
@@ -722,10 +824,10 @@ def luz(name, xyz0, energy, size, color):
     l.rotation_euler = (-l.location).to_track_quat("-Z", "Y").to_euler()
 
 
-luz("Preenchimento", [-140, 10, 700], 44, 3.1, (1, 0.925, 0.89))
-luz("Janela", [-256, 614, 528], 128, 2.18, (1, 0.89, 0.84))
+luz("Preenchimento", [-140, 10, 700], 54, 3.1, (1, 0.925, 0.89))
+luz("Janela", [-190, 614, 528], 123, 2.18, (1, 0.89, 0.84))
 luz("Reflexo", [540, 185, 365], 29, 2.4, (1, 0.89, 0.85))
-luz("Topo", [530, 720, -145], 169, 1.55, (1, 0.79, 0.54))
+luz("Topo", [530, 720, -145], 182, 1.25, (1, 0.79, 0.54))
 luz("Contorno", [-560, 300, -480], 86, 2.35, (0.68, 0.75, 1))
 
 
@@ -773,10 +875,10 @@ plans = {
     ),
     315: (
         (234, 363, -36),
-        (281, 251, -7),
+        (278, 251, -14),
         72,
         [
-            ((286, 270, 49), (358, 224, 79), (413, 162, 97)),
+            ((275, 267, 49), (357, 227, 79), (413, 162, 97)),
             ((258, 262, -49), (196, 278, -81), (190, 314, -42)),
         ],
         [
@@ -838,6 +940,8 @@ def anel(name, values, material, n=42, rug=0, depth=1):
         [rx * np.sin(a) * wave + cx, np.broadcast_to(y, (len(t), n)), cz + rz * np.cos(a) * wave * depth],
         -1,
     )
+    if q == 315 and name == "MangaD":
+        pontos[:, :, 1] -= 0.31 * pontos[:, :, 0] * smooth(0, 35, y)
     if name == "Camiseta":
         pontos[:, :, 1] += (np.sin(a * 2 + 1.3) * 1.86 + np.sin(a * 3 + 0.35) * 0.82) * G(y + 6, 21)
         pontos[:, :, 2] += np.sin(a * 2 + 1.3) * G(y + 6, 24) * 1.58
@@ -861,7 +965,14 @@ def anel_fino(name, y, a, b, material, sz=1):
     t = np.arange(48) * 2 * pi / 48
     tube(
         name,
-        np.stack([a * np.sin(t), y + np.zeros_like(t), b * np.cos(t)], -1),
+        np.stack(
+            [
+                a * np.sin(t),
+                y + (-0.31 * a * np.sin(t) if q == 315 and name == "Barra mangaD" else np.zeros_like(t)),
+                b * np.cos(t),
+            ],
+            -1,
+        ),
         sz,
         material,
         (0, 1, 0),
@@ -916,6 +1027,8 @@ def cotovelo(n, O, E, W):
                     + (b - a) * G(1 - frac, 0.335) * (2.65 - (1 - frac) * np.linalg.norm(p1 - p0) * 0.48)
                 )
             width = spline(frac * 4, list(enumerate(raios)))
+            if q == 315 and n == "D":
+                width *= 1.132
             R = normalize(np.cross(normal, slope))
             world = center + width * (np.cos(theta[:, None]) * R + np.sin(theta[:, None]) * normal)
             rings.append((world - anchor) @ rotation)
@@ -1110,7 +1223,7 @@ def corpo():
             M = p0 + np.dot(M - p0, vector) * vector
         j = E - M
         W = M + normalize(j) * 9
-        A = np.linalg.norm(E - O) * (1.438 if q == 315 and not i else 1)
+        A = np.linalg.norm(E - O) * (1.229 if q == 315 and not i else 1)
         parte("Braço" + n, "Tronco", O, eixo(E - O))
         forma_rot(
             "Manga" + n,

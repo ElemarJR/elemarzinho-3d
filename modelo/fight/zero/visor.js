@@ -43,7 +43,8 @@ luz(-1, 0, 5, 0.39, 0xf4fbff);
 luz(4, 1, 4, 0.48, 0xffedf1);
 luz(4.5, 7, -1.4, 1.64, 0xffdab2);
 luz(-5.6, 3, -4.8, 1.52, 0xd3d8ff);
-let face = true,
+let isolada = false,
+  face = true,
   pose = 199,
   mixer,
   glb;
@@ -62,7 +63,19 @@ function size() {
   render.setSize(w, w, false);
   draw();
 }
+function mostrarCabeca() {
+  $('isolar').setAttribute('aria-pressed', isolada);
+  glb.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const joint = o.geometry.getAttribute('skinIndex').getX(0);
+    o.visible = !isolada || o.skeleton.bones[joint].name === 'Cabeca';
+  });
+  render.shadowMap.needsUpdate = true;
+  draw();
+}
 function sync() {
+  if (!face) isolada = false;
+  mostrarCabeca();
   const [x, y, k, label] = shots[pose];
   const span = (face ? 206 : 452) / 250,
     cy = face ? 0 : -119 / 250;
@@ -127,7 +140,15 @@ new GLTFLoader().load(
       face = false;
       sync();
     };
+    $('isolar').onclick = () => {
+      isolada = !isolada;
+      if (!face) {
+        face = true;
+        sync();
+      } else mostrarCabeca();
+    };
     $('reset').onclick = () => {
+      isolada = false;
       $('mistura').value = 0;
       sync();
     };
