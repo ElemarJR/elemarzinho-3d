@@ -9,6 +9,12 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 
+def pigmento(camadas, camada, tamanho):
+    cores = np.empty(tamanho * 4, dtype="f")
+    camadas[camada].data.foreach_get("color", cores)
+    return np.rint(255 * cores.reshape(-1, 4)[:, :3].clip(0, 1)).astype("u1")
+
+
 def bake(cena, gltf, data, quadros):
     # A geometria da cabeça é independente dos objetos ocultáveis no visor.
     assert tuple(quadros) == (199, 315, 181, 589, 703)
@@ -84,22 +90,20 @@ def bake(cena, gltf, data, quadros):
         print("Visibilidade", q, flush=True)
     for nome, atributos in alvos.items():
         valores = partes_ao[nome]
-        for i in (0, 4):
-            bloco = np.zeros((len(valores), 4), dtype="u1")
-            fatia = valores[:, i : i + 4]
-            bloco[:, : fatia.shape[1]] = fatia
-            if i == 4:
-                # Aproveitar os três bytes livres para o tom da pele no susto.
-                tom = cena.objects[nome].data.color_attributes.get("Susto")
-                if tom:
-                    cores = np.empty(len(valores) * 4, dtype="f")
-                    tom.data.foreach_get("color", cores)
-                    bloco[:, 1:] = np.rint(255 * cores.reshape(-1, 4)[:, :3].clip(0, 1))
+        camadas = cena.objects[nome].data.color_attributes
+
+        blocos = {"_LUZ0": valores[:, :4], "_LUZ1": np.zeros((len(valores), 4), dtype="u1")}
+        blocos["_LUZ1"][:, 0] = valores[:, 4]
+        if "Susto" in camadas:
+            blocos["_LUZ1"][:, 1:] = pigmento(camadas, "Susto", len(valores))
+            blocos["_TOM589"] = np.full((len(valores), 4), 255, dtype="u1")
+            blocos["_TOM589"][:, :3] = pigmento(camadas, "Mergulho", len(valores))
+        for atributo, bloco in blocos.items():
             gltf["bufferViews"].append(
                 {"buffer": 0, "byteLength": bloco.nbytes, "byteOffset": len(data), "target": 34962}
             )
             data.extend(bloco.tobytes())
-            atributos["_LUZ" + str(i // 4)] = len(gltf["accessors"])
+            atributos[atributo] = len(gltf["accessors"])
             gltf["accessors"].append(
                 {
                     "bufferView": len(gltf["bufferViews"]) - 1,

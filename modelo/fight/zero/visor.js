@@ -22,7 +22,10 @@ render.shadowMap.type = T.PCFShadowMap;
 render.shadowMap.autoUpdate = false;
 // Reconstruir no ambiente de reflexão os sete discos de luz do gerador.
 // As posições estão em unidades do desenho e os diâmetros em metros.
-function estudio(susto) {
+function estudio(quadro) {
+  const susto = quadro === 181,
+    sorriso = quadro === 199,
+    mergulho = quadro === 589;
   const ambiente = new T.Scene();
   ambiente.background = new T.Color(0.256, 0.208, 0.251);
   const geo = new T.CircleGeometry(1, 64);
@@ -46,14 +49,14 @@ function estudio(susto) {
     disco(-96, 690, 334, 19, 1.71, 1, 0.937, 0.965);
     disco(615, -47, -211, 24, 3.28, 0.97, 0.89, 0.9);
   } else {
-    disco(-140, 10, 700, 39, 3.1, 1, 0.943, 0.91);
-    disco(-197, 564, 607, 62, 2.16, 1, 0.89, 0.84);
-    disco(540, 185, 365, 21, 2.4, 1, 0.89, 0.85);
-    disco(474, 687, -24, 179, 1.59, 1, 0.824, 0.572);
+    disco(-140, 10, 700, mergulho ? 52 : sorriso ? 45 : 39, 3.1, 1, 0.943, 0.91);
+    disco(-197, 564, 607, sorriso || mergulho ? 51 : 62, 2.16, 1, 0.89, 0.84);
+    disco(540, 185, 365, mergulho ? 41 : sorriso ? 13 : 21, 2.4, 1, 0.89, 0.85);
+    disco(474, 687, -24, mergulho ? 140 : sorriso ? 211 : 179, 1.59, 1, 0.824, 0.572);
     disco(-96, 690, 334, 37, 1.56, 1, 0.937, 0.965);
     disco(615, -47, -211, 37, 3.28, 0.97, 0.89, 0.9);
   }
-  disco(-560, 300, -480, 94, 2.65, 0.68, 0.75, 1);
+  disco(-560, 300, -480, susto ? 50 : sorriso ? 46 : mergulho ? 64 : 94, 2.65, 0.68, 0.75, 1);
   const pmrem = new T.PMREMGenerator(render);
   const mapa = pmrem.fromScene(ambiente, 0, 0.1, 15).texture;
   scene.environmentIntensity = 0.843;
@@ -62,8 +65,8 @@ function estudio(susto) {
   for (const fonte of ambiente.children) fonte.material.dispose();
   return mapa;
 }
-const base = estudio(false),
-  susto = estudio(true);
+const base = estudio(315);
+const ambientes = { 181: estudio(181), 199: estudio(199), 589: estudio(589) };
 scene.environment = base;
 // Parte da luz da janela projeta sombra da armação e do braço.
 const janela = new T.DirectionalLight(0xfff4ea, 1.206);
@@ -79,13 +82,14 @@ sombra.bias = -0.00014;
 sombra.normalBias = 0.0019;
 sombra.radius = 11;
 sombra.intensity = 0.91;
+const shots = window.shots;
+const solicitado = Number(location.hash.slice(1));
 let frontal = false,
   isolada = false,
   face = true,
-  pose = location.hash === '#181' ? 181 : 199,
+  pose = Object.hasOwn(shots, solicitado) ? solicitado : 199,
   mixer,
   glb;
-const shots = window.shots;
 function misturar() {
   const nivel = $('mistura').valueAsNumber;
   $('sobre').style.opacity = nivel / 100;
@@ -119,8 +123,8 @@ function mostrarCabeca() {
 const ordem = [199, 315, 181, 589, 703];
 const selecao = { value: new T.Vector4() };
 function sync() {
-  scene.environment = pose === 181 ? susto : base;
-  janela.intensity = pose === 181 ? 0.65 : 1.206;
+  scene.environment = ambientes[pose] ?? base;
+  janela.intensity = pose === 181 ? 0.65 : pose === 199 || pose === 589 ? 0.98 : 1.206;
   const indice = ordem.indexOf(pose);
   selecao.value.set(...[0, 1, 2, 3].map((i) => Number(indice === i)));
   if (!face) isolada = frontal = false;
@@ -176,6 +180,7 @@ new GLTFLoader().load(
           o.material = o.material.clone();
           if (o.material.name === 'Osso') o.material.emissiveIntensity = 0.064;
           const pele = o.material.name === 'Pele';
+          const tons = o.geometry.hasAttribute('_tom589');
           if (pele) o.material.roughness = Math.max(o.material.roughness, o.name === 'Rosto' ? 0.397 : 0.54);
           const forca =
             o.material.name === 'Osso' ? 0.352 : o.material.name === 'Esclera' ? 0.71 : pele ? 0.728 : 0.487;
@@ -196,16 +201,17 @@ new GLTFLoader().load(
     visibilidade=dot(_luz0,selecaoLuz)+_luz1.x*(1.-dot(vec4(1.),selecaoLuz));
    `,
               );
-            if (o.material.name === 'Castanho')
-              shader.vertexShader = shader.vertexShader.replace(
-                '#include <color_vertex>',
-                ['#include <color_vertex>', 'vColor.rgb*=1.+.45*selecaoLuz.z;'].join('\n'),
-              );
-            if (pele)
-              shader.vertexShader = shader.vertexShader.replace(
-                '#include <color_vertex>',
-                ['#include <color_vertex>', 'vColor.rgb=mix(vColor.rgb,_luz1.yzw,selecaoLuz.z);'].join('\n'),
-              );
+            if (tons)
+              shader.vertexShader =
+                'attribute vec4 _tom589;\n' +
+                shader.vertexShader.replace(
+                  '#include <color_vertex>',
+                  [
+                    '#include <color_vertex>',
+                    'vColor.rgb=mix(vColor.rgb,_luz1.yzw,selecaoLuz.z);',
+                    'vColor.rgb=mix(vColor.rgb,_tom589.rgb,selecaoLuz.w);',
+                  ].join('\n'),
+                );
             shader.fragmentShader =
               `
     varying float visibilidade;
@@ -224,8 +230,8 @@ new GLTFLoader().load(
                 '#include <opaque_fragment>',
                 `
     // Luz difusa rebatida nas áreas de meia-sombra da pele.
-    float protegido = 1.-smoothstep(.49,.94,visibilidade);
-    outgoingLight += selecaoLuz.z*protegido*(.18*diffuseColor.rgb-.53*reflectedLight.indirectSpecular);
+    float protegido = 1.-smoothstep(.52,.965,visibilidade);
+    outgoingLight += selecaoLuz.z*protegido*(.248*diffuseColor.rgb-.50*reflectedLight.indirectSpecular);
     #include <opaque_fragment>
    `,
               );
@@ -235,13 +241,12 @@ new GLTFLoader().load(
                 `
     #include <roughnessmap_fragment>
     // Atenuar o reflexo do recorte nas regiões protegidas pelos óculos.
-    roughnessFactor+=.24*selecaoLuz.z*(1.-smoothstep(.61,.99,visibilidade));
+    roughnessFactor+=.24*(selecaoLuz.z+selecaoLuz.w+.43*selecaoLuz.x)*(1.-smoothstep(.61,.99,visibilidade));
     roughnessFactor=mix(.98,roughnessFactor,smoothstep(.12,.54,diffuseColor.r));
    `,
               );
           };
-          o.material.customProgramCacheKey = () =>
-            pele ? 'pele' : o.material.name === 'Castanho' ? 'iris' : 'superficie';
+          o.material.customProgramCacheKey = () => (pele ? 'pele' : tons ? 'pigmento' : 'superficie');
         }
         o.frustumCulled = false;
         o.castShadow = true;
