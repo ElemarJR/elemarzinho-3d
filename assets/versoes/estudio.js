@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { expressoesE3 } from '../../modelo/montagem/e3/expressoes.mjs?v=f78';
+import { expressoesE3 } from '../../modelo/montagem/e3/expressoes.mjs?v=f104';
 import { GLTFLoader } from '../js/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '../js/lib/meshopt_decoder.module.js';
 
@@ -23,7 +23,7 @@ let estudio = true,
   solicitacao = 0;
 async function carregar(fight) {
   const [g, arma] = await Promise.all([
-    gltf.loadAsync(fight ? 'modelo/fight/e3/web.glb?v=f78' : 'modelo/elemarzinho_leve.glb'),
+    gltf.loadAsync(fight ? 'modelo/fight/e3/web.glb?v=f104' : 'modelo/elemarzinho_leve.glb'),
     gltf.loadAsync(fight ? 'modelo/fight/marcador.glb' : 'modelo/marcador.glb'),
   ]);
   if (fight && g.scene.userData.revisao !== 'E3') throw Error('Fight E3 ausente');

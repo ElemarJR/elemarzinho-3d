@@ -48,6 +48,37 @@ function conferirImpacto(root, channels, file) {
   }
 }
 
+// Em Video181, o alvo de susto desloca a arcada. Confira a malha deformada
+// antes da rotação da cabeça, no eixo vertical comum aos dentes e ao queixo.
+function conferirQueixo(channels, file) {
+  function base(name) {
+    const channel = channels.find(
+      (c) => c.getTargetPath() === 'weights' && c.getTargetNode().getMesh()?.getName() === name,
+    );
+    assert(channel, file + ' Video181 sem pesos em ' + name);
+    const weights = channel.getSampler().getOutput().getArray();
+    let lowest = Infinity;
+    for (const primitive of channel.getTargetNode().getMesh().listPrimitives()) {
+      const pos = primitive.getAttribute('POSITION');
+      const targets = primitive.listTargets().map((t) => t.getAttribute('POSITION'));
+      const delta = [];
+      for (let i = 0; i < pos.getCount(); i++) {
+        const point = pos.getElement(i, []);
+        // Exclui pescoço e gola da medição da face.
+        if (name === 'cabeca' && point[2] < 0.15) continue;
+        let y = point[1];
+        for (let j = 0; j < targets.length; j++) {
+          if (weights[j] && targets[j]) y += weights[j] * targets[j].getElement(i, delta)[1];
+        }
+        lowest = Math.min(lowest, y);
+      }
+    }
+    assert(Number.isFinite(lowest), name);
+    return lowest;
+  }
+  assert(base('dentes_inf') > base('cabeca'), file + ' Video181 com dentes abaixo do queixo');
+}
+
 await MeshoptDecoder.ready;
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -127,6 +158,7 @@ for (const file of ['elemarzinho_alta', 'elemarzinho_jogo', 'web']) {
     }
 
     assert(ch.some((c) => c.getTargetPath() === 'weights'));
+    if (revision === 'E3' && clip.getName() === 'Video181') conferirQueixo(ch, file);
     assert(
       ch.some(
         (c) =>

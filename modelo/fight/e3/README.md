@@ -1,4 +1,12 @@
-# Elemarzinho Fight E3
+# Elemarzinho Fight E3 · Estudo F104
+
+Esta branch contém a F104. O site público continua na F78. Para inspecionar a F104, sirva a raiz desta branch por HTTP e abra `/fight/?rev=E3&q=315`. Os links externos desta página levam à versão pública.
+
+![Vídeo, F78 e F104 nas cinco poses, com a mesma câmera entre versões](comparacao-f104.png)
+
+O estudo altera a nuca, a testa, a mandíbula e as hastes dos óculos. Os lábios usam a abertura da mandíbula para distinguir a parte superior da inferior. A verificação de `Video181` compara a altura da arcada inferior com a base do queixo após aplicar os pesos da expressão.
+
+Ainda é possível ver a diferença de formato da orelha e do canto da boca no impacto. A base do queixo e as pálpebras inferiores também precisam de revisão nas vistas frontais.
 
 [Comparar o modelo com o vídeo](https://elemarjr.github.io/elemarzinho-3d/fight/) · [Assistir à referência](https://elemarjr.github.io/eximia-fight/assets/video/referencia.mp4)
 

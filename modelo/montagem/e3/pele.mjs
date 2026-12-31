@@ -8,21 +8,34 @@ const G = (x, w) => Math.exp(-((x / w) ** 2));
 function tinta(x, y, z, base) {
   const a = Math.abs(x),
     f = smooth(0.1, 0.175, z) * smooth(0.22, 0.18, a);
-  if (y < 1.5) {
-    // Faz a transição do lábio para a pele sem clarear a fenda da boca.
-    const w = G(y - 1.417, 0.021) * smooth(0.215, 0.278, z) * smooth(0.12, 0.057, a) * smooth(1.394, 1.409, y);
-    return base.map((v, i) => v + ([235, 142, 113][i] - v) * w * 0.58);
+  if (y > 1.721 || y < 1.6) {
+    const frente = smooth(0.055, 0.199, z);
+    const centro = 1.397 + 0.005 * (a / 0.102) ** 2;
+    const boca = G(y - centro, 0.012) * smooth(0.188, 0.25, z) * smooth(0.145, 0.074, a);
+    const interior = G(y - centro, 0.035) * smooth(0.28, 0.245, z) * smooth(0.11, 0.04, a);
+    const nariz = G(y - 1.467, 0.022) * G(a, 0.057);
+    const suavizar =
+      frente *
+      (1 - 0.83 * nariz) *
+      (1 - interior) *
+      (1 - 0.68 * boca) *
+      smooth(0.24, 0.166, a) *
+      (y > 1.721 ? smooth(1.721, 1.758, y) : smooth(1.6, 1.56, y));
+    const testa = frente * smooth(0.194, 0.133, a);
+    const nivel = y - 0.015 * G(a - 0.121, 0.072);
+    const linhas = (G(nivel - 1.738, 0.006) + 0.78 * G(nivel - 1.768, 0.006)) * testa;
+    const rubor = G(y - 1.465, 0.064) * G(a - 0.156, 0.074) * frente;
+    return base.map(
+      (c, i) =>
+        c +
+        ([242, 150, 118][i] - c) * suavizar * (y > 1.721 ? 0.67 : 0.72) -
+        [12, 18, 16][i] * linhas -
+        [0, 14, 8][i] * rubor,
+    );
   }
-  if (y > 1.721) {
-    const v = y - 0.018 * G(a - 0.117, 0.064);
-    const mask = smooth(0.192, 0.088, a) * smooth(0.118, 0.22, z);
-    const sulcos = G(v - 1.731, 0.0046) + 0.69 * G(v - 1.755, 0.004);
-    const luz = G(v - 1.723, 0.006) + 0.67 * G(v - 1.748, 0.005);
-    return base.map((n, i) => Math.max(0, Math.min(255, n + mask * (luz * 6 - sulcos * [17, 21, 16][i]))));
-  }
-  const arco = 1.676 - 0.024 * ((a - 0.103) / 0.079) ** 2 - 0.011 * smooth(0.115, 0.218, a);
+  const arco = 1.677 - 0.022 * ((a - 0.103) / 0.079) ** 2 - 0.011 * smooth(0.115, 0.218, a);
   const hair =
-    G(y - arco, 0.0105 + 0.005 * G(a - 0.079, 0.04) - 0.005 * smooth(0.126, 0.2, a)) *
+    G(y - arco, 0.0094 + 0.005 * G(a - 0.079, 0.04) - 0.005 * smooth(0.126, 0.2, a)) *
     smooth(0.036, 0.062, a) *
     smooth(0.2, 0.155, a);
   const fio =
@@ -52,7 +65,7 @@ export async function sobrancelhas(p) {
   for (let j = 0; j < idx.length; j += 3) {
     const ids = [idx[j], idx[j + 1], idx[j + 2]],
       pts = ids.map((i) => pos.getElement(i, []));
-    if (pts.every((t) => t[1] < 1.36 || t[1] > 1.801 || t[2] < 0.09 || (t[1] < 1.6 && t[1] > 1.448))) continue;
+    if (pts.every((t) => t[2] < 0.04)) continue;
     const [a, b, c] = ids.map((i) => uv.getElement(i, []).map((x, k) => x * (k ? h : w) - 0.5));
     const u = b[0] - a[0],
       v = b[1] - a[1],

@@ -18,7 +18,7 @@ function mostrar(i) {
   $('#giant').textContent = $('#current').textContent = String(index + 1).padStart(2, '0');
   $('#big').src = b.querySelector('img').src;
   $('#big').alt = n;
-  $('#referencia').href = 'fight/?rev=E3&q=' + b.dataset.q + '&v=f78';
+  $('#referencia').href = 'fight/?rev=E3&q=' + b.dataset.q + '&v=f104';
   mark('.strip button', b);
 }
 poses.forEach((b, i) => (b.onclick = () => mostrar(i)));

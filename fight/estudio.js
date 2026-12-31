@@ -13,11 +13,11 @@ const frames = {
 // Centro e altura da silhueta E3 em pixels do vídeo (848 × 480).
 // O quadro de impacto termina antes das solas. O modelo inteiro permanece visível.
 const bodyE3 = {
-  181: [211, 256, 322],
-  199: [211, 256, 322],
-  315: [275, 297, 400],
-  589: [252, 177, 255],
-  703: [251, 253, 359],
+  181: [214, 255, 323],
+  199: [214, 255, 323],
+  315: [271, 297, 400],
+  589: [248, 173, 248],
+  703: [253, 255, 355],
 };
 let lighting;
 const params = new URLSearchParams(location.search);
@@ -37,8 +37,9 @@ const versions = new Map();
 const files = Array.from(document.querySelectorAll('.files a'), (a) => [a, a.getAttribute('href')]);
 const versionParam = params.get('rev');
 let revision = versionParam === 'E2' ? 'E2' : 'E3';
-const modelPath = (rev) => '../modelo/fight/' + rev.toLowerCase() + '/web.glb' + (rev === 'E3' ? '?v=f78' : '');
-const imagePath = (n) => 'quadros/' + n + '.png' + (String(n).startsWith('E3-') ? '?v=f78' : '');
+const modelPath = (rev) =>
+  '../modelo/fight/' + rev.toLowerCase() + '/web.glb' + (rev === 'E3' ? '?v=f104' : '');
+const imagePath = (n) => 'quadros/' + n + '.png' + (String(n).startsWith('E3-') ? '?v=f104' : '');
 const mark = (el, v) => el.setAttribute('aria-pressed', String(v));
 const v = new T.Vector3();
 let cache = [],
@@ -76,7 +77,7 @@ function apply() {
   for (const [a, path] of files)
     a.href =
       path.replace('e3/', revision.toLowerCase() + '/').replace('E3.blend', revision + '.blend') +
-      (revision === 'E3' ? '?v=f78' : '');
+      (revision === 'E3' ? '?v=f104' : '');
   $('ref').src = imagePath(q);
   $('photo').src = imagePath((revision === 'E2' ? '' : 'E3-') + 'Blender-' + q);
   $('time').textContent = (q / 24).toFixed(2).replace('.', ',') + ' s';

@@ -76,11 +76,11 @@ export function poses(doc) {
   let frameId;
   // Cotovelo observado no quadro. Usa o plano da câmera e mantém a profundidade do braço.
   const cotovelos = {
-    181: { Right: [-1, 253, 207, 417, 138, 298, 0.036], Left: [-1, 253, 207, 417, 285, 275, 0.156] },
-    199: { Right: [-1, 253, 207, 417, 138, 298, 0.036], Left: [-1, 253, 207, 417, 285, 275, 0.156] },
-    315: { Right: [-79, 244, 232, 497, 355, 240, 0.061], Left: [-79, 244, 232, 497, 211, 282, -0.098] },
-    589: { Left: [-34, 155, 235, 332, 314, 168, -0.086], Right: [-34, 155, 235, 332, 178, 128, 0.028] },
-    703: { Right: [-12, 198, 242, 433, 188, 254, 0.046], Left: [-12, 198, 242, 433, 309, 252, -0.075] },
+    181: { Right: [-1, 253, 207, 417, 144, 298, 0.036], Left: [-1, 253, 207, 417, 285, 275, 0.156] },
+    199: { Right: [-1, 253, 207, 417, 144, 298, 0.036], Left: [-1, 253, 207, 417, 285, 275, 0.156] },
+    315: { Right: [-79, 244, 232, 497, 353, 236, 0.063], Left: [-79, 244, 232, 497, 211, 282, -0.109] },
+    589: { Left: [-34, 155, 235, 332, 310, 169, -0.099], Right: [-34, 155, 235, 332, 177, 131, 0.036] },
+    703: { Right: [-12, 198, 242, 433, 192, 252, 0.039], Left: [-12, 198, 242, 433, 309, 252, -0.075] },
   };
   function arm(s, p) {
     const alvo = cotovelos[frameId][s];
@@ -163,14 +163,14 @@ export function poses(doc) {
         const l = j === 3 ? 0.024 : vec(...rest[prefix + (j + 1)].v).length();
         const folga =
           frameId === 703 && side === 'Right'
-            ? { Index: 0.011, Middle: 0.0035, Ring: -0.001, Pinky: -0.0025 }[finger]
+            ? { Index: 0.012, Middle: 0.0035, Ring: -0.001, Pinky: -0.0025 }[finger]
             : 0;
         const d = radial.length(),
           r = raio + folga - (finger === 'Pinky' ? 0.004 : 0) - (j === 3 ? 0.002 : 0);
         const c = Math.min(1, Math.max(-1, (r * r - d * d - l * l) / (2 * l * d)));
         const flexion = radial.normalize().applyAxisAngle(eixo, sign * Math.acos(c));
         if (frameId === 703 && side === 'Right' && finger === 'Index')
-          flexion.addScaledVector(eixo, j === 1 ? 0.142 : 0.055);
+          flexion.addScaledVector(eixo, j === 1 ? 0.156 : 0.058);
         bend(joint, flexion);
       }
     }
@@ -185,11 +185,11 @@ export function poses(doc) {
     const center = pos('RightHand').add(vec(...localCaneta).applyQuaternion(q));
     const axis = vec(0, 1, 0).applyQuaternion(new Quaternion().fromArray(rotCaneta)).applyQuaternion(q);
 
-    const grip = center.addScaledVector(axis, 0.196);
+    const grip = center.addScaledVector(axis, 0.214);
     const shaft = axis.clone().negate();
     const off = vec(0.043, 0.089, 0.013);
     const hand = basis(shaft, vec(-0.66, -0.72, 0.42)).multiply(basis(vec(0.172, 0.289, 1), off).invert());
-    const twist = -16;
+    const twist = -2;
     hand.premultiply(new Quaternion().setFromAxisAngle(shaft, Math.PI / 180));
     arm('Left', grip.sub(off.applyQuaternion(hand)));
     orient('LeftHand', hand);
@@ -221,7 +221,7 @@ export function poses(doc) {
       turn('Head', h);
     };
     tilt = frame === 703 ? -0.289 : 0.289;
-    gripAngle = { 181: -2, 199: -2, 703: -64, 589: -34 }[frame] ?? 0;
+    gripAngle = { 181: -2, 199: -2, 703: -67, 589: -34 }[frame] ?? 0;
     // Ajustes de encaixe em metros, convertidos ao referencial do osso pai.
     function offset(j, x, y, z) {
       const parent = new Quaternion().fromArray(bones[j].getParentNode().getWorldRotation());
@@ -234,10 +234,10 @@ export function poses(doc) {
     frameId = frame;
 
     if (frame === 181 || frame === 199) {
-      torso([0, 0.304, 0], rot(0.841, 0.047), rot(frame === 181 ? 0.041 : 0.08, 0.115, 0.019), rot(0.46));
+      torso([0, 0.314, 0], rot(0.841, 0.047), rot(frame === 181 ? 0.041 : 0.08, 0.082, 0.024), rot(0.46));
       offset('RightArm', -0.02, -0.034, 0.016);
       offset('LeftArm', 0.004, -0.039, 0.017);
-      aim('RightUpLeg', 'RightLeg', vec(-0.16, 0.068, 0.198));
+      aim('RightUpLeg', 'RightLeg', vec(-0.16, 0.061, 0.203));
       aim('RightLeg', 'RightFoot', vec(-0.179, 0.179, -0.114));
       turn('RightFoot', rot(2.439, -0.061, -0.155));
       leg('Left', vec(0.174, 0.078, 0.215), vec(0.064, 0.93, 0.06), rot(0, 0.18));
@@ -245,23 +245,24 @@ export function poses(doc) {
       arm('Left', vec(0.244, 0.499, 0.366));
       orient('LeftHand', basis(vec(-0.603, -0.72, 0.465), vec(-0.35, -0.13, -1)));
     } else if (frame === 703) {
-      torso([0, 0.623, 0.016], rot(0.115, -0.051), rot(0.266, 0.062, -0.116));
+      torso([0, 0.623, 0.016], rot(0.115, -0.051), rot(0.245, -0.074, -0.097));
       offset('RightArm', -0.009, -0.017, 0);
       offset('LeftArm', 0.014, -0.069, 0);
       leg('Right', vec(-0.134, 0.078, -0.021), vec(-0.18, 0, 1), rot(0, -0.103));
       leg('Left', vec(0.174, 0.078, 0.02), vec(0.233, 0, 1), rot(0, 0.409));
-      pen(vec(-0.082, 0.969, 0.327), vec(1, -0.784, 0.363), vec(0.93, 0.91, 1.082), 0.117, 1.244, false);
+      pen(vec(-0.085, 0.975, 0.334), vec(1, -0.716, 0.315), vec(0.93, 0.91, 1.082), 0.117, 1.244, false);
     } else if (frame === 589) {
-      torso([0, 0.755, 0], rot(0.193, -0.151, -0.327), rot(0.116, 0.084, -0.329), rot(0.146, 0, -0.152));
-      offset('LeftArm', 0.048, -0.054, 0.017);
-      offset('RightArm', -0.025, -0.052, 0.01);
-      leg('Right', vec(-0.106, 0.614, -0.338), vec(-0.14, -0.8, 1), rot(1.156, -1.673));
-      leg('Left', vec(-0.147, 0.437, -0.147), vec(0.1, -1, 1), rot(1.215, -1.665));
-      pen(vec(-0.588, 1.609, 0.071), vec(-0.928, -0.658, -0.062), vec(0.14, 1, 0.22), -0.008, 1.044);
-      arm('Left', vec(0.648, 1.041, 0.266));
+      turn('Hips', rot(0.31, 0.179, -0.411));
+      torso([0, 0.755, 0], rot(0.221, -0.174, -0.354), rot(0.089, 0.043, -0.337), rot(0.146, 0, -0.152));
+      offset('LeftArm', 0.008, -0.036, 0.021);
+      offset('RightArm', -0.055, -0.057, 0.023);
+      leg('Right', vec(0.041, 0.637, -0.435), vec(0.513, -0.358, 0.848), rot(1.18, -1.448, 0.48));
+      leg('Left', vec(-0.078, 0.488, -0.118), vec(-0.611, -0.82, 0.722), rot(1.432, -0.071, 0.103));
+      pen(vec(-0.619, 1.609, 0.071), vec(-0.928, -0.658, -0.062), vec(0.14, 1, 0.22), -0.008, 1.044);
+      arm('Left', vec(0.613, 1.055, 0.273));
     } else {
       turn('Hips', rot(0.359, -0.014));
-      torso([0, 0.477, -0.014], rot(0.521, 0.611), rot(-0.064, -0.494, -0.107), rot(0.18));
+      torso([0, 0.477, -0.032], rot(0.504, 0.595), rot(-0.023, -0.518, -0.122), rot(0.18));
       offset('RightArm', -0.086, 0.029, -0.006);
       offset('LeftArm', 0.017, -0.033, 0.042);
       bones.LeftLeg.setTranslation(
@@ -275,10 +276,15 @@ export function poses(doc) {
           .toArray(),
       );
       leg('Right', vec(-0.124, 0.134, -0.477), vec(-0.3, 0, 1), rot(0.309, -0.19));
-      leg('Left', vec(0.108, 0.078, 0.215), vec(0.211, 0.362, 1), rot(0, 0.554));
-      pen(vec(-0.261, 1.382, 0.821), vec(-0.04, -0.788, 0.625), vec(-0.21, 0.66, 0.83), 0.001, 1.201, true);
-      arm('Left', vec(0.158, 0.744, -0.213));
-      orient('LeftHand', basis(vec(-0.946, -0.302, 0.311), vec(0.7, -0.48, -0.53)).multiply(rot(0, -2.742, 0)));
+      leg('Left', vec(0.108, 0.078, 0.189), vec(0.169, 0.41, 1), rot(0, 0.554));
+      pen(vec(-0.267, 1.391, 0.794), vec(-0.04, -0.788, 0.625), vec(-0.21, 0.66, 0.83), 0.001, 1.201, true);
+      arm('Left', vec(0.193, 0.797, -0.232));
+      orient(
+        'LeftHand',
+        rot(0, 0, 0.79).multiply(
+          basis(vec(-0.824, -0.561, 0.355), vec(0.7, -0.48, -0.53)).multiply(rot(0, -3.24, 0)),
+        ),
+      );
     }
     if (frame === 199 || frame === 181) {
       for (const [k, o] of Object.entries(bones)) {
@@ -340,12 +346,12 @@ export function poses(doc) {
     }
     const shift =
       frame === 181 || frame === 199
-        ? vec(0.016, -0.121, 0.048)
+        ? vec(0.005, -0.127, 0.048)
         : frame === 589
-          ? vec(-0.064, -0.113, -0.073)
+          ? vec(-0.135, -0.091, -0.155)
           : frame === 703
-            ? vec(0.026, -0.026, 0.018)
-            : vec(0.061, -0.008, -0.006);
+            ? vec(0.038, -0.049, 0.019)
+            : vec(0.103, -0.011, 0.009);
     bones.Head.setTranslation(
       vec(...rest.Head.v)
         .add(
@@ -356,10 +362,10 @@ export function poses(doc) {
         .toArray(),
     );
     const look =
-      frame === 589 ? 0.041 : frame === 703 ? 0.457 : frame === 199 ? -0.052 : frame === 181 ? 0.008 : 0.168;
+      frame === 589 ? 0.123 : frame === 703 ? 0.436 : frame === 199 ? -0.134 : frame === 181 ? -0.115 : 0.155;
     for (const eye of ['RightEye', 'LeftEye'])
       bones[eye].setRotation(
-        rot(look, frame === 589 ? 0.409 : frame === 703 ? -0.19 : frame === 315 ? 0.266 : 0.02)
+        rot(look, frame === 589 ? 0.401 : frame === 703 ? -0.068 : frame === 315 ? 0.409 : 0.02)
           .multiply(new Quaternion().fromArray(rest[eye].q))
           .toArray(),
       );
