@@ -20,35 +20,69 @@ orbit.enablePan = true;
 render.shadowMap.enabled = true;
 render.shadowMap.type = T.PCFShadowMap;
 render.shadowMap.autoUpdate = false;
-const luz = (x, y, z, p, col, sombra = false) => {
-  const l = new T.DirectionalLight(col, p);
-  l.position.set(x, y, z);
-  scene.add(l);
-  if (sombra) {
-    l.castShadow = true;
-    l.target.position.set(0, -0.46, 0);
-    scene.add(l.target);
-    Object.assign(l.shadow.camera, { left: -1.21, right: 1.21, top: 1.25, bottom: -1.25, near: 1, far: 15 });
-    l.shadow.camera.updateProjectionMatrix();
-    l.shadow.mapSize.set(1024, 1024);
-    l.shadow.bias = -0.00014;
-    l.shadow.normalBias = 0.0019;
-    l.shadow.radius = 5;
-    l.shadow.intensity = 0.69;
+// Reconstruir no ambiente de reflexão os sete discos de luz do gerador.
+// As posições estão em unidades do desenho e os diâmetros em metros.
+function estudio(susto) {
+  const ambiente = new T.Scene();
+  ambiente.background = new T.Color(0.256, 0.208, 0.251);
+  const geo = new T.CircleGeometry(1, 64);
+  function disco(x, y, z, potencia, diametro, r, g, b) {
+    const raio = diametro * 0.5;
+    const cor = new T.Color(r, g, b).multiplyScalar(potencia / (Math.PI * Math.PI * raio * raio));
+    const m = new T.MeshBasicMaterial({ color: cor, side: T.DoubleSide });
+    const fonte = new T.Mesh(geo, m);
+    fonte.scale.setScalar(raio);
+    fonte.position.set(x, y, z).multiplyScalar(1 / 250);
+    fonte.lookAt(0, 0, 0);
+    ambiente.add(fonte);
   }
-};
-scene.add(new T.HemisphereLight(0xfff5fa, 0xead8df, 0.96));
-luz(-1.87, 5.7, 5.9, 1.48, 0xfff2ec, true);
-luz(-1, 0, 5, 0.46, 0xf4fbff);
-luz(4, 1, 4, 0.41, 0xffedf1);
-luz(4.5, 7, -0.48, 1.75, 0xffdab2);
-luz(6.15, -0.47, -2.11, 0.32, 0xffeaea);
-luz(-5.6, 3, -4.8, 1.04, 0xdde3ff);
-luz(-0.92, 6.9, 3.3, 0.36, 0xfff3ff);
+  if (susto) {
+    disco(-140, 10, 700, 31, 3.1, 1, 0.925, 0.89);
+    disco(-197, 564, 607, 32, 2.16, 1, 0.89, 0.84);
+    disco(540, 185, 365, 14, 2.4, 1, 0.89, 0.85);
+    disco(-516, 166, 584, 74, 2.26, 1, 0.874, 0.76);
+    disco(-24, 710, -117, 61, 0.99, 1, 0.95, 0.93);
+    disco(572, 586, -246, 154, 0.97, 1, 0.793, 0.34);
+    disco(-96, 690, 334, 19, 1.71, 1, 0.937, 0.965);
+    disco(615, -47, -211, 24, 3.28, 0.97, 0.89, 0.9);
+  } else {
+    disco(-140, 10, 700, 39, 3.1, 1, 0.943, 0.91);
+    disco(-197, 564, 607, 62, 2.16, 1, 0.89, 0.84);
+    disco(540, 185, 365, 21, 2.4, 1, 0.89, 0.85);
+    disco(474, 687, -24, 179, 1.59, 1, 0.824, 0.572);
+    disco(-96, 690, 334, 37, 1.56, 1, 0.937, 0.965);
+    disco(615, -47, -211, 37, 3.28, 0.97, 0.89, 0.9);
+  }
+  disco(-560, 300, -480, 94, 2.65, 0.68, 0.75, 1);
+  const pmrem = new T.PMREMGenerator(render);
+  const mapa = pmrem.fromScene(ambiente, 0, 0.1, 15).texture;
+  scene.environmentIntensity = 0.843;
+  pmrem.dispose();
+  geo.dispose();
+  for (const fonte of ambiente.children) fonte.material.dispose();
+  return mapa;
+}
+const base = estudio(false),
+  susto = estudio(true);
+scene.environment = base;
+// Parte da luz da janela projeta sombra da armação e do braço.
+const janela = new T.DirectionalLight(0xfff4ea, 1.206);
+janela.position.set(-1.97, 5.64, 6.07);
+janela.castShadow = true;
+janela.target.position.set(0, -0.46, 0);
+scene.add(janela.target, janela);
+const sombra = janela.shadow;
+Object.assign(sombra.camera, { left: -1.21, right: 1.21, top: 1.25, bottom: -1.25, near: 1, far: 15 });
+sombra.camera.updateProjectionMatrix();
+sombra.mapSize.set(1024, 1024);
+sombra.bias = -0.00014;
+sombra.normalBias = 0.0019;
+sombra.radius = 11;
+sombra.intensity = 0.91;
 let frontal = false,
   isolada = false,
   face = true,
-  pose = 199,
+  pose = location.hash === '#181' ? 181 : 199,
   mixer,
   glb;
 const shots = window.shots;
@@ -82,7 +116,13 @@ function mostrarCabeca() {
   render.shadowMap.needsUpdate = true;
   draw();
 }
+const ordem = [199, 315, 181, 589, 703];
+const selecao = { value: new T.Vector4() };
 function sync() {
+  scene.environment = pose === 181 ? susto : base;
+  janela.intensity = pose === 181 ? 0.65 : 1.206;
+  const indice = ordem.indexOf(pose);
+  selecao.value.set(...[0, 1, 2, 3].map((i) => Number(indice === i)));
   if (!face) isolada = frontal = false;
   mostrarCabeca();
   const [x, y, k, label] = shots[pose];
@@ -131,17 +171,77 @@ new GLTFLoader().load(
     mixer = new T.AnimationMixer(g.scene);
     g.scene.traverse((o) => {
       if (o.isMesh) {
-        // A cor dos vértices escurece a cavidade oral. Evitar o brilho especular ali.
-        if (o.name === 'Rosto' || o.name.startsWith('Pálpebra')) {
+        // Oclusão gravada nos vértices no Blender. A luz continua acompanhando a vista.
+        if (o.geometry.hasAttribute('_luz0') && o.geometry.hasAttribute('_luz1')) {
           o.material = o.material.clone();
-          o.material.roughness = Math.max(o.material.roughness, o.name === 'Rosto' ? 0.49 : 0.62);
+          if (o.material.name === 'Osso') o.material.emissiveIntensity = 0.064;
+          const pele = o.material.name === 'Pele';
+          if (pele) o.material.roughness = Math.max(o.material.roughness, o.name === 'Rosto' ? 0.397 : 0.54);
+          const forca =
+            o.material.name === 'Osso' ? 0.352 : o.material.name === 'Esclera' ? 0.71 : pele ? 0.728 : 0.487;
           o.material.onBeforeCompile = (shader) => {
-            const etapa = '#include <roughnessmap_fragment>';
-            shader.fragmentShader = shader.fragmentShader.replace(
-              etapa,
-              etapa + '\n roughnessFactor = mix(0.98, roughnessFactor, smoothstep(0.12,0.54,diffuseColor.r));',
-            );
+            shader.uniforms.selecaoLuz = selecao;
+            shader.uniforms.forcaOclusao = { value: forca };
+            shader.vertexShader =
+              `
+    attribute vec4 _luz0;
+    attribute vec4 _luz1;
+    uniform vec4 selecaoLuz;
+    varying float visibilidade;
+   ` +
+              shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                `
+    #include <begin_vertex>
+    visibilidade=dot(_luz0,selecaoLuz)+_luz1.x*(1.-dot(vec4(1.),selecaoLuz));
+   `,
+              );
+            if (o.material.name === 'Castanho')
+              shader.vertexShader = shader.vertexShader.replace(
+                '#include <color_vertex>',
+                ['#include <color_vertex>', 'vColor.rgb*=1.+.45*selecaoLuz.z;'].join('\n'),
+              );
+            if (pele)
+              shader.vertexShader = shader.vertexShader.replace(
+                '#include <color_vertex>',
+                ['#include <color_vertex>', 'vColor.rgb=mix(vColor.rgb,_luz1.yzw,selecaoLuz.z);'].join('\n'),
+              );
+            shader.fragmentShader =
+              `
+    varying float visibilidade;
+    uniform vec4 selecaoLuz;
+    uniform float forcaOclusao;
+   ` +
+              shader.fragmentShader.replace(
+                '#include <opaque_fragment>',
+                `
+    outgoingLight *= 1.-forcaOclusao*(1.-visibilidade);
+    #include <opaque_fragment>
+   `,
+              );
+            if (pele)
+              shader.fragmentShader = shader.fragmentShader.replace(
+                '#include <opaque_fragment>',
+                `
+    // Luz difusa rebatida nas áreas de meia-sombra da pele.
+    float protegido = 1.-smoothstep(.49,.94,visibilidade);
+    outgoingLight += selecaoLuz.z*protegido*(.18*diffuseColor.rgb-.53*reflectedLight.indirectSpecular);
+    #include <opaque_fragment>
+   `,
+              );
+            if (pele)
+              shader.fragmentShader = shader.fragmentShader.replace(
+                '#include <roughnessmap_fragment>',
+                `
+    #include <roughnessmap_fragment>
+    // Atenuar o reflexo do recorte nas regiões protegidas pelos óculos.
+    roughnessFactor+=.24*selecaoLuz.z*(1.-smoothstep(.61,.99,visibilidade));
+    roughnessFactor=mix(.98,roughnessFactor,smoothstep(.12,.54,diffuseColor.r));
+   `,
+              );
           };
+          o.material.customProgramCacheKey = () =>
+            pele ? 'pele' : o.material.name === 'Castanho' ? 'iris' : 'superficie';
         }
         o.frustumCulled = false;
         o.castShadow = true;

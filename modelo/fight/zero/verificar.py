@@ -30,6 +30,26 @@ def validar(arquivo):
     malhas = gltf["meshes"]
     assert len(malhas) == 94
     nos = gltf["nodes"]
+    # Os primeiros quatro canais trazem a oclusão de 199, 315, 181 e 589.
+    # O último bloco contém a oclusão de 703 e o tom da pele de 181.
+    for m in malhas:
+        if not m["name"].startswith(("Rosto", "Dentes", "Pálpebra", "Orelha", "Sobrancelha")):
+            continue
+        atributos = m["primitives"][0]["attributes"]
+        total = gltf["accessors"][atributos["POSITION"]]["count"]
+        canais = []
+        for nome in ("_LUZ0", "_LUZ1"):
+            a = gltf["accessors"][atributos[nome]]
+            assert a["type"] == "VEC4" and a["componentType"] == 5121 and a["normalized"]
+            assert a["count"] == total
+            bloco = gltf["bufferViews"][a["bufferView"]]
+            assert bloco["byteLength"] == 4 * total and bloco["byteOffset"] % 4 == 0
+            inicio = bloco["byteOffset"]
+            canais.extend(bytes(dados[inicio + i : inicio + 4 * total : 4]) for i in range(4))
+        if m["name"] == "Rosto":
+            assert all(min(c) < max(c) for c in canais)
+            assert len(set(canais[:5])) == 5
+            assert sum(canais[5]) > sum(canais[6]) > sum(canais[7])
     # A cor efetiva das íris está nos vértices, multiplicada pelo material.
     iris = [no for no in nos if no.get("name", "").startswith("Íris ")]
     assert len(iris) == 2

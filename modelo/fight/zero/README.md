@@ -4,6 +4,16 @@ Modelo independente com cinco poses reconstruídas a partir dos quadros do víde
 
 [Comparação dos rostos](rostos.png) · [Corpo inteiro](poses.png) · [Giro no navegador](giro.png) · [Cena do Blender](Elemarzinho-Zero.blend) · [Modelo 3D](Elemarzinho-Zero.glb)
 
+## Susto no quadro 181
+
+[Vídeo e dois renders na mesma escala](susto.png) · [Cinco ângulos da cabeça](angulos.png) · [Comparativo do visor com o Blender](luz.png)
+
+No Blender, selecione o quadro 3. A boca fica entreaberta e os dentes permanecem atrás dos lábios. A maçã do rosto, a transição da mandíbula para o queixo e a curva do nariz foram revistas com a câmera do quadro 181. Gire a cabeça para conferir como as hastes passam por cima das orelhas. O vídeo mostra apenas o ângulo original. Os outros ângulos servem para inspecionar a malha.
+
+O material da pele usa uma camada de cor própria para o susto. Assim a sombra sob o nariz acompanha o volume do rosto quando os anéis da boca mudam de posição. A iluminação do Blender também acompanha a pose.
+
+O script `sombras.py` mede a visibilidade da luz com raios sobre a cabeça em cada pose. No GLB, `_LUZ0` guarda os quatro primeiros valores por vértice. `_LUZ1` guarda o quinto e a cor da pele no susto. O visor combina esses atributos com sombras dinâmicas e um mapa de ambiente de luzes de estúdio. Visualizadores externos que ignoram atributos personalizados mostram a cor de base com a iluminação local.
+
 ## Expressões
 
 [Antes e depois com a cabeça de frente](frente.png) · [Vídeo, versão anterior e nova versão](expressoes.png)
@@ -14,7 +24,7 @@ As bordas das pálpebras se curvam até a superfície dos olhos. Para conferir o
 
 ## Cabeça e mandíbula
 
-O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`91443bb`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
+O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`a633926`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
 
 A [verificação da mandíbula](controle.png) usa os quadros [315](../../../fight/quadros/315.png) e [319](referencia-319.png) do vídeo. A segunda linha conserva a cabeça de impacto com uma aproximação da posição do braço e do marcador quatro quadros depois. Essa configuração serve apenas para inspeção. O arquivo 3D contém os cinco clipes da tabela. As [vistas sem o braço](rotacao.png) mostram o mesmo impacto no Blender com a câmera em quatro posições.
 
@@ -54,4 +64,4 @@ Execute `python3 verificar.py` para validar a estrutura do GLB, a cor das duas �
 
 Com o mesmo ambiente Python usado na geração, execute `python3 verificar_arcadas.py` ou `python3 verificar_arcadas.py saida/Elemarzinho-Zero.blend`. O teste projeta raios em direção aos vértices das duas arcadas nas cinco poses. Verifica a vista frontal e os dois lados a 45° e 75°. Em cada vista, compara a projeção dos vértices visíveis com a abertura delimitada pelas bordas dos lábios e exige que os dentes fiquem ocultos no susto e no fecho. A verificação depende da ordem dos anéis e das 256 colunas da malha do rosto.
 
-O modelo anterior continua disponível no histórico do Git em `91443bb`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.
+O modelo anterior continua disponível no histórico do Git em `a633926`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.
