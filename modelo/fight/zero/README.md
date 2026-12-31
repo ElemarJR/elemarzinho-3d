@@ -4,6 +4,14 @@ Modelo independente com cinco poses reconstruídas a partir dos quadros do víde
 
 [Comparação dos rostos](rostos.png) · [Corpo inteiro](poses.png) · [Giro no navegador](giro.png) · [Cena do Blender](Elemarzinho-Zero.blend) · [Modelo 3D](Elemarzinho-Zero.glb)
 
+## Nariz e dentes no sorriso e no mergulho
+
+[Detalhes dos quadros 199 e 589](alvos.png) · [Sorriso de frente e dos dois lados](lados.png)
+
+A primeira prancha mostra o vídeo à esquerda, a revisão `c877ad3` no centro e a atual à direita. Na segunda, as duas linhas usam a mesma iluminação do Blender. Compare onde termina a dobra junto à narina, a distância dos incisivos ao lábio e a altura do encontro das duas arcadas. Os ângulos de −57° e +54° são vistas de inspeção da malha.
+
+No mergulho, a sombra começa sob a asa e acompanha a base arredondada da ponta. A baixa resolução do vídeo limita a leitura das bordas de cada dente e da narina.
+
 ## Olhar, sorriso e nariz nos quadros 181, 199 e 589
 
 [Vídeo, revisão anterior e Blender](trio.png) · [Detalhes dos olhos, das sobrancelhas e do nariz](detalhe.png)
@@ -36,7 +44,7 @@ As bordas das pálpebras se curvam até a superfície dos olhos. Para conferir o
 
 ## Cabeça e mandíbula
 
-O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`d6cc0bb`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
+O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`c877ad3`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
 
 A [verificação da mandíbula](controle.png) usa os quadros [315](../../../fight/quadros/315.png) e [319](referencia-319.png) do vídeo. A segunda linha conserva a cabeça de impacto com uma aproximação da posição do braço e do marcador quatro quadros depois. Essa configuração serve apenas para inspeção. O arquivo 3D contém os cinco clipes da tabela. As [vistas sem o braço](rotacao.png) mostram o mesmo impacto no Blender com a câmera em quatro posições.
 
@@ -78,4 +86,4 @@ Com o mesmo ambiente Python usado na geração, execute `python3 verificar_arcad
 
 Execute `python3 verificar_armacao.py` ou `python3 verificar_armacao.py saida/Elemarzinho-Zero.blend` para detectar interseções entre a superfície do rosto e os dois aros e a ponte dos óculos. O teste usa as malhas deformadas nas cinco poses e verifica cada peça separadamente. As hastes e o contato com as orelhas precisam de inspeção visual.
 
-O modelo anterior continua disponível no histórico do Git em `d6cc0bb`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.
+O modelo anterior continua disponível no histórico do Git em `c877ad3`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.

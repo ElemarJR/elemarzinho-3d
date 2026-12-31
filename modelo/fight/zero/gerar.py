@@ -328,6 +328,8 @@ def labios(x):
     if q == 199:
         m += (-1.09 * x / w * f**1.12 + 0.56 * G(x + 12, 11) - 0.27 * G(x - 16, 9)) * fall
         m += (-0.54 * G(f - 0.78, 0.21) + 0.29 * G(x + 13, 8)) * fall
+        m += (0.61 * G(x, 14.81) - 0.59 * G(f - 0.66, 0.174)) * fall
+        gap -= 0.12 * G(x, 21) * fall * (1 - f)
         # A curva inferior é menos acentuada entre os dois caninos.
         apoio = 1.39 * G(f - 0.55, 0.26) * fall
         m -= apoio * 0.5
@@ -452,7 +454,7 @@ def volume(x, y):
         )
         nariz -= 4.56 * smooth(1.1, 14, a)
         if q == 199:
-            calotas = [(0, -25.38, 80.33, 10.38, 9.59, 11.28), (11.43, -24.83, 77.56, 5.56, 5.43, 7.52)]
+            calotas = [(0, -25.38, 80.33, 10.38, 9.59, 11.28), (11.38, -24.91, 77.09, 5.38, 5.52, 7.01)]
         elif q == 589:
             calotas = [(0, -18.68, 83.89, 13.23, 11.98, 11.79), (10.74, -21.02, 78.24, 4.94, 5.01, 7.23)]
         else:
@@ -464,20 +466,24 @@ def volume(x, y):
             )
             nariz = np.maximum(nariz, casca) + np.maximum(0, 4.39 - np.abs(nariz - casca)) ** 2 / 17.56
         if q == 199:
-            peso = smooth(19.83, 14.56, a) * smooth(-36.84, -31.28, y) * smooth(-3, -15, y)
+            peso = smooth(20.97, 12.85, a) * smooth(-36.84, -31.28, y) * smooth(-3, -15, y)
             nariz -= 0.69 * G(a - 9.61, 3.12) * G(y + 30.41, 2.97)
             nariz += 0.71 * G(a, 7.29) * G(y + 25.38, 6.48)
-            nariz -= 0.89 * G(a - 11.84, 3.85) * G(y + 29.72, 2.18)
+            nariz -= 0.41 * G(a - 10.74, 2.42) * G(y + 29.21, 1.95)
             nariz -= 0.25 * G(a - 9.51, 2.14) * G(y + 25.3, 4.9)
-            nariz += 0.27 * G(a - 12.6, 3.28) * G(y + 26.12, 4.65)
-            nariz -= 0.32 * G(a - 15.34, 1.94) * G(y + 25.87, 2.34)
+            nariz += 0.61 * G(a - 12.6, 3.28) * G(y + 26.12, 3.46)
+            # O apoio da bochecha se curva para a base da asa.
+            nariz += 1.36 * G(a - 14.13, 5.1) * G(y + 29.71, 4.37)
         elif q == 589:
             peso = smooth(21.4, 16.37, a) * smooth(-33.76, -27.01, y) * smooth(-3, -14, y)
             # O lado próximo da asa se liga à ponta sem escavar a bochecha.
-            nariz += 0.86 * G(a - 11.07, 4.33) * G(y + 21.89, 4.81)
+            nariz += 1.46 * G(a - 10.87, 4.33) * G(y + 22.21, 4.81)
+            nariz -= 0.41 * G(a - 8.53, 4.12) * G(y + 25.29, 1.93)
         else:
             peso = smooth(19.6, 13.72, a) * smooth(-38.1, -31.02, y) * smooth(-3, -15, y)
         z += peso * (nariz - z)
+        if q == 199:
+            z += 1.03 * G(a - 16.9, 6.8) * G(y + 29.21, 5.36)
         if q == 181:
             z += 1.27 * G(a - 10.63, 4.26) * G(y + 26.81, 4.04)
             z -= 1.49 * G(a - 9.72, 3.56) * G(y + 29.4, 2.26)
@@ -554,8 +560,21 @@ def face():
         z[:65] -= G(x[:65], 18.2) * fade[:65] * (2.42 * G(d[:65], 2.58) + 0.53 * G(d[:65] - 2.77, 2.91))
         z[65:] -= 0.41 * G(x[65:], 17.2) * fade[65:] * G(d[65:], 1.05)
     if q == 199:
+        # Dissipar a dobra onde a asa encontra a bochecha.
+        apoio = G(np.abs(x) - 17.04, 5.25) * G(y + 30.2, 6.92) * fade * smooth(1.0, 6.6, d)
+        for _ in range(23):
+            z += apoio * (
+                0.16 * (np.roll(z, -1, 0) + np.roll(z, 1, 0) - 2 * z)
+                + 0.073 * (np.roll(z, 1, 1) + np.roll(z, -1, 1) - 2 * z)
+            )
         # A borda superior se acomoda contra os incisivos depois do sorriso.
-        z[65:] -= 2.09 * G(d[65:], 4.77) * G(x[65:], 23.44) * mask[65:]
+        # A base forma um arco em direção à ponta, sem segunda ranhura no perfil.
+        base = G(np.abs(x) - 6.8, 5.3) * G(y + 33.82, 3.68) * fade
+        y += 1.42 * base
+        z += 0.74 * base
+        z[65:] -= 2.47 * G(d[65:], 4.18) * G(x[65:], 23.44) * mask[65:]
+        # Adaptação do lábio aos incisivos sem ondular a linha de contato.
+        z[65:] += 1.01 * G(d[65:], 1.72) * G(x[65:], 12.8) * mask[65:]
     # Osso temporal, ramo mandibular e ângulo sob a orelha.
     lado = smooth(14, 45, np.abs(x))
     ramo = smooth(-11, 7, z) * smooth(45, 22, z)
@@ -786,13 +805,21 @@ def face():
         col += (G(x + 9.88, 6.21) * G(y + 21.92, 4.13) * fade)[..., None] * [0.26, 0.091, 0.067]
         col += (G(x - 3.11, 10.52) * G(y + 25.1, 5.77) * fade)[..., None] * [0.32, 0.089, 0.053]
         col *= 1 - (0.14 * G(y + 25.6, 4.11) * G(x + 5, 11.6) * fade)[..., None]
-        col *= 1 - (0.55 * G(x + 6.76, 5.53) * G(y + 25.81 + 0.18 * (x + 6.76), 1.92) * fade)[..., None]
-        col += (G(x + 10.44, 5.56) * G(y + 24.31, 3.83) * fade)[..., None] * [0.17, 0.075, 0.057]
-        col += (G(y + 31.35, 4.41) * G(x + 6, 16.84) * fade)[..., None] * [0.37, 0.165, 0.12]
-        col += (G(y + 32.64, 4.48) * G(x - 3, 12.52) * fade)[..., None] * [0.19, 0.085, 0.058]
-        col += (G(y + 29.44, 7.41) * G(x + 18.16, 9.71) * fade)[..., None] * [0.26, 0.137, 0.103]
-        col *= 1 - (G(y + 27.46, 3.47) * G(x, 10.28) * fade)[..., None] * [0.11, 0.32, 0.42]
-        col *= 1 - (G(y + 26.14, 2.62) * G(ax - 5.81, 3.78) * fade)[..., None] * [0.23, 0.37, 0.39]
+        # A sombra começa sob a asa e segue a curva inferior da ponta.
+        borda = y + 25.69 + 0.28 * (x + 8) + 0.026 * (x + 8) ** 2
+        sombra = G(x + 7.08, 6.25) * G(borda, 1.71) * smooth(-12.1, -9.4, x) * fade
+        col *= 1 - sombra[..., None] * [0.65, 0.86, 0.87]
+        col += (G(x + 10.44, 5.56) * G(y + 22.91, 3.45) * fade)[..., None] * [0.11, 0.048, 0.037]
+        col += (G(y + 31.71, 3.64) * G(x + 7, 15.74) * fade)[..., None] * [0.49, 0.186, 0.138]
+        col += (G(y + 32.64, 4.48) * G(x - 3, 12.52) * fade)[..., None] * [0.17, 0.068, 0.056]
+        col += (G(y + 29.44, 7.41) * G(x + 18.16, 9.71) * fade)[..., None] * [0.34, 0.16, 0.123]
+        col *= 1 - (G(y + 27.36 + 0.16 * x, 2.74) * G(x + 1.7, 9.43) * fade)[..., None] * [
+            0.152,
+            0.19,
+            0.194,
+        ]
+        col *= 1 - (G(y + 27.48, 3.44) * G(x, 11.78) * fade)[..., None] * [0.238, 0.455, 0.487]
+        col *= 1 - (G(y + 26.95, 3.22) * G(ax - 4.88, 5.48) * fade)[..., None] * [0.088, 0.18, 0.21]
         col *= 1 + (0.21 * G(y + 42, 15.1) * G(x + 26, 11.6) * fade)[..., None]
         col *= 1 + (0.41 * G(y + 20, 14) * G(ax - 37, 17) * fade)[..., None]
         col *= 1 - (0.22 * G(y + 48, 14) * G(ax - 42, 16) * fade)[..., None]
@@ -804,14 +831,17 @@ def face():
         # A luz do lado esquerdo atinge a ponta antes da base das asas.
         col += (G(y + 18.63, 6.22) * G(x + 1, 8.61) * fade)[..., None] * [0.19, 0.124, 0.135]
         col += (G(y + 24.88, 4.42) * G(nasal - 12.05, 4.21) * fade)[..., None] * [0.19, 0.079, 0.051]
-        col *= 1 - (G(y + 29.78 + 0.21 * (nasal - 10), 1.64) * G(nasal - 10.42, 3.87) * fade)[
+        # A sombra para junto à face inferior da asa.
+        base_asa = G(y + 30.12 + 0.31 * (ax - 10), 1.99) * G(ax - 11.43, 5.74) * G(z - 81.57, 3.94) * fade
+        col *= 1 - base_asa[..., None] * [0.85, 0.92, 0.91]
+        col *= 1 - (G(x + 10, 5.2) * G(y + 30.06 + 0.37 * (ax - 10), 2.17) * G(z - 81.46, 5.12) * fade)[
             ..., None
-        ] * [0.71, 0.82, 0.79]
-        col *= 1 - (G(y + 34.83, 2.31) * G(x, 6.93) * fade)[..., None] * [0.6, 0.7, 0.82]
+        ] * [0.49, 0.46, 0.52]
+        col *= 1 - (G(y + 34.6 + 0.044 * x * x, 3.16) * G(x, 8.34) * fade)[..., None] * [0.59, 0.71, 0.78]
         col *= 1 + (0.55 * G(y + 31.63, 7.12) * G(x + 17.71, 11.34) * fade)[..., None]
         col += (G(y + 29.39, 4.93) * G(x + 2, 7.79) * fade)[..., None] * [0.54, 0.16, 0.088]
         col *= 1 - (G(nasal - 8.81, 2.22) * G(y + 30.74, 4.26) * fade)[..., None] * [0.17, 0.21, 0.23]
-        col *= 1 - (G(nasal - 15.47, 1.78) * G(y + 26.58, 3.15) * fade)[..., None] * [0.175, 0.21, 0.23]
+        col *= 1 - (G(nasal - 16.42, 1.82) * G(y + 25.44, 2.92) * fade)[..., None] * [0.24, 0.29, 0.31]
         col *= 1 - (0.14 * G(y + 20, 8.47) * G(x, 11) * fade)[..., None]
         col[:65] *= 1 - (0.28 * G(d[:65] - 0.67, 1.21) * mask[:65])[..., None]
         col[:65] += (G(d[:65] - 3.21, 2.87) * G(x[:65], 17.9) * mask[:65])[..., None] * [
@@ -827,7 +857,7 @@ def face():
         col *= 1 - (0.22 * G(y - 43, 17.4) * G(x - 17, 33) * fade)[..., None]
         col += (G(y + 27.08, 3.13) * G(nasal - 11.36, 4.3) * fade)[..., None] * [0.11, 0.033, 0.023]
         col *= 1 + (G(y + 38.16, 4.78) * G(x + 14.76, 9.88) * fade)[..., None] * [0.07, 0.13, 0.1]
-        col += (G(y + 32.74, 4.36) * G(x + 14.29, 10.97) * fade)[..., None] * [0.29, 0.098, 0.077]
+        col += (G(y + 32.74, 4.36) * G(x + 14.29, 10.97) * fade)[..., None] * [0.215, 0.044, 0.031]
         col *= 1 - (G(y + 32.17, 4.46) * G(x + 15.4, 8.91) * fade)[..., None] * [0, 0.08, 0.05]
         col *= 1 - (G(y + 37.41, 3.82) * G(x - 7.97, 12.24) * fade)[..., None] * [0.32, 0.41, 0.46]
         col *= 1 + (G(y + 29.84, 3.39) * G(x - 7.13, 7.27) * fade)[..., None] * [0.32, 0.18, 0.16]
@@ -836,13 +866,22 @@ def face():
         col *= 1 - (G(y + 38.83, 2.39) * G(x + 10, 7.69) * fade)[..., None] * [0.12, 0.21, 0.13]
         col *= 1 - (G(y + 26.48, 4.31) * G(x + 13.49, 3.69) * fade)[..., None] * [0.07, 0.21, 0.22]
         col *= 1 + (G(y + 24.32, 5.42) * G(x + 8.71, 5.16) * fade)[..., None] * [0.14, 0.13, 0.13]
-        col *= 1 - (G(y + 29.88, 2.03) * G(x + 11.07, 4.58) * fade)[..., None] * [0.23, 0.32, 0.45]
+        col *= 1 - (G(y + 29.27, 2.23) * G(x + 11.07, 4.58) * G(z - 80, 4.14) * fade)[..., None] * [
+            0.23,
+            0.32,
+            0.45,
+        ]
         col *= 1 + (G(y + 27.78, 6.1) * G(x - 9.1, 5.41) * fade)[..., None] * [0.14, 0.053, 0.038]
         col *= 1 + (G(y + 33.24, 4.76) * G(x + 12.57, 6.92) * fade)[..., None] * [0.34, 0.12, 0.12]
         col *= 1 - (G(y + 22.2, 10.11) * G(x - 13.51, 5.87) * fade)[..., None] * [0.07, 0.14, 0.19]
         col *= 1 - (G(y + 27.88, 4.61) * G(x, 12.31) * fade)[..., None] * [0.14, 0.23, 0.26]
-        col += (G(y + 30.52, 2.88) * G(x + 2.04, 6.82) * fade)[..., None] * [0.14, 0.046, 0.032]
-        col *= 1 - (G(y + 27.4, 11.11) * G(x - 10.06, 8.11) * fade)[..., None] * [0.29, 0.36, 0.34]
+        col += (G(y + 30.24, 2.78) * G(x + 2.04, 6.82) * fade)[..., None] * [0.06, 0.014, 0.006]
+        col *= 1 - (G(y + 27.4, 9.11) * G(x - 10.06, 7.11) * fade)[..., None] * [0.22, 0.34, 0.35]
+        col += (G(ax - 15.6, 4.45) * G(y + 30.21, 3.31) * G(z - 74.51, 4.65) * fade)[..., None] * [
+            0.25,
+            0.04,
+            0.029,
+        ]
         col *= 1 + (G(y + 23.47, 8.21) * G(x + 8.74, 9.1) * fade)[..., None] * [0.03, 0.18, 0.22]
     if q == 181:
         col *= 1 - (G(y + 29.2, 3.1) * G(ax - 10.17, 4.75) * fade)[..., None] * [0.36, 0.49, 0.41]
@@ -947,8 +986,9 @@ def face():
             0.00775 if q == 315 else 0.00581 if q == 589 else 0.00722
         ) * x * x
         if q == 199:
+            edge += 1.24 + 0.00195 * x * x + 0.148 * np.sin(0.28 * x + 0.4)
             # Os incisivos se encontram em uma curva contínua no sorriso.
-            edge += sign * (-0.279 + 0.146 * abs(lado) ** 4 + 0.51 * seio * altura)
+            edge += sign * (-0.318 + 0.139 * abs(lado) ** 4 + 0.51 * seio * altura)
         else:
             edge += 0.086 * np.sin(x * 0.36 + 0.37) + sign * (
                 -0.149 + 0.227 * abs(lado) ** 4.52 + 0.043 * sep + altura * 0.67 * seio
@@ -1004,27 +1044,36 @@ def face():
         if not top:
             tooth *= np.array([0.91, 0.91, 0.905])
         if q == 199:
-            z += 1.56 * G(profundidade, 6.4) * (1 - 0.32 * smooth(18, 31, a))
-            z += (0.14 * seio - 0.067 * lado**4) * G(profundidade, 6.3)
+            z += 3.83 * G(profundidade, 8.92) * (1 - 0.32 * smooth(18, 31, a))
+            z += (0.21 * seio - 0.135 * lado**4) * G(profundidade, 6.3)
             z += 0.19 * np.sin(idx * 3.93) * seio
             if not top:
-                z += 0.29
+                z += 0.57
             tom_base = tooth.copy()
-            tooth *= 1 - (0.063 * sep * G(profundidade, 4.87) + 0.024 * G(profundidade, 0.7))[..., None]
+            tooth *= 1 - (0.032 * sep * G(profundidade, 3.72) + 0.015 * G(profundidade, 1.28))[..., None]
             tooth *= 1 + (0.099 * np.sin(idx * 11.13 + 0.4) * seio)[None, :, None]
             # Os molares viram para dentro e entram na sombra dos cantos.
-            volta = smooth(0.74, 0.978, a / largura)
+            volta = smooth(0.715, 0.97, a / largura)
             z -= volta * (2.67 + 1.96 * G(profundidade, 1.94))
-            tooth *= 1 - smooth(0.762, 0.964, (a + 0.52 * smooth(12, 24, x)) / largura)[None, :, None] * [
+            tooth *= 1 - smooth(0.798, 0.972, (a + 0.52 * smooth(12, 24, x)) / largura)[None, :, None] * [
                 0.97,
                 0.992,
                 0.996,
             ]
-            tooth *= 1 + (0.31 * G(x + 15, 11.22) - 0.19 * G(x - 14, 14.1))[None, :, None]
+            tooth *= 1 + (0.179 * G(x + 15, 11.22) - 0.16 * G(x - 14, 14.1))[None, :, None]
+            # As bordas se iluminam de forma contínua nos incisivos.
+            tooth *= 1 + (0.262 * G(profundidade, 0.79) * G(x - 4, 19.74))[..., None]
             if not top:
-                tooth *= 1.04
+                tooth *= 1.061 - (0.084 * G(x + 13, 8.35) + 0.057 * G(x - 12, 7.33))[None, :, None]
+                tooth *= 1 + (0.062 * np.cos(idx * 4.81 + 0.51) * seio)[None, :, None]
             else:
-                tooth *= 1 - (0.26 * smooth(0.21, 4.1, profundidade) * G(x - 6, 15.4))[..., None]
+                # Meia-sombra do lábio superior, mais fria perto dos incisivos.
+                tooth *= 1 - (smooth(0.14, 3.3, profundidade) * G(x - 4, 22.5))[..., None] * [
+                    0.414,
+                    0.37,
+                    0.306,
+                ]
+                tooth *= 1 - (0.232 * G(profundidade - 0.62, 1.24) * G(x + 11, 11.8))[..., None]
         # As extremidades recuam para dentro da cavidade e terminam em curva.
         lateral = smooth(0.89, 1, a / np.max(a))
         z -= lateral * (2.15 + 1.14 * G(section[:, 0:1], 0.94))
@@ -1048,7 +1097,7 @@ def face():
             * smooth(0.94, 0.61, a / largura)
         )
         if q == 199:
-            px *= 1 - (0.096 + 0.043 * smooth(12, 23, x)) * smooth(11, 29, a)
+            px *= 1 - (0.07 + 0.027 * smooth(12, 23, x)) * smooth(11, 29, a)
             px *= 1 - 0.054 * volta * G(profundidade, 2.4)
         if q == 315:
             # Os molares no fundo da boca acompanham a comissura, sem um corte reto.
