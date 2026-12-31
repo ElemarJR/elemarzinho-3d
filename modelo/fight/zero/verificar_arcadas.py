@@ -1,9 +1,11 @@
-"""Confere a visibilidade dos dentes na projeção frontal da cabeça no Blender."""
+"""Confere a visibilidade dos dentes em cinco ângulos da cabeça no Blender."""
 
 import sys
+from math import cos, radians, sin
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 # As linhas 64 a 67 do gerador unem os lábios pelo interior da boca.
@@ -28,17 +30,49 @@ def conferir(arquivo):
 
         malha = cena.objects["Rosto"].data
         assert len(malha.vertices) == 188 * COLUNAS
-        rosto = BVHTree.FromPolygons(pontos("Rosto"), [face.vertices[:] for face in malha.polygons])
+        vertices = pontos("Rosto")
+        rosto = BVHTree.FromPolygons(vertices, [face.vertices[:] for face in malha.polygons])
+        # Obstrução virtual entre as duas bordas da boca. Em ângulos oblíquos,
+        # um raio livre pode passar pelos lábios e só atingir a outra bochecha.
+        abertura = BVHTree.FromPolygons(
+            vertices,
+            [
+                (
+                    64 * COLUNAS + j,
+                    64 * COLUNAS + (j + 1) % COLUNAS,
+                    67 * COLUNAS + (j + 1) % COLUNAS,
+                    67 * COLUNAS + j,
+                )
+                for j in (i % COLUNAS for i in range(-32, 32))
+            ],
+        )
         for nome in ("Dentes-1", "Dentes1"):
-            visiveis = 0
-            for indice, v in enumerate(pontos(nome)):
-                hit, _, poligono, _ = rosto.ray_cast((v.x, -160, v.z), (0, 1, 0))
-                assert hit is not None, (quadro, nome, indice)
-                if hit.y > v.y:
-                    visiveis += 1
-                    assert poligono // COLUNAS in PAREDES_DA_BOCA, (quadro, nome, indice, "fora da boca")
-            assert (visiveis > 0) == (quadro in (199, 315, 589)), (quadro, nome, visiveis)
-        print(f"Quadro {quadro} verificado na vista frontal.")
+            dentes = pontos(nome)
+            for angulo in (0, -45, 45, -75, 75):
+                direcao = Vector((sin(radians(angulo)), cos(radians(angulo)), 0))
+                visiveis = 0
+                for indice, v in enumerate(dentes):
+                    _, _, poligono, distancia = rosto.ray_cast(v - 190 * direcao, direcao)
+                    if poligono is None or distancia > 190:
+                        visiveis += 1
+                        assert abertura.ray_cast(v - 190 * direcao, direcao)[0] is not None, (
+                            quadro,
+                            nome,
+                            angulo,
+                            indice,
+                            "fora da abertura",
+                        )
+                        if angulo == 0:
+                            assert poligono is not None and poligono // COLUNAS in PAREDES_DA_BOCA, (
+                                quadro,
+                                nome,
+                                angulo,
+                                indice,
+                                "fora da boca",
+                            )
+                if not angulo or quadro in (181, 703):
+                    assert (visiveis > 0) == (quadro in (199, 315, 589)), (quadro, nome, angulo, visiveis)
+        print(f"Quadro {quadro} verificado em cinco ângulos.")
 
 
 if __name__ == "__main__":

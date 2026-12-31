@@ -10,9 +10,11 @@ Modelo independente com cinco poses reconstruídas a partir dos quadros do víde
 
 A vista frontal mantém a mesma câmera e a mesma luz nas cinco poses. No sorriso, uma bochecha sobe mais que a outra e a pálpebra inferior acompanha o canto da boca. No impacto, os olhos se contraem e os dentes se apertam. No susto, a testa acompanha a elevação das sobrancelhas. No mergulho, o olhar se dirige para baixo. No fecho, as pálpebras baixam e as sobrancelhas relaxam.
 
+As bordas das pálpebras se curvam até a superfície dos olhos. Para conferir o encaixe, isole a cabeça e gire o sorriso e o impacto até ver a íris de perfil. No impacto, observe também a posição dos incisivos em relação aos lábios de ambos os lados. O segundo quadro de controle usa o braço mais baixo para expor a mordida.
+
 ## Cabeça e mandíbula
 
-O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`08b4c5c`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
+O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`91443bb`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
 
 A [verificação da mandíbula](controle.png) usa os quadros [315](../../../fight/quadros/315.png) e [319](referencia-319.png) do vídeo. A segunda linha conserva a cabeça de impacto com uma aproximação da posição do braço e do marcador quatro quadros depois. Essa configuração serve apenas para inspeção. O arquivo 3D contém os cinco clipes da tabela. As [vistas sem o braço](rotacao.png) mostram o mesmo impacto no Blender com a câmera em quatro posições.
 
@@ -44,12 +46,12 @@ O script inicializa o Blender com uma cena vazia. O diretório de saída recebe 
 
 A malha do rosto usa curvas distintas para testa, mandíbula e nuca. Os anéis de vértices acompanham o contorno da boca. As chaves de forma corrigem expressões e dobras dos membros ao trocar de pose. O script `clips.py` reagrupa os canais do GLB exportado pelo Blender em cinco clipes. As posições do modelo e da câmera constam em `gerar.py`. Atualize os valores de `shots` do comparador ao mudar a calibração.
 
-Para reproduzir a segunda linha da verificação, use uma cópia do gerador com `SAVE=0` e renderize a pose de impacto. Em `centros[315]`, o centro passa para `(293.5, 176.1)`. Em `plans[315]`, substitua os três pontos do braço que segura o marcador por `((275, 272, 49), (355, 240, 79), (411, 189, 97))` e as extremidades do marcador por `((445, 227, 96), (374, 132, 103))`. A orientação, a escala e a malha da cabeça permanecem iguais.
+Para reproduzir a segunda linha da verificação, use uma cópia do gerador com `SAVE=0` e renderize a pose de impacto. Em `centros[315]`, o centro passa para `(293.5, 176.1)`. Em `plans[315]`, substitua os três pontos do braço que segura o marcador por `((275, 272, 49), (355, 235, 79), (411, 189, 97))` e as extremidades do marcador por `((445, 227, 96), (374, 132, 103))`. A orientação, a escala e a malha da cabeça permanecem iguais.
 
 ## Verificar a entrega
 
 Execute `python3 verificar.py` para validar a estrutura do GLB, a cor das duas íris, os ossos, os clipes e a expressão facial de cada quadro. Para validar uma nova geração, use `python3 verificar.py saida/Elemarzinho-Zero.glb`.
 
-Com o mesmo ambiente Python usado na geração, execute `python3 verificar_arcadas.py` ou `python3 verificar_arcadas.py saida/Elemarzinho-Zero.blend`. O teste projeta raios de frente em direção aos vértices das duas arcadas nas cinco poses. Verifica se os dentes visíveis estão dentro da abertura da boca e se ficam ocultos no susto e no fecho. A verificação depende da ordem dos anéis e das 256 colunas da malha do rosto.
+Com o mesmo ambiente Python usado na geração, execute `python3 verificar_arcadas.py` ou `python3 verificar_arcadas.py saida/Elemarzinho-Zero.blend`. O teste projeta raios em direção aos vértices das duas arcadas nas cinco poses. Verifica a vista frontal e os dois lados a 45° e 75°. Em cada vista, compara a projeção dos vértices visíveis com a abertura delimitada pelas bordas dos lábios e exige que os dentes fiquem ocultos no susto e no fecho. A verificação depende da ordem dos anéis e das 256 colunas da malha do rosto.
 
-O modelo anterior continua disponível no histórico do Git em `08b4c5c`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.
+O modelo anterior continua disponível no histórico do Git em `91443bb`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.

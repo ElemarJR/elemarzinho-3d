@@ -37,12 +37,14 @@ const luz = (x, y, z, p, col, sombra = false) => {
     l.shadow.intensity = 0.69;
   }
 };
-scene.add(new T.HemisphereLight(0xfffafa, 0xeee2e1, 1.23));
-luz(-1.65, 5.6, 5.3, 1.55, 0xfff2ec, true);
-luz(-1, 0, 5, 0.39, 0xf4fbff);
-luz(4, 1, 4, 0.48, 0xffedf1);
-luz(4.5, 7, -0.88, 1.97, 0xffdab2);
-luz(-5.6, 3, -4.8, 1.46, 0xdde3ff);
+scene.add(new T.HemisphereLight(0xfff5fa, 0xead8df, 0.96));
+luz(-1.87, 5.7, 5.9, 1.48, 0xfff2ec, true);
+luz(-1, 0, 5, 0.46, 0xf4fbff);
+luz(4, 1, 4, 0.41, 0xffedf1);
+luz(4.5, 7, -0.48, 1.75, 0xffdab2);
+luz(6.15, -0.47, -2.11, 0.32, 0xffeaea);
+luz(-5.6, 3, -4.8, 1.04, 0xdde3ff);
+luz(-0.92, 6.9, 3.3, 0.36, 0xfff3ff);
 let frontal = false,
   isolada = false,
   face = true,
@@ -130,8 +132,9 @@ new GLTFLoader().load(
     g.scene.traverse((o) => {
       if (o.isMesh) {
         // A cor dos vértices escurece a cavidade oral. Evitar o brilho especular ali.
-        if (o.name === 'Rosto') {
+        if (o.name === 'Rosto' || o.name.startsWith('Pálpebra')) {
           o.material = o.material.clone();
+          o.material.roughness = Math.max(o.material.roughness, o.name === 'Rosto' ? 0.49 : 0.62);
           o.material.onBeforeCompile = (shader) => {
             const etapa = '#include <roughnessmap_fragment>';
             shader.fragmentShader = shader.fragmentShader.replace(
