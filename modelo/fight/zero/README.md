@@ -4,9 +4,15 @@ Modelo independente com cinco poses reconstruídas a partir dos quadros do víde
 
 [Comparação dos rostos](rostos.png) · [Corpo inteiro](poses.png) · [Giro no navegador](giro.png) · [Cena do Blender](Elemarzinho-Zero.blend) · [Modelo 3D](Elemarzinho-Zero.glb)
 
-## Olhar e nariz nos quadros 181, 199 e 589
+## Olhar, sorriso e nariz nos quadros 181, 199 e 589
 
 [Vídeo, revisão anterior e Blender](trio.png) · [Detalhes dos olhos, das sobrancelhas e do nariz](detalhe.png)
+
+[Recortes dos três quadros](foco.png) · [Vídeo, Blender e navegador na mesma escala](versoes.png) · [Nariz e arcadas do 199](sorriso.png) · [Sorriso em cinco ângulos](sorriso-angulos.png)
+
+No quadro 181, observe a posição das íris entre as pálpebras e quanto do branco dos olhos aparece junto à armação. No 589, acompanhe a curva da ponta do nariz até a sombra da asa mais próxima da câmera. Os recortes ampliados usam os quadros originais do vídeo.
+
+No quadro 199, compare a base do nariz com o lábio superior. As asas acompanham o sorriso e a ponta desce no centro. A posição das duas arcadas, a curvatura da linha de contato e a sombra nas laterais acompanham a abertura da boca. O giro mostra a geometria da pose em torno do eixo vertical da cabeça. Só a primeira coluna dos recortes usa o vídeo.
 
 As três expressões compartilham a forma arredondada da ponta e das asas do nariz. O sorriso eleva as bochechas e muda a curvatura da pálpebra inferior. A direção do olhar acompanha a posição das íris sobre os globos. No mergulho, a inclinação da cabeça deixa a projeção do nariz e o olho mais distante junto à borda interna do aro. O comparador mantém o enquadramento anterior para que o tamanho dos olhos e o contorno da orelha possam ser conferidos na mesma escala.
 
@@ -18,7 +24,7 @@ No Blender, selecione o quadro 3. A boca fica entreaberta e os dentes permanecem
 
 As camadas de cor de Susto e Mergulho acompanham o movimento da pele, das sobrancelhas, da esclera e das íris. Isso mantém as sombras junto às pálpebras e à base nasal quando a malha muda de forma. O Blender e o visor têm iluminação específica para susto, sorriso e mergulho.
 
-O script `sombras.py` mede a visibilidade da luz com raios sobre a cabeça em cada pose. No GLB, `_LUZ0` guarda os quatro primeiros valores por vértice. `_LUZ1` guarda o quinto e a cor no susto. A camada `_TOM589` guarda a cor no mergulho. O visor combina esses atributos com sombras dinâmicas e um mapa de ambiente de luzes de estúdio. Visualizadores externos que ignoram atributos personalizados mostram a cor de base com a iluminação local.
+O script `sombras.py` mede a visibilidade da luz com raios sobre a cabeça em cada pose. No GLB, `_LUZ0` guarda os quatro primeiros valores por vértice. `_LUZ1` guarda o quinto valor de visibilidade. Seus três outros canais guardam o tom do esmalte no sorriso para os dentes e a cor no susto para a pele, os olhos e as sobrancelhas. A camada `_TOM589` guarda a cor no mergulho. O visor combina esses atributos com sombras dinâmicas e um mapa de ambiente de luzes de estúdio. Visualizadores externos que ignoram atributos personalizados mostram a cor de base com a iluminação local.
 
 ## Expressões
 
@@ -30,7 +36,7 @@ As bordas das pálpebras se curvam até a superfície dos olhos. Para conferir o
 
 ## Cabeça e mandíbula
 
-O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`54a513d`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
+O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`d6cc0bb`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
 
 A [verificação da mandíbula](controle.png) usa os quadros [315](../../../fight/quadros/315.png) e [319](referencia-319.png) do vídeo. A segunda linha conserva a cabeça de impacto com uma aproximação da posição do braço e do marcador quatro quadros depois. Essa configuração serve apenas para inspeção. O arquivo 3D contém os cinco clipes da tabela. As [vistas sem o braço](rotacao.png) mostram o mesmo impacto no Blender com a câmera em quatro posições.
 
@@ -72,4 +78,4 @@ Com o mesmo ambiente Python usado na geração, execute `python3 verificar_arcad
 
 Execute `python3 verificar_armacao.py` ou `python3 verificar_armacao.py saida/Elemarzinho-Zero.blend` para detectar interseções entre a superfície do rosto e os dois aros e a ponte dos óculos. O teste usa as malhas deformadas nas cinco poses e verifica cada peça separadamente. As hastes e o contato com as orelhas precisam de inspeção visual.
 
-O modelo anterior continua disponível no histórico do Git em `54a513d`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.
+O modelo anterior continua disponível no histórico do Git em `d6cc0bb`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.

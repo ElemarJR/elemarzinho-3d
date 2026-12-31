@@ -31,7 +31,8 @@ def validar(arquivo):
     assert len(malhas) == 94
     nos = gltf["nodes"]
     # Os primeiros quatro canais trazem a oclusão de 199, 315, 181 e 589.
-    # O quinto valor cobre 703. Os demais guardam as cores de 181 e 589.
+    # O quinto valor cobre 703. O restante guarda as cores das arcadas
+    # no sorriso ou as do rosto no susto e no mergulho.
     for m in malhas:
         if not m["name"].startswith(
             ("Rosto", "Dentes", "Pálpebra", "Orelha", "Sobrancelha", "Globo", "Íris")
@@ -51,6 +52,10 @@ def validar(arquivo):
             assert bloco["byteLength"] == 4 * total and bloco["byteOffset"] % 4 == 0
             inicio = bloco["byteOffset"]
             canais.extend(bytes(dados[inicio + i : inicio + 4 * total : 4]) for i in range(4))
+        if m["name"].startswith("Dentes"):
+            # As duas fileiras recebem tons próprios no quadro 199.
+            assert all(min(c) < max(c) for c in canais[5:8]), m["name"]
+            assert sum(canais[5]) > sum(canais[6]) > sum(canais[7]) > 0
         if m["name"] == "Rosto":
             assert all(min(c) < max(c) for c in canais[:11])
             assert len(set(canais[:5])) == 5

@@ -94,7 +94,11 @@ def bake(cena, gltf, data, quadros):
 
         blocos = {"_LUZ0": valores[:, :4], "_LUZ1": np.zeros((len(valores), 4), dtype="u1")}
         blocos["_LUZ1"][:, 0] = valores[:, 4]
-        if "Susto" in camadas:
+        if "Sorriso" in camadas:
+            # Nas arcadas o segundo bloco guarda a cor de 199 nos três
+            # canais disponíveis após a visibilidade do quadro 703.
+            blocos["_LUZ1"][:, 1:] = pigmento(camadas, "Sorriso", len(valores))
+        elif "Susto" in camadas:
             blocos["_LUZ1"][:, 1:] = pigmento(camadas, "Susto", len(valores))
             blocos["_TOM589"] = np.full((len(valores), 4), 255, dtype="u1")
             blocos["_TOM589"][:, :3] = pigmento(camadas, "Mergulho", len(valores))
