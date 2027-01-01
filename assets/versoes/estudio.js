@@ -1,3 +1,4 @@
+import { configurarZero } from '../../modelo/fight/zero/luz.js?v=zero703a';
 import * as T from 'three';
 import { expressoesE3 } from '../../modelo/montagem/e3/expressoes.mjs?v=f78';
 import { GLTFLoader } from '../js/lib/GLTFLoader.js';
@@ -21,6 +22,65 @@ let estudio = true,
   original,
   arena,
   solicitacao = 0;
+let zero;
+const seletores = area.querySelectorAll('[data-zero]');
+const numeros = Array.from(seletores, (b) => Number(b.dataset.zero));
+let foto = Number(new URLSearchParams(location.search).get('q'));
+if (!numeros.includes(foto)) foto = 703;
+async function carregarZero() {
+  const g = await gltf.loadAsync('modelo/fight/zero/Elemarzinho-Zero.glb?v=zero703a');
+  const cena = new T.Scene();
+  cena.add(g.scene);
+  const iluminar = configurarZero(renderer, cena, g);
+  const mixer = new T.AnimationMixer(g.scene);
+  const meio = new T.Vector3();
+  let altura = 1,
+    largura = 1;
+  function pose() {
+    mixer.stopAllAction();
+    const clipe = T.AnimationClip.findByName(g.animations, 'Video' + foto);
+    const acao = mixer.clipAction(clipe).reset().play();
+    acao.paused = true;
+    mixer.update(0);
+    cena.updateMatrixWorld(true);
+    g.scene.traverse((o) => {
+      if (o.isSkinnedMesh) o.skeleton.update();
+    });
+    iluminar(foto);
+    const caixa = new T.Box3().setFromObject(g.scene, true);
+    caixa.getCenter(meio);
+    const tam = caixa.getSize(new T.Vector3());
+    altura = tam.y;
+    largura = Math.max(tam.x, tam.z);
+    painel.dataset.quadro = String(foto);
+    for (const b of seletores) b.setAttribute('aria-pressed', Number(b.dataset.zero) === foto);
+    controle('lab').href = 'modelo/fight/zero/#' + foto;
+  }
+  return {
+    cena,
+    pose,
+    quadro() {},
+    centro: () => new T.Vector3(),
+    meio: () => meio.clone(),
+    get altura() {
+      return altura;
+    },
+    get largura() {
+      return largura;
+    },
+    revisao: 'Zero',
+  };
+}
+for (const b of seletores)
+  b.onclick = () => {
+    foto = Number(b.dataset.zero);
+    if (estudio && dados) dados[1].pose();
+    const url = new URL(location.href);
+    url.searchParams.set('q', foto);
+    url.hash = 'dupla';
+    history.replaceState(history.state, '', url);
+    pedir();
+  };
 async function carregar(fight) {
   const [g, arma] = await Promise.all([
     gltf.loadAsync(fight ? 'modelo/fight/e3/web.glb?v=f78' : 'modelo/elemarzinho_leve.glb'),
@@ -109,11 +169,16 @@ function marcarVista(b) {
 }
 function mostrar(valor) {
   modo = painel.dataset.modo = valor;
+  controle('posesZero').hidden = !estudio || modo === 'original';
   for (const b of area.querySelectorAll('[data-modelo]'))
     b.setAttribute('aria-pressed', b.dataset.modelo === valor);
   tela.setAttribute(
     'aria-label',
-    { original: 'Original', fight: 'Fight E3', dupla: 'Original à esquerda e Fight E3 à direita' }[valor],
+    {
+      original: 'Original',
+      fight: controle('versao3d').textContent,
+      dupla: 'Original à esquerda e ' + controle('versao3d').textContent + ' à direita',
+    }[valor],
   );
 
   pedir();
@@ -147,10 +212,16 @@ async function trocar(fonte) {
   aviso.hidden = false;
   aviso.textContent = 'Carregando 3D…';
   try {
-    const [base, fight] = await Promise.all([(original ??= carregar(false)), (arena ??= carregar(true))]);
+    const [base, fight] = await Promise.all([
+      (original ??= carregar(false)),
+      est ? (zero ??= carregarZero()) : (arena ??= carregar(true)),
+    ]);
     if (seq !== solicitacao) return;
     dados = [base, fight];
     estudio = est;
+    controle('versao3d').textContent = est ? 'Fight · Zero' : 'Fight · E3';
+    mostrar(modo);
+    if (!est) controle('lab').href = 'fight/?rev=E3&q=' + foto;
     painel.dataset.revisao = fight.revisao;
     painel.dataset.fonte = fonte;
     for (const x of fontes) x.setAttribute('aria-pressed', x.dataset.fonte === fonte);
@@ -166,7 +237,8 @@ async function trocar(fonte) {
     if (seq !== solicitacao) return;
     console.error(e);
     aviso.textContent = 'Falha ao abrir o 3D. Selecione o modo para tentar de novo.';
-    arena = null;
+    if (est) zero = null;
+    else arena = null;
     if (!dados) original = null;
   }
 }
@@ -223,12 +295,19 @@ function pintar(agora) {
   lista.forEach((d, i) => {
     d.quadro(tempo);
     const k = d.altura / 2;
-    const centro = rosto ? d.centro() : new T.Vector3(0, k, 0);
+    const centro = rosto ? d.centro() : d.meio ? d.meio() : new T.Vector3(0, k, 0);
     const salto = !estudio && /Saltar|Voadora|SaltoLongo|Mergulho/.test(controle('gesto').value);
     if (salto && !rosto) centro.y += 0.44;
 
     const v = rosto ? Math.max(0.565, (0.55 * h) / w) : Math.max(salto ? 1.78 : 1.16, (0.68 * h) / w);
-    camera.top = (v * k) / zoom;
+    // Reserve espaço para os controles e ajuste cada pose à sua metade da tela.
+    const margem = tela.clientWidth < 680 ? (quantos === 2 ? 1.45 : 1.3) : 1.14;
+    const semialtura = d.meio
+      ? rosto
+        ? 0.414 * Math.max(1, h / w)
+        : Math.max(k * margem, (0.58 * d.largura * h) / w)
+      : v * k;
+    camera.top = semialtura / zoom;
     camera.bottom = -camera.top;
     camera.right = (camera.top * w) / h;
     camera.left = -camera.right;

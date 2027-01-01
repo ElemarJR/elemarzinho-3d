@@ -18,13 +18,13 @@ function mostrar(i) {
   $('#giant').textContent = $('#current').textContent = String(index + 1).padStart(2, '0');
   $('#big').src = b.querySelector('img').src;
   $('#big').alt = n;
-  $('#referencia').href = 'fight/?rev=E3&q=' + b.dataset.q + '&v=f78';
+  $('#referencia').href = 'modelo/fight/zero/#' + b.dataset.q;
   mark('.strip button', b);
 }
 poses.forEach((b, i) => (b.onclick = () => mostrar(i)));
 $('#next').onclick = () => mostrar(index + 1);
 $('#prev').onclick = () => mostrar(index - 1);
-mostrar(2);
+mostrar(4);
 $('#large').onclick = () => {
   $('dialog img').alt = $('#big').alt;
   $('dialog img').src = $('#big').src;

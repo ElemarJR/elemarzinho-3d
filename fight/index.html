@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="pt-BR">
   <head>
+    <script>
+      const busca = new URLSearchParams(location.search);
+      if (!['E2', 'E3'].includes((busca.get('rev') || '').toUpperCase())) {
+        const q = Number(busca.get('q'));
+        location.replace('../modelo/fight/zero/#' + ([703, 181, 199, 315, 589].includes(q) ? q : 703));
+      }
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Elemarzinho Fight · E3 | Elemar Jr.</title>

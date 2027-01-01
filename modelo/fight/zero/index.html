@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+    Elemarzinho · Fight Zero
+  </title>
+  <link rel="icon" href="data:," /><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 52% -40%, #243c64, transparent 75%), #081327;
+      color: #f4f7ff;
+      font: 16px system-ui;
+    }
+    main {
+      width: min(96%, 1570px);
+      margin: 4vh auto;
+      padding: 1.2vw;
+    }
+    header,
+    nav,
+    footer,
+    .group {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: clamp(24px, 3vw, 44px);
+      margin: 0 0 8px;
+      letter-spacing: -0.04em;
+    }
+    small {
+      font-weight: 750;
+      letter-spacing: 0.14em;
+      color: #7af2da;
+    }
+    nav {
+      margin: 18px 0;
+    }
+    button {
+      color: #e4ecff;
+      background: #1a3050;
+      border: 1px solid #304d73;
+      font: bold 14px system-ui;
+      padding: 9px 15px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #345280;
+    }
+    button[aria-pressed='true'] {
+      background: #7af2da;
+      color: #071529;
+      border-color: #7af2da;
+    }
+    section {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 13px;
+      margin: 22px 0;
+    }
+    figure {
+      margin: 0;
+      min-width: 0;
+    }
+    figcaption {
+      font-size: 15px;
+      font-weight: 650;
+      margin-bottom: 9px;
+    }
+    figure div {
+      aspect-ratio: 1;
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      background: linear-gradient(165deg, #1945bd, #0e2680);
+    }
+    img,
+    canvas {
+      position: absolute;
+      display: block;
+      width: 100%;
+      inset: 0;
+    }
+    canvas {
+      touch-action: none;
+      height: 100%;
+    }
+    p,
+    footer {
+      color: #bdd0ee;
+      font-size: 14px;
+    }
+    p {
+      margin: 7px 0;
+    }
+    #nome {
+      color: #a9c5ff;
+    }
+    #view {
+      cursor: grab;
+    }
+    #view:active {
+      cursor: grabbing;
+    }
+    @media (max-width: 800px) {
+      section {
+        grid-template-columns: 1fr 1fr;
+      }
+      figure:last-child {
+        grid-column: span 2;
+      }
+      main {
+        margin: 12px auto 30px;
+        padding: 10px;
+      }
+      button {
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      nav {
+        margin: 14px 0;
+      }
+      section {
+        margin: 14px 0;
+      }
+      figcaption {
+        font-size: 13px;
+      }
+      footer {
+        gap: 13px;
+      }
+    }
+    #mix {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0 8px;
+      font-weight: 550;
+    }
+    #mix input {
+      width: min(250px, 32vw);
+      accent-color: #7af2da;
+      margin: 0;
+    }
+    #mix output {
+      min-width: 3ch;
+      text-align: right;
+      color: #7af2da;
+    }
+    #sobre {
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (max-width: 520px) {
+      #mix {
+        flex-wrap: wrap;
+        font-size: 12px;
+      }
+      #mix input {
+        flex: 1;
+      }
+      #mix label {
+        max-width: 155px;
+      }
+    }
+  </style>
+  <main>
+    <a style="display:inline-block;color:#90edd9;padding:8px 0" href="../../../#dupla">← Voltar ao estúdio</a>
+    <header>
+      <div>
+        <small>EXIMIA &nbsp; / &nbsp; FIGHT ZERO</small>
+        <h1>Elemarzinho</h1>
+      </div>
+      <strong id="nome"></strong>
+    </header>
+    <nav>
+      <div class="group">
+        <button data-pose="181">Susto</button><button data-pose="199">Sorriso</button
+        ><button data-pose="315">Impacto</button><button data-pose="589">Mergulho</button
+        ><button data-pose="703">Fecho</button>
+      </div>
+      <div class="group"><button id="head">Cabeça</button><button id="body">Corpo inteiro</button></div>
+    </nav>
+    <section>
+      <figure>
+        <figcaption>Vídeo de referência</figcaption>
+        <div><img id="original" alt="Quadro do vídeo" /></div>
+      </figure>
+      <figure>
+        <figcaption>Blender</figcaption>
+        <div><img id="blender" alt="Renderização do modelo" /><img id="sobre" alt="" /></div>
+      </figure>
+      <figure>
+        <figcaption id="modo">3D interativo</figcaption>
+        <div id="view"><canvas id="tela"></canvas></div>
+      </figure>
+    </section>
+    <footer>
+      <span id="status">Abrindo o modelo…</span>
+      <div class="group">
+        <button id="minus" aria-label="Reduzir">−</button><button id="plus" aria-label="Ampliar">+</button
+        ><button id="frente" aria-pressed="false">Rosto de frente</button
+        ><button id="isolar" aria-pressed="false">Isolar cabeça no 3D</button
+        ><button id="reverse">Lado oposto</button><button id="reset">Restaurar vista</button>
+      </div>
+    </footer>
+    <p id="mix">
+      <label for="mistura">Sobrepor vídeo ao Blender</label
+      ><input type="range" min="0" max="100" step="1" value="0" id="mistura" /><output for="mistura" id="valor"
+        >0%</output
+      >
+    </p>
+    <p>
+      Use “Rosto de frente” e troque de pose para comparar as expressões com a mesma orientação no 3D. A câmera
+      é estimada a partir do vídeo. O modelo usa íris castanhas. No impacto, a referência corta os pés.
+    </p>
+  </main>
+  <script type="importmap">
+    { "imports": { "three": "../../../assets/js/three.module.min.js" } }
+  </script>
+  <script>
+    Object.assign(window, {
+      modelo: 'Elemarzinho-Zero.glb',
+      shots: {
+        181: [213, 179, 1, 'Susto', 4.66, 3.86, 1.91],
+        199: [213, 178, 1, 'Sorriso', 5.45, 3.55, 2.85],
+        315: [291.5, 175.4, 0.923, 'Impacto', 56.72, 1.71, -6.71],
+        589: [259, 99, 0.635, 'Mergulho', 30.19, -5.32, -15.97],
+        703: [257, 145, 0.818, 'Fecho', 16.35, 8.72, -6.63],
+      },
+      imagens: {
+        181: '../../../fight/quadros/181.png',
+        199: '../../../fight/quadros/199.png',
+        315: '../../../fight/quadros/315.png',
+        589: '../../../fight/quadros/589.png',
+        703: '../../../fight/quadros/703.png',
+      },
+      renders: {
+        181: 'quadros/181.png',
+        199: 'quadros/199.png',
+        315: 'quadros/315.png',
+        589: 'quadros/589.png',
+        703: 'quadros/703.png',
+        corpo181: 'quadros/corpo181.png',
+        corpo199: 'quadros/corpo199.png',
+        corpo315: 'quadros/corpo315.png',
+        corpo589: 'quadros/corpo589.png',
+        corpo703: 'quadros/corpo703.png',
+      },
+    });
+  </script>
+  <script type="module" src="visor.js"></script>
+</html>

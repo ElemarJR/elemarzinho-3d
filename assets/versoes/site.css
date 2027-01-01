@@ -1785,3 +1785,53 @@ article + article .port img {
     bottom: -3%;
   }
 }
+
+.zero-poses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 15px 12px;
+  background: #0c1a38;
+  border-top: 1px solid #233e72;
+}
+.zero-poses[hidden] {
+  display: none;
+}
+.zero-poses span {
+  color: var(--mint);
+  font: 700 11px Montserrat;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  margin-right: 12px;
+}
+.zero-poses button {
+  padding: 9px 16px;
+  border: 1px solid #34548b;
+  border-radius: 30px;
+  font: 600 14px Montserrat;
+  color: white;
+  background: #142955;
+}
+.zero-poses button:hover {
+  border-color: var(--mint);
+}
+.zero-poses button[aria-pressed='true'] {
+  color: #091830;
+  background: var(--mint);
+  border-color: var(--mint);
+}
+@media (max-width: 680px) {
+  .zero-poses {
+    gap: 5px;
+    padding: 12px 4px;
+  }
+  .zero-poses span {
+    display: none;
+  }
+  .zero-poses button {
+    padding: 8px 7px;
+    font-size: 11px;
+  }
+}

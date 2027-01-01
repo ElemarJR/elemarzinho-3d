@@ -1,5 +1,9 @@
 # Variante Fight
 
+O estúdio do site usa a [Fight Zero](zero/), reconstruída no Blender para cinco poses do vídeo. As versões [E3](e3/) e [E2](e2/) seguem disponíveis separadamente.
+
+## Modelo anterior
+
 O [vídeo do jogo](https://elemarjr.github.io/eximia-fight/assets/video/referencia.mp4) orienta as proporções. As pranchas de estúdio são reconstruções de apoio. Veja o modelo real na [bancada](bancada.jpg).
 
 A malha deriva dos GLBs originais. O script modifica os vértices, os destinos das expressões e os pivôs dos olhos, preservando o pescoço na gola. Os movimentos vêm do arquivo montagem/luta.json gravado no jogo. O acessório acompanha a mão e pertence a esta variante.

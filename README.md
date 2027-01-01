@@ -2,7 +2,11 @@
 
 # Elemarzinho em 3D
 
-**[Fight E3 em 3D e vídeo de referência](https://elemarjr.github.io/elemarzinho-3d/fight/)** · [Arquivos e montagem](modelo/fight/e3/)
+**[Fight Zero no estúdio](https://elemarjr.github.io/elemarzinho-3d/?modelo=fight&q=703#dupla)** · [Comparar as cinco poses com o vídeo](https://elemarjr.github.io/elemarzinho-3d/modelo/fight/zero/#703) · [Modelo e código](modelo/fight/zero/)
+
+O estúdio abre com Original e Fight Zero lado a lado. Para explorar as animações da versão E3, selecione **Animar · E3**.
+
+[Arquivo Fight E3](https://elemarjr.github.io/elemarzinho-3d/fight/?rev=E3) · [Arquivos e montagem](modelo/fight/e3/)
 
 É possível alternar entre E3 e [E2](modelo/fight/e2/) com a mesma pose e a mesma câmera. O laboratório anterior continua disponível com o Original e a primeira versão Fight.
 
