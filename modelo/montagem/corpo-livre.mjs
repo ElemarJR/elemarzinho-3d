@@ -115,9 +115,47 @@ const apoio = {
   ],
 };
 
+// A mão livre se abre durante o salto. Anelar e mínimo acompanham o
+// mesmo arco para que suas pontas não se cruzem na vista inversa.
+const guardaSalto = {
+  Ring: apoio.Ring,
+  Pinky: [
+    [-9, 0, 39],
+    [-1, 0, 39],
+    [0, 0, 13],
+  ],
+};
+const noAr = {
+  Ring: [
+    [-10, 2, 36],
+    [-5, 1, 43],
+    [0, 0, 19],
+  ],
+  Pinky: [
+    [-7, 0, 34],
+    [-1, 0, 34],
+    [0, 0, 10],
+  ],
+};
+
+function rotacaoDedo(angulos, sinal) {
+  const [x, y, z] = angulos.map((a) => (a * Math.PI) / 180);
+  return new Quaternion().setFromEuler(new Euler(x, sinal * y, sinal * z, 'ZXY'));
+}
+
 function articularMaos(r) {
   for (const clipe of r.listAnimations()) {
     if (['Parado', 'Acenar', 'Andar', 'Falar'].includes(clipe.getName())) continue;
+    const salto = clipe.getName() === 'Saltar' || clipe.getName() === 'Voadora';
+    // Os canais dos dedos têm uma só chave na base. Usar o relógio
+    // da expressão para sincronizar a soltura e o retorno à guarda.
+    const tempos = salto ? clipe.getExtras().tempo : null;
+    const inicio = clipe.getName() === 'Saltar' ? 0.03 : 0.1;
+    const pesos = tempos?.map((ms) => {
+      const t = ms / tempos.at(-1);
+      return transicao(inicio, inicio + 0.18, t) * transicao(0.69, 0.5, t);
+    });
+    let entrada;
     for (const canal of clipe.listChannels()) {
       const match = canal
         .getTargetNode()
@@ -125,14 +163,25 @@ function articularMaos(r) {
         .match(/:(Right|Left)Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/);
       if (!match || canal.getTargetPath() !== 'rotation') continue;
       const [, lado, dedo, falange] = match;
-      const mao = lado === 'Right' ? pegada : apoio;
+      const animar = salto && lado === 'Left' && noAr[dedo];
+      const mao = animar ? guardaSalto : lado === 'Right' ? pegada : apoio;
       const sinal = lado === 'Right' ? 1 : -1;
-      const [x, y, z] = mao[dedo][Number(falange) - 1].map((a) => (a * Math.PI) / 180);
-      const q = new Quaternion().setFromEuler(new Euler(x, sinal * y, sinal * z, 'ZXY'));
+      const indice = Number(falange) - 1;
+      const q = rotacaoDedo(mao[dedo][indice], sinal);
       const sampler = canal.getSampler();
       const dados = sampler.getOutput().clone();
       sampler.setOutput(dados);
-      for (let i = 0; i < dados.getCount(); i++) dados.setElement(i, q.toArray());
+      if (animar) {
+        entrada ??= sampler.getInput().clone().setArray(Float32Array.from(tempos, (ms) => ms / 1000));
+        sampler.setInput(entrada);
+        dados.setArray(new Float32Array(4 * tempos.length));
+        const aberto = rotacaoDedo(noAr[dedo][indice], sinal);
+        for (const [i, peso] of pesos.entries()) {
+          dados.setElement(i, q.clone().slerp(aberto, peso).toArray());
+        }
+      } else {
+        for (let i = 0; i < dados.getCount(); i++) dados.setElement(i, q.toArray());
+      }
     }
   }
 }

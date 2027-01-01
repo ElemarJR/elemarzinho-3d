@@ -1,4 +1,4 @@
-import { carregar, fightGLB, poses } from './personagem.js?v=f265';
+import { carregar, fightGLB, poses } from './personagem.js?v=f266';
 import * as T from 'three';
 
 const area = document.querySelector('#dupla');
@@ -104,6 +104,7 @@ async function trocar(fonte) {
   try {
     const [base, fight] = await Promise.all([(original ??= carregar(false)), (arena ??= carregar(true))]);
     if (seq !== solicitacao) return;
+    const abrirMovimento = !dados && !est && params.has('movimento');
     dados = [base, fight];
     estudio = est;
     controle('versao3d').textContent = est ? 'Fight · Poses' : 'Fight · Livre';
@@ -116,6 +117,7 @@ async function trocar(fonte) {
     controles.hidden = est;
     controles.disabled = est;
     controle('baixarPose').href = fightGLB;
+    tempo = 0;
     if (est) aplicarPose();
     else {
       if (limites) {
@@ -125,9 +127,19 @@ async function trocar(fonte) {
         marcarVista(rosto ? area.querySelector('[data-vista=rosto]') : vistas[0]);
         limites = null;
       }
-      dados.forEach((d) => d.pose(controle('gesto').value));
+      const gesto = controle('gesto');
+      if (abrirMovimento && Array.from(gesto.options).some((op) => op.value === params.get('movimento'))) {
+        gesto.value = params.get('movimento');
+        const instante = Number(params.get('instante'));
+        if (params.has('instante') && instante >= 0 && instante < 1) {
+          tempo = instante;
+          rodando = false;
+        }
+        const graus = Number(params.get('angulo'));
+        if (params.has('angulo') && Math.abs(graus) <= 180) girar(-T.MathUtils.degToRad(graus), 0);
+      }
+      dados.forEach((d) => d.pose(gesto.value));
     }
-    tempo = 0;
     aviso.hidden = true;
     pausar();
   } catch (e) {

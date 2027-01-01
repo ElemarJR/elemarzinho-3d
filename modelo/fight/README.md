@@ -4,14 +4,20 @@
 
 O estúdio tem dois modos de visualização da Fight atual.
 
-- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F265 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
+- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F266 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
 - **Poses** congela a mesma malha em cinco instantes de animação. O estúdio e o [comparador de vídeo](zero/) compartilham a câmera, o movimento, a expressão e os materiais de [personagem.js](../../assets/versoes/personagem.js).
+
+## Revisão F266
+
+Em [Saltar](https://elemarjr.github.io/elemarzinho-3d/?modelo=fight&movimento=Saltar&instante=0.38&angulo=-90#dupla) e [Voadora](https://elemarjr.github.io/elemarzinho-3d/?modelo=fight&movimento=Voadora&instante=0.38&angulo=-90#dupla), a mão esquerda abre os dedos durante o salto e volta a fechá-los na aterrissagem. O mínimo e o anelar têm curvas próprias nas três articulações. Os links abrem os movimentos pausados no ângulo inverso.
+
+[Antes e depois](../../comparar/F266-inverso.png) · [Giro da mão](../../comparar/F266-giro.png) · [Sequência dos saltos](../../comparar/F266-movimento.png)
 
 ## Revisão F265
 
 A cabeça em repouso conserva a geometria da F244. As expressões preservam os arcos das sobrancelhas e o centro dos olhos. A abertura das pálpebras e o contato dos dentes acompanham a expressão. A mão direita envolve o marcador nos 18 movimentos de luta. A esquerda tem flexão própria.
 
-- [Expressões de frente](../../comparar/expressoes265.png)
+- [Expressões de frente](../../comparar/expressoes266.png)
 - [Susto](zero/#181), [sorriso](zero/#199), [impacto](zero/#315), [mergulho](zero/#589) e [fecho](zero/#703)
 - [GLB](livre/Elemarzinho-Fight.glb) e [Blender](livre/Elemarzinho-Fight.blend)
 

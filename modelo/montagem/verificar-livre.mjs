@@ -6,7 +6,7 @@ const pasta = fileURLToPath(new URL('../fight/livre/', import.meta.url));
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(pasta + 'Elemarzinho-Fight.glb');
 const r = doc.getRoot();
-assert.equal(r.listScenes()[0].getExtras().revisao, 'F265');
+assert.equal(r.listScenes()[0].getExtras().revisao, 'F266');
 const nos = r.listNodes();
 const achar = (nome) => nos.find((n) => n.getName() === nome);
 const h = achar('CabecaZero');
@@ -42,7 +42,7 @@ for (const a of r.listAnimations()) {
     );
   }
 }
-console.log('Fight F265 · cabeça, olhos, armação e 22 movimentos verificados');
+console.log('Fight F266 · cabeça, olhos, armação e 22 movimentos verificados');
 const detalhes = {
   camiseta: ['gola', 'costura'],
   tenis_E: ['cadarço', 'ilhós'],
@@ -92,6 +92,8 @@ const livres = new Set(['Parado', 'Acenar', 'Andar', 'Falar']);
 const pegada = new Map();
 for (const clipe of r.listAnimations()) {
   const dedos = new Set();
+  const salto = ['Saltar', 'Voadora'].includes(clipe.getName());
+  const curvas = new Map();
   for (const canal of clipe.listChannels()) {
     const nome = canal.getTargetNode().getName();
     const saida = canal.getSampler().getOutput();
@@ -99,6 +101,18 @@ for (const clipe of r.listAnimations()) {
     if (canal.getTargetPath() !== 'rotation') continue;
     const dedo = /:(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[123]$/.test(nome);
     if (dedo) dedos.add(nome);
+    if (salto && /:LeftHand(Ring|Pinky)[123]$/.test(nome)) {
+      const tempo = canal.getSampler().getInput().getArray();
+      const id = nome.split('LeftHand')[1];
+      assert.equal(tempo.length, saida.getCount());
+      assert.ok(tempo.length > 2 && tempo[0] === 0);
+      assert.deepEqual(saida.getElement(0, []), saida.getElement(tempo.length - 1, []), nome);
+      // Ângulo da junta no ponto de maior abertura da mão.
+      const i = tempo.findIndex((t) => t >= 0.38 * tempo.at(-1));
+      const graus = (j) => (360 / Math.PI) * Math.acos(Math.abs(saida.getElement(j, [])[3]));
+      assert.ok(graus(i) < graus(0), clipe.getName() + ' ' + id);
+      curvas.set(id, graus(i));
+    }
     for (let i = 0; i < saida.getCount(); i++) {
       const q = saida.getElement(i, []);
       assert.ok(Math.abs(Math.hypot(...q) - 1) < 0.0001, nome);
@@ -115,6 +129,11 @@ for (const clipe of r.listAnimations()) {
     }
   }
   assert.equal(dedos.size, 30, clipe.getName());
+  if (salto) {
+    assert.equal(curvas.size, 6);
+    assert.ok(curvas.get('Pinky3') < 12, clipe.getName());
+    assert.ok(curvas.get('Pinky2') > 30 && curvas.get('Pinky2') < curvas.get('Ring2'), clipe.getName());
+  }
 }
 assert.equal(pegada.size, 15);
 console.log('Fight livre · rotação em repouso, articulação das mãos, gola e calçados verificados');
