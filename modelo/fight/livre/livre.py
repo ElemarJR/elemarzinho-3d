@@ -55,198 +55,104 @@ def pavilhao(side):
     # O lóbulo se une à mandíbula antes de se voltar para o pescoço.
     t, r = np.meshgrid(np.linspace(0, 2 * np.pi, 120, endpoint=False), np.linspace(0.0001, 1, 61))
     u, v = r * np.cos(t), r * np.sin(t)
-    w = (
-        -25
-        + 20.55 * u
-        - 4.56 * v
-        + 1.65 * G(v + 0.7, 0.34)
-        - 2.78 * G(u - 0.86, 0.22) * G(v + 0.18, 0.26)
-        - 0.51 * G(u - 0.58, 0.28) * G(v + 0.82, 0.33)
-    )
-    y = -21.48 + 24.25 * v + 1.52 * u - 1.28 * G(v + 0.87, 0.29) * G(u - 0.16, 0.45)
-    # Relevo do pavilhão. A hélice se apaga na raiz do lóbulo.
-    helice = G(r - 0.842, 0.161)
-    arco = G(r - 0.45, 0.187) * smooth(-0.54, 0.04, v)
-    dobra = G(u + 0.34, 0.22) * G(v + 0.18, 0.43)
-    concha = G(u - 0.104, 0.239) * G(v + 0.164, 0.244)
-    trago = G(u - 0.489, 0.218) * G(v + 0.15, 0.206)
-    lobulo = G(v + 0.726, 0.28) * G(u + 0.07, 0.424)
-    x = 68.53 - 7.55 * u + 5.67 * v
-    x += (
-        helice * (6.93 - 2.4 * smooth(-0.37, -0.72, v))
-        + 3.15 * arco
-        + 2.55 * dobra
-        - 4.93 * concha
-        + 5.41 * trago
-        + 5.73 * lobulo
-    )
-    x -= 5.84 * r**7 + 4.15 * smooth(0.44, 0.96, u)
-    x -= 1.33 * G(v + 0.77, 0.399)
-    # Suavizar o perfil da hélice, sem polir os sulcos da concha.
-    for _ in range(48):
-        for dim in (x, y, w):
-            dim += 0.23 * smooth(0.47, 0.76, r) * (np.roll(dim, 1, 1) + np.roll(dim, -1, 1) - 2 * dim)
-    w -= 3.1 * G(u - 0.54, 0.22) * G(v + 0.084, 0.263)
-    w -= 0.85 * G(v + 0.67, 0.28)
-    # A margem externa gira para dentro do crânio junto ao lóbulo.
-    x += G(u + 0.69, 0.45) * (1.61 * G(v - 0.33, 0.37) - 0.32 * G(v + 0.26, 0.34))
-    x += 0.32 * G(v + 0.69, 0.29) * G(u + 0.11, 0.28)
-    x -= 0.62 * smooth(-0.15, -0.72, v) * smooth(0.65, 0.97, r)
-    w -= 3.66 * G(u + 0.74, 0.43) * G(v + 0.28, 0.61)
-    w += 0.78 * G(v + 0.82, 0.249) * G(u - 0.38, 0.53)
-    w += 0.91 * G(v + 0.19, 0.216) * G(u - 0.27, 0.257)
-    y -= 0.72 * G(v + 0.68, 0.27)
-    # Lóbulo com borda elíptica e retorno arredondado nas duas vistas.
-    f = smooth(-0.32, -0.79, v)
-    x += f * (66.51 - 5.66 * u + 4.94 * G(r - 0.66, 0.406) - x)
-    w += f * (-18.77 + 21.11 * u - w)
-    x -= 0.93 * smooth(-0.3, -0.66, v) * smooth(0.81, 1, r)
-    w -= 0.52 * G(u - 0.8, 0.22) * G(v + 0.62, 0.24)
-    x -= 1.35 * G(v + 0.47, 0.153) * G(u - 0.316, 0.32)
-    x += 0.54 * G(u - 0.45, 0.28) * G(v + 0.158, 0.201)
-    x -= 1.76 * G(u - 0.16, 0.167) * G(v + 0.231, 0.144)
-
-    x -= 0.61 * G(u - 0.29, 0.12) * G(v + 0.34, 0.114)
-    for _ in range(85):
-        x += 0.20 * smooth(0.61, 0.81, r) * (np.roll(x, 1, 1) + np.roll(x, -1, 1) - 2 * x)
-    # A dobra do lóbulo volta para o crânio sem uma ponta livre.
-    x -= 3.36 * G(v + 0.85, 0.31) * smooth(0.56, 0.94, r)
-    x += 1.76 * G(v + 0.68, 0.22) * G(u - 0.04, 0.36)
-    w -= 2.49 * G(v + 0.62, 0.28) * G(u - 0.68, 0.27)
-    w += 2.11 * G(v + 0.81, 0.19) * G(u - 0.32, 0.26)
-    x += 0.94 * G(v + 0.64, 0.25) * G(u + 0.58, 0.35)
-    for _ in range(33):
-        for dim in (x, y, w):
-            dim[1:-1] += (
-                0.173
-                * smooth(-0.36, -0.67, v[1:-1])
-                * (
-                    dim[2:]
-                    + dim[:-2]
-                    + np.roll(dim[1:-1], 1, 1)
-                    + np.roll(dim[1:-1], -1, 1)
-                    - 4 * dim[1:-1]
-                )
-            )
+    # Coordenadas no plano do perfil. A hélice inclina-se para trás no
+    # topo e a metade inferior avança junto à mandíbula.
+    w = -34.02 + 21.09 * u - 6.64 * v + 1.82 * G(v + 0.93, 0.31)
+    y = -23.52 + 25.62 * v - 1.43 * u
+    helice = G(r - 0.836, 0.158) * smooth(-0.94, -0.38, v) * smooth(0.92, 0.38, u)
+    lobulo = G(v + 0.731, 0.39) * G(u + 0.11, 0.68)
+    # O sulco da concha termina acima do lóbulo. A crista estende-se
+    # da parte superior do trago à face interna da hélice.
+    arco = u + 0.053 - 1.62 * (v + 0.25) ** 2
+    concha = G(arco - 0.231, 0.368) * G(v + 0.108, 0.277)
+    crista = G(arco + 0.08, 0.223) * G(v + 0.01, 0.38)
+    trago = G(u - 0.623, 0.202) * G(v + 0.126, 0.201)
+    x = 70.18 - 7.48 * u + 5.24 * v + 6.58 * helice - 5.7 * r**8
+    x += 3.98 * crista - 5.7 * concha + 7.92 * trago + 5.3 * lobulo
+    # Contorno arredondado abaixo do antítrago, junto ao rosto.
+    f = smooth(-0.22, -0.74, v)
+    x += f * (65.08 - 3.28 * u + 5.36 * G(r - 0.69, 0.41) - 5.43 * r**9 - x)
+    w -= 3.32 * trago
+    x -= 1.48 * G(v + 0.12, 0.41) * G(u + 0.8, 0.34)
+    lobo = G(v + 0.675, 0.332) * G(u - 0.25, 0.59)
+    x += 1.97 * lobo
+    # Volume posterior da hélice e transição para a mandíbula.
+    x += 2.25 * G(v + 0.354, 0.338) * G(u + 0.747, 0.317)
+    w -= 2.38 * G(v + 0.241, 0.362) * G(u + 0.764, 0.36)
+    y -= 1.49 * G(v + 0.428, 0.346) * G(u + 0.57, 0.359)
+    # A margem anterior dobra para dentro logo abaixo do trago.
+    raiz_trago = G(v + 0.12, 0.413) * smooth(0.49, 0.93, u)
+    x -= 5.28 * raiz_trago
+    w -= 1.7 * G(v + 0.152, 0.297) * G(u - 0.88, 0.242)
+    w -= 2.01 * G(v + 0.25, 0.178) * G(u - 0.445, 0.262)
+    # A base projeta-se além da raiz, seguindo um arco contínuo.
+    w += 3.78 * G(v + 0.654, 0.349) * G(u - 0.405, 0.504)
+    w -= 1.27 * G(v + 0.67, 0.31) * G(u + 0.154, 0.359)
+    y -= 2.29 * G(v + 0.864, 0.351) * G(u - 0.135, 0.406)
+    y += 1.36 * G(v + 0.533, 0.28) * G(u - 0.756, 0.31)
+    x += 2.3 * G(v + 0.592, 0.31) * G(u - 0.257, 0.31)
+    x += 0.75 * G(v + 0.59, 0.237) * G(u + 0.11, 0.35)
+    x += 0.82 * G(v + 0.429, 0.34) * G(u + 0.71, 0.28)
+    x -= 1.38 * G(v + 0.69, 0.31) * G(u + 0.45, 0.4)
+    y += 0.62 * G(v + 0.751, 0.28) * G(u + 0.38, 0.249)
     # Retorno arredondado por trás da borda, até entrar na têmpora.
     pts = np.stack((side * x, y, w), -1)
-    raiz = np.array([side * 47, -20, -17])
+    raiz = np.array([side * 38, -22, -30])
     ang = np.linspace(0, np.pi / 2, 21)[1:, None, None]
     costas = raiz + (pts[-1] - raiz) * np.cos(ang)
-    costas[:, :, 0] -= side * 3.41 * np.sin(2 * ang[:, :, 0])
+    costas[:, :, 0] = raiz[0] + (pts[-1, :, 0] - raiz[0]) * (1 - np.sin(ang[:, :, 0]))
+    # Convexidade posterior da hélice. O retorno desce até a raiz do lóbulo.
+    costas[:, :, 2] -= 2.46 * np.sin(2 * ang[:, :, 0]) * smooth(-22, -51, pts[-1, :, 2])
     cor = np.array(z.rgba("ed9979")[:3])
     col = np.broadcast_to(cor, pts.shape).copy()
-    col *= 1 - (0.54 * concha + 0.39 * G(r - 0.641, 0.113) * smooth(-0.67, 0.34, v))[..., None] * [
-        0.84,
-        1.18,
-        1.13,
-    ]
-    col += 0.052 * helice[..., None]
-    col *= 1 - 0.32 * G(u - 0.25, 0.219)[..., None] * G(v + 0.436, 0.084)[..., None]
-    col *= 1 - 0.42 * G(u - 0.24, 0.217)[..., None] * G(v - 0.09, 0.079)[..., None]
-    col += 0.132 * G(u - 0.501, 0.16)[..., None] * G(v + 0.164, 0.18)[..., None]
+    sulco = G(r - 0.625, 0.123) * smooth(-0.44, 0.4, v) * smooth(0.74, 0.31, u)
+    col *= 1 - (0.51 * concha + 0.47 * sulco)[..., None] * [0.82, 1.14, 1.11]
+    col += (0.87 * helice + trago + lobulo)[..., None] * [0.11, 0.051, 0.026]
+    # Rebaixo em meia-lua e sombra de contato do trago.
+    meia_lua = G(v - 0.069 - 0.46 * (u - 0.29), 0.1) * G(u - 0.24, 0.29)
+    fossa = G(v + 0.311, 0.09) * G(u - 0.31, 0.203)
+    sombra = 0.561 * meia_lua + 0.44 * fossa + 0.38 * G(u - 0.51, 0.147) * G(v + 0.13, 0.206)
+    col *= 1 - sombra[..., None] * [0.94, 1.12, 1.06]
+    col *= 1 - (G(r - 0.634, 0.102) * smooth(-0.36, 0.46, v))[..., None] * [0.23, 0.48, 0.44]
+    col += crista[..., None] * [0.105, 0.024, 0.009]
+    col += lobo[..., None] * [0.16, 0.066, 0.038]
+    col *= 1 - (G(v + 0.62, 0.29) * G(u - 0.78, 0.17))[..., None] * [0.16, 0.213, 0.194]
+    col *= 1 - (G(u - 0.816, 0.165) * G(v + 0.42, 0.47))[..., None] * [0.3, 0.45, 0.43]
+    col += (G(v - 0.26, 0.24) * G(u + 0.13, 0.31))[..., None] * [0.14, 0.057, 0.041]
+    col *= 1 - (G(v + 0.194, 0.219) * G(u - 0.236, 0.208))[..., None] * [0.19, 0.245, 0.234]
+    col *= 1 - (G(v + 0.914, 0.145) * G(u - 0.27, 0.4))[..., None] * [0.13, 0.22, 0.19]
+    col += (G(v + 0.456, 0.118) * G(u - 0.28, 0.365))[..., None] * [0.073, 0.036, 0.02]
+    col += (G(v + 0.665, 0.213) * G(u - 0.406, 0.29))[..., None] * [0.15, 0.067, 0.036]
     malha = np.concatenate((pts, costas))
-    # Convergência tangente na raiz e sob o lóbulo.
-    a, b, c = malha.transpose(2, 0, 1)
-    fundo = smooth(-22, -39, b)
-    a += side * fundo * 1.22
-    c += 1.11 * fundo
-    b -= fundo * 1.83
-    for _ in range(113):
-        malha[1:-1] += (0.187 * fundo[1:-1, :, None] + 0.026) * (
+    # Relaxar a borda sem suavizar a dobra superior.
+    faixa = smooth(-0.25, -0.65, v[-1]) * 0.15 + 0.036
+    for _ in range(56):
+        malha[1:-1] += faixa[None, :, None] * (
             malha[2:]
             + malha[:-2]
             + np.roll(malha[1:-1], 1, 1)
             + np.roll(malha[1:-1], -1, 1)
             - 4 * malha[1:-1]
         )
-    a += side * 1.88 * G(b + 39, 6.61) * G(c + 18, 11)
-    # Invaginação central e base macia do lóbulo.
-    a += side * (2.48 * G(b + 23.6, 4.63) * G(c + 15, 4.0) - 1.91 * G(b + 28, 4.34) * G(c + 22, 5.1))
-    b -= G(b + 41, 9) * G(c + 23, 10) * 2.11
-    c += G(b + 42, 7) * G(c + 27, 15) * 1.9
-    c -= 3.27 * G(b + 27, 5.2) * G(c + 9, 7)
-    c += 2.69 * G(b + 18, 6.4) * G(c + 18, 6)
-    # A curvatura da base continua para trás do pavilhão.
-    for _ in range(57):
-        for dim in (a, b, c):
-            dim[1:-1] += (
-                0.211
-                * smooth(-27, -41, b[1:-1])
-                * (
-                    dim[2:]
-                    + dim[:-2]
-                    + np.roll(dim[1:-1], 1, 1)
-                    + np.roll(dim[1:-1], -1, 1)
-                    - 4 * dim[1:-1]
-                )
-            )
-    # A base da orelha converge para a face. Mais larga no perfil que de frente.
-    f = smooth(-19, -46, b)
-    a -= side * (7.44 * f + 2.16 * G(b + 9, 14))
-    c += f * (0.19 * (c + 22) + 2.12)
-    b += 1.38 * f
-    a += side * 1.59 * G(b + 28, 8) * G(c + 32, 12)
-    a += side * 2.61 * G(b + 24, 4) * G(c + 15, 5)
-    a -= side * 2.14 * G(b + 27, 5) * G(c + 23, 5)
-    c -= 2.8 * G(b + 29, 5) * G(c + 14, 5)
-    for _ in range(60):
-        malha[1:-1] += (
-            0.21
-            * smooth(-24, -36, b[1:-1])[..., None]
-            * (
-                malha[2:]
-                + malha[:-2]
-                + np.roll(malha[1:-1], 1, 1)
-                + np.roll(malha[1:-1], -1, 1)
-                - 4 * malha[1:-1]
-            )
-        )
-    # Volume duplo na raiz, lóbulo arredondado sob a concha.
-    a += side * (2.26 * G(b + 35, 8.85) - 1.65 * G(b + 21, 7) * G(c + 38, 12))
-    c += 1.34 * G(b + 28, 9) * G(c + 33, 8)
-    c -= 3.5 * G(b + 38, 9) * G(c + 17, 10)
-    c -= 1.5 * G(b + 17, 10)
-    b += 0.215 * (b + 1.3) - 1.81 * G(b + 37, 9) * G(c + 25, 11)
-    b += 1.15 * G(b + 42, 6) * G(c + 9, 6)
-    a -= side * 0.96 * G(b + 26, 5) * G(c + 14, 8)
-    # A inclinação acompanha a haste, com a concha aberta para a frente.
-    a += side * (2.76 * G(b + 9, 11) - 1.12 * G(b + 42, 8))
-    c += 0.18 * (c + 26) + 0.08 * (-23 - b)
-    b += 0.088 * (-b - 3) - 1.51 * G(b + 23, 8) * G(c + 45, 9)
-    c -= 1.96 * G(b + 30, 9) * G(c + 36, 10)
-    a += side * 1.34 * G(b + 22, 4) * G(c + 14, 6)
-    a -= side * 1.05 * G(b + 21, 6) * G(c + 25, 8)
-    # Limite inferior da concha e continuidade da borda externa.
-    a += side * (2.19 * G(b + 33, 6) * G(c + 21, 9) - 1.95 * G(b + 18, 7) * G(c + 19, 6))
-    b -= 3.84 * G(b + 27, 13) * G(c + 43, 9)
-    c += 1.72 * G(b + 33, 7) * G(c + 18, 10)
-    c -= 1.76 * G(b + 28, 5) * G(c + 12, 7)
-    b -= 3.56 * G(b + 31, 10) * G(c + 34, 9)
-    a += side * 1.74 * G(b + 31, 5) * G(c + 25, 9)
-    c += 1.81 * G(b + 24, 6) * G(c + 21, 5)
-    b -= 2.64 * G(b + 33, 9) * G(c + 31, 10)
-    c += 1.64 * G(b + 31, 8) * G(c + 24, 8)
-    b += 1.18 * G(b + 42, 9) * G(c + 16, 7)
-    a -= side * 1.69 * G(b + 25, 5) * G(c + 20, 6)
-    c -= 2.75 * G(b + 39, 7) * G(c + 12, 10)
-    b += 3.79 * G(b + 30, 11) * G(c + 39, 10)
-    a -= side * 1.47 * G(b + 24, 6) * G(c + 22, 8)
-    a += side * 1.78 * G(b + 17, 6) * G(c + 29, 6)
-    c += 1.17 * G(b + 28, 5) * G(c + 18, 5)
-    b -= 1.77 * G(b + 39, 7) * G(c + 24, 12)
-    col *= 1 - (0.41 * G(c[:61] + 24, 7) * G(b[:61] + 24, 8))[..., None] * [0.95, 1.3, 1.23]
     z.grid(
         "Orelha" + str(side),
         malha,
         "Pele",
         True,
-        col=np.concatenate((col, np.repeat(col[-1:], 20, 0))),
+        col=np.concatenate((col, col[-1:] * (1 - 0.29 * np.sin(ang)))),
         flip=side < 0,
     )
 
 
 def ajustar(name, pts, col, material):
+    pts, col = modelar_peca(name, pts, col, material)
+    x, y, w = pts.transpose(2, 0, 1)
+    if not name.startswith(("Orelha", "Pescoco")):
+        acabamento.perfil(name, x, y, w, col)
+    return pts, col
+
+
+def modelar_peca(name, pts, col, material):
     x, y, w = pts.transpose(2, 0, 1)
     if name.startswith("Dentes"):
         topo = name == "Dentes1"
@@ -260,10 +166,7 @@ def ajustar(name, pts, col, material):
             y += 1.01
             w -= 0.49
         return pts, col
-    if name.startswith("Orelha"):
-        acabamento.orelha(x, y, w, col)
-        return pts, col
-    elif material in ("Armação", "Aço"):
+    if name.startswith("Orelha") or material in ("Armação", "Aço"):
         return pts, col
     else:
         # Largura da calota e apoio da mandíbula.
@@ -579,15 +482,26 @@ def exportar():
                 o.data.color_attributes.remove(a)
     # Pescoço até sob a gola.
     t = np.arange(64) * 2 * np.pi / 64
-    rows = [(-127, 23), (-104, 25), (-94, 24), (-82, 24), (-71, 26), (-53, 29)]
+    # Variação gradual do apoio sob o maxilar, com a nuca em curva.
+    rows = [
+        (-127, 23, 1, 0.27),
+        (-104, 25, 3, 0.71),
+        (-94, 25, 4.1, 0.79),
+        (-86, 25.4, 4.6, 0.68),
+        (-80, 26.6, 4.69, 0.54),
+        (-75, 27.57, 4.35, 0.47),
+        (-70, 28.99, 3.42, 0.39),
+        (-64, 31.71, 2, 0.32),
+        (-53, 33, 2, 0.23),
+    ]
     pts = np.array(
         [
-            np.stack([r * np.sin(t), np.full_like(t, y), r * 1.215 * np.cos(t) + 1], -1)
-            for y, r in rows
+            np.stack([r * np.sin(t), np.full_like(t, y), r * 1.224 * np.cos(t) + offset], -1)
+            for y, r, offset, _ in rows
         ]
     )
     cor = np.broadcast_to(np.array(z.rgba("ce8668")[:3]), pts.shape).copy()
-    cor *= np.array([0.24, 0.59, 0.46, 0.28, 0.25, 0.19])[:, None, None]
+    cor *= np.array([tom for _, _, _, tom in rows])[:, None, None]
     z.grid("Pescoco", pts, "Pele", True, col=cor)
     difusa()
     z.bpy.ops.export_scene.gltf(

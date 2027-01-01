@@ -11,9 +11,20 @@ def bvh(nome):
     return BVHTree.FromPolygons([v.co[:] for v in m.vertices], [p.vertices[:] for p in m.polygons])
 
 
+def verificar_superficie(nome):
+    # A borda da orelha retorna ao crânio sem atravessar o pavilhão.
+    objeto = z.allmesh[nome].evaluated_get(z.bpy.context.evaluated_depsgraph_get())
+    faces = objeto.data.polygons
+    arvore = bvh(nome)
+    for a, b in arvore.overlap(arvore):
+        if a < b:
+            assert not set(faces[a].vertices).isdisjoint(faces[b].vertices), (nome, a, b)
+
+
 for e in livre.formas:
     livre.modelar(e)
 for i in ["1", "-1"]:
+    verificar_superficie("Orelha" + i)
     for a, b in [
         ("Rebite", "Haste"),
         ("Rebite", "Dobradiça"),
