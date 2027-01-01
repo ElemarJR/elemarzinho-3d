@@ -775,9 +775,66 @@ def ajustar(name, pts, col, material):
     x, y, w = pts.transpose(2, 0, 1)
     if name == "Rosto":
         frontal.face(x, y, w, col, expressao)
+        # Transição do ramo da mandíbula para a base do queixo.
+        angulo = G(w + 18, 32) * G(y + 59, 24)
+        x *= 1 + 0.039 * angulo
+        y -= 3.08 * angulo * smooth(12, 42, abs(x))
+        y += 0.096 * (62 - w) * smooth(-73, -86, y) * smooth(-14, 26, w)
+        w += 0.85 * G(y + 76, 9) * G(w - 66, 13)
+        w -= 0.29 * G(y + 62, 8) * smooth(48, 68, w)
+        w += 2.45 * G(y + 71, 12) * G(abs(x) - 20, 11) * smooth(34, 59, w)
+        # Amortecer a mudança de inclinação abaixo do lóbulo.
+        apoio = G(w + 33, 18) * G(y + 56, 15) * smooth(17, 40, abs(x))
+        for _ in range(10):
+            for eixo in (0, 1):
+                vizinhos = np.roll(pts, 1, eixo) + np.roll(pts, -1, eixo)
+                pts += 0.22 * apoio[..., None] * (vizinhos - 2 * pts)
         testa = smooth(42, 60, w) * G(y - 18.9, 9.1) * smooth(49, 35, abs(x))
         col += 0.79 * testa[..., None] * ([0.78, 0.298, 0.177] - col)
         testas[expressao] = pts
+    elif name.startswith("Orelha"):
+        # Hélice, concha e trago em coordenadas locais do pavilhão.
+        lado = np.sign(x)
+        topo = G(y + 7, 15) * smooth(-16, -37, w)
+        lobulo = smooth(-29, -46, y)
+        trago = G(w + 11, 6.1) * G(y + 22, 6.9)
+        concha = G(w + 21, 6) * G(y + 23, 8)
+        arco = G(w + 29 - 0.061 * (y + 21) ** 2, 3.0) * G(y + 21, 10.4)
+        x += lado * (-1.13 * topo - 2.33 * trago + 0.83 * arco + 1.07 * concha)
+        x -= lado * 1.19 * lobulo
+        w += 0.088 * (-17 - w) * lobulo
+        y -= 1.44 * lobulo
+        w -= 0.58 * lobulo - 1.12 * topo
+        col *= 1 + (0.12 * concha - 0.052 * topo - 0.25 * trago)[..., None]
+        # A sombra da concha contorna o trago e termina acima do lóbulo.
+        sulco = G(w + 15 - 0.069 * (y + 22) ** 2, 1.72) * G(y + 22, 8.5)
+        borda = G(w + 37 - 0.045 * (y + 15) ** 2, 2.21) * G(y + 15, 13)
+        col *= 1 - (0.19 * sulco + 0.16 * borda)[..., None] * [1, 1.13, 1.09]
+        col += (0.152 * lobulo + 0.106 * arco)[..., None] * [1, 0.385, 0.248]
+        # Desenhar o retorno da cartilagem dentro da concha, inclusive
+        # nos ângulos em que o relevo da dobra não recebe luz direta.
+        altura = y + 22.6
+        limite = -15.6 + 0.049 * altura**2
+        abertura = smooth(-34, -29, y) * smooth(-8, -13, y)
+        cavidade = smooth(-29, -23, w - 0.07 * (y + 25) ** 2) * smooth(limite + 1.8, limite - 1, w)
+        cavidade *= abertura
+        fossa = G(w - limite, 1.46) * abertura
+        antelice = G(w + 26 - 0.07 * (y + 25) ** 2, 1.5) * abertura
+        luz = G(w + 20, 6) * G(y + 26, 7)
+        col += cavidade[..., None] * ([0.416, 0.096, 0.048] - col) * 0.91
+        col += (0.062 * luz + 0.193 * trago)[..., None] * [1, 0.32, 0.19]
+        col *= 1 - (0.58 * fossa + 0.42 * antelice)[..., None]
+        w += 1.16 * trago
+        x -= lado * 0.11 * fossa
+        col *= [1.079, 0.974, 1.025]
+        # Suavizar o encontro do trago com a raiz. A grade é periódica
+        # apenas na direção angular. Não mover os polos nem a hélice.
+        peso = 0.185 * G(w + 12, 7) * G(y + 22, 12) * smooth(58, 67, abs(x))
+        peso[[0, -1]] = 0
+        for _ in range(14):
+            vizinhos = np.roll(pts, 1, 0) + np.roll(pts, -1, 0)
+            vizinhos += np.roll(pts, 1, 1) + np.roll(pts, -1, 1)
+            pts += peso[..., None] * (vizinhos - 4 * pts)
     elif name.startswith("Sobrancelha"):
         frontal.pelos(x, y, w, col, testas[expressao], expressao)
     elif name.startswith(("Globo", "Íris", "Pupila", "Brilho", "Pálpebra")):
@@ -798,7 +855,7 @@ def modelar_peca(name, pts, col, material):
             w += 19.75
         elif expressao in ("repouso", "piscar"):
             # As arcadas permanecem próximas da face interna dos lábios.
-            w += 13.46 + 0.86 * G(abs(x) - 14, 7.3)
+            w += 11.55 + 0.86 * G(abs(x) - 14, 7.3)
             y += -9.74 if topo else 5.97
         elif expressao == "fala":
             y += -3.6 if topo else 5.1
@@ -1185,10 +1242,10 @@ def exportar():
     # Curva posterior tangente ao occipital. Interpolar a nuca até a gola
     # sem deslocar a borda anterior, já ajustada ao maxilar.
     nuca = smooth(0, -1, np.cos(t))[None, :]
-    perfil = np.array([-15.2, -16.5, -20.9, -23.1, -25.71, -28.93, -31.68, -35.62, -41.18, -44.61])
+    perfil = np.array([-15.2, -16.5, -19.2, -21.6, -25.24, -29.46, -33.71, -38.31, -43.18, -44.61])
     pts[..., 2] += nuca * (perfil - pts[:, 32, 2])[:, None]
     # A nuca se alarga gradualmente em direção ao apoio posterior do maxilar.
-    raio_nuca = np.array([23.0, 24.1, 25.3, 25.5, 26.15, 29.04, 33.43, 36.35, 38.04, 35.65])
+    raio_nuca = np.array([23.0, 24.1, 25.3, 25.5, 26.15, 27.61, 29.3, 31.67, 34.03, 35.65])
     pts[..., 0] += (
         smooth(14, -5, pts[..., 2])
         * smooth(-22, -7, pts[..., 2])
@@ -1196,7 +1253,7 @@ def exportar():
         * np.sin(t)
     )
     pts[..., 2] += (
-        5.35
+        2.11
         * G(pts[..., 1] + 69, 10.2)
         * smooth(-2, -19, pts[..., 2])
         * smooth(12, 26, abs(pts[..., 0]))
@@ -1281,7 +1338,7 @@ def integrar_encaixes():
             if ponto is None:
                 continue
             altura = lado * (x - ponto.x / z.U)
-            apoio = smooth(-25, -9, w) * smooth(-47, -36, y)
+            apoio = smooth(-17, -4, w) * smooth(-47, -36, y)
             f = apoio * smooth(8.4, 0, altura)
             normal[k] += f * (np.array(n) - normal[k])
             cor[k, :3] += f * (tons[list(rosto.polygons[indice].vertices), :3].mean(0) - cor[k, :3])

@@ -11,15 +11,17 @@ def pelos(x, y, w, col, pele, estado):
     lado = np.sign(x[0, 0])
     x[:] = lado * (11.8 + 35.65 * t)
     if estado in ("repouso", "piscar", "fala"):
-        eixo = 19.74 + 8.9 * t + 0.71 * G(t - 0.50, 0.21) - 80 * np.maximum(t - 0.59, 0) ** 2.08
-        eixo += 0.61 * lado + 0.26 * G(t - 0.67, 0.25)
+        # A virada começa no meio do arco, sem quina na cauda.
+        eixo = 19.35 + 10.58 * t - 26.1 * np.maximum(t - 0.37, 0) ** 2
+        eixo -= 35.9 * np.maximum(t - 0.64, 0) ** 2
+        eixo += 0.24 * lado + 0.36 * G(t - 0.53, 0.30)
     else:
         eixo = y.mean(axis=0, keepdims=True)
     # A raiz é curta. O corpo engrossa antes de virar para a têmpora.
     h = np.cos(v)
     raio = (
-        (3.38 + 0.45 * G(t - 0.69, 0.19))
-        * np.sin(t * np.pi) ** 0.15
+        (3.58 + 0.26 * G(t - 0.59, 0.26))
+        * np.sin(t * np.pi) ** 0.19
         * (1 - 0.43 * smooth(0.82, 1, t))
     )
     y[:] = eixo + raio * h * (
@@ -29,7 +31,7 @@ def pelos(x, y, w, col, pele, estado):
         + 0.017 * np.cos(122 * t - 2 * h)
     )
     base = testa(pele, x, y)
-    delta = 1.02 * h * smooth(0.28, 0, t) * smooth(0, 0.071, t)
+    delta = 0.78 * h * smooth(0.28, 0, t) * smooth(0, 0.071, t)
     x += lado * delta
     # Feixes com curvatura e comprimento próprios. Misturar fibras com
     # a pele nos intervalos e junto às duas margens do arco.
@@ -50,7 +52,7 @@ def pelos(x, y, w, col, pele, estado):
     for _ in range(160):
         inicio = rng.uniform(0.07, 0.89)
         centro = rng.uniform(-0.85, 0.85)
-        altura = rng.uniform(0.15, 0.48)
+        altura = rng.uniform(0.12, 0.54)
         largura = rng.uniform(0.004, 0.017)
         curso = (h - centro) / altura
         abertura = rng.uniform(0.01, 0.054) * (1 - 0.75 * smooth(0.53, 0.90, inicio))
@@ -62,14 +64,14 @@ def pelos(x, y, w, col, pele, estado):
     margem = np.sin(v)
     w[:] = (
         base
-        + (0.37 + 0.009 * np.minimum(cobertura, 1.5)) * margem
+        + (0.235 + 0.009 * np.minimum(cobertura, 1.5)) * margem
         - 0.085
-        - 0.18 * delta
+        - 0.12 * delta
         - 0.24 * smooth(0.044, 0, t)
     )
-    tinta = np.array([0.27, 0.085, 0.039]) * np.exp(-0.22 * cobertura[..., None])
-    raiz = smooth(-0.044, 0.126, t)
-    opacidade = margem**0.39 * (0.91 * raiz + (1 - 0.91 * raiz) * np.minimum(1, 0.73 * cobertura))
+    tinta = np.array([0.347, 0.124, 0.060]) * np.exp(-0.22 * cobertura[..., None])
+    raiz = smooth(-0.015, 0.161, t)
+    opacidade = margem**0.39 * (0.923 * raiz + (1 - 0.923 * raiz) * np.minimum(1, 0.73 * cobertura))
     # Clareiras entre os primeiros feixes da raiz.
     opacidade *= 1 - 0.18 * G(t - 0.058 - 0.011 * h, 0.013) - 0.15 * G(t - 0.092 - 0.018 * h, 0.010)
     opacidade *= 1 - 0.55 * smooth(0.94, 1, t)
@@ -81,15 +83,18 @@ def olhos(nome, x, y, w, col, estado):
     a = abs(x)
     if nome.startswith("Brilho"):
         for c in (x, y):
-            c[:] = c.mean() + 0.65 * (c - c.mean())
-        x[:] = x.mean() + 1.38 * (x - x.mean())
+            c[:] = c.mean() + 0.706 * (c - c.mean())
+        x[:] = x.mean() + 1.24 * (x - x.mean())
         y -= 0.79
+        w += 0.175
     if nome.startswith("Íris"):
         r = np.linspace(0, 1, len(x))[:, None]
-        col += 0.47 * (col.mean(axis=1, keepdims=True) - col)
-        col *= 1 - 0.56 * smooth(0.81, 0.98, r)[..., None]
+        col += 0.32 * (col.mean(axis=1, keepdims=True) - col)
+        luz = smooth(0.26, 0.51, r) * smooth(0.99, 0.79, r) * smooth(1.8, -10, y)
+        col += luz[..., None] * [0.249, 0.124, 0.052]
+        col *= 1 - 0.55 * smooth(0.81, 0.98, r)[..., None]
     if nome.startswith("Globo"):
-        sombra = smooth(-0.64, 3.4, y) * 0.82 + 0.21 * smooth(8, 15, abs(a - 26))
+        sombra = smooth(-1.26, 3.1, y) * 0.88 + 0.21 * smooth(8, 15, abs(a - 26))
         col[:] = 0.45 * col + 0.55 * np.maximum(0, 1 - sombra[..., None]) * [0.654, 0.64, 0.646]
         col *= 1 - (0.25 * G(a - 15.6, 3.38) + 0.16 * G(a - 37, 2.98))[..., None]
     if estado not in ("repouso", "fala"):
@@ -121,7 +126,7 @@ def olhos(nome, x, y, w, col, estado):
             eixo[:] = centro[0] + raio * np.cos(fase - alinhamento)
         w += 0.16 * r
     if nome.startswith(("Íris", "Pupila", "Brilho")):
-        x += 0.75 * direito - 0.26 * (~direito)
+        x += 0.71 * direito - 0.75 * (~direito)
     if nome.startswith("Globo"):
         # Oclusão de contato junto ao menisco, no espaço do próprio olho.
         # O branco acompanha o verso do limbo também no lado temporal.
@@ -158,7 +163,7 @@ def olhos(nome, x, y, w, col, estado):
         altura = np.maximum(0, np.cos(fase))
         inferior = nome.startswith("Pálpebra-1")
         centro = -6.87 + 0.24 * q
-        raio = -5.76 * altura**0.81 if inferior else 10.97 * altura**0.99 * (1 - 0.092 * q)
+        raio = -5.8 * altura**0.94 if inferior else 10.97 * altura**0.90 * (1 - 0.092 * q)
         ponta = smooth(34, 31, abs(j - 45))
         peso = smooth(19, 7, i) * ponta
         y += (centro + raio + 0.55 * lado + 0.28 - y[6]) * peso
@@ -170,15 +175,18 @@ def olhos(nome, x, y, w, col, estado):
             w += 1.56 * G(i - 9, 4.3) * G(u, 8.61)
         w += (0.45 if inferior else 1.04) * G(abs(j - 45) - 29, 4.5) * G(i - 13, 5.7)
         if inferior:
+            y += 0.55 * G(q - 0.61, 0.41) * altura * peso
             # Arredondar o canto temporal antes da junção com a bochecha.
             x -= np.sign(x) * 1.08 * q * altura**2.2 * peso
             w += 0.65 * G(abs(j - 45) - 26, 5.3) * smooth(7, 11, i)
+        # Arredondar a junção dos dois arcos junto à têmpora.
+        w -= 0.48 * G(q - 0.98, 0.09) * G(i - 12, 4.7)
         # A pálpebra cobre a esclera na volta para a têmpora.
         w += (0.21 * direito) * G(abs(j - 45) - 28, 6.4) * G(i - 10, 6.9)
         # Fechar o retorno sob o canto sem deixar a fileira colorida exposta.
         retorno = smooth(25, 31, abs(j - 45)) * smooth(19, 7, i)
         w += (0.37 if inferior else -0.21) * retorno
-        w -= 9.83 * smooth(29.9, 33, abs(j - 45)) * smooth(19, 7, i)
+        w -= 10.0 * smooth(30, 33, abs(j - 45)) * smooth(19, 7, i)
 
 
 def covinha(a, y, frente, sorriso):
@@ -207,8 +215,8 @@ def face(x, y, w, col, estado):
     ponta = G(a, 8.05) * G(y + 31.3, 6.6) * nasal
     ombro = G(a - 9.4, 2.05) * G(y + 29.8, 4.5) * nasal
     asa = G(a - 13.6, 3.58) * G(y + 31.32, 3.45) * frente
-    w += 1.92 * ponta - 1.44 * ombro + 2.34 * asa
-    w += 1.71 * G(a - 16.14, 3.83) * G(y + 29.84, 4.91) * frente
+    w += 1.22 * ponta - 0.84 * ombro + 0.83 * asa
+    w += 0.41 * G(a - 16.14, 3.83) * G(y + 29.84, 4.91) * frente
     # A borda externa volta sob a asa antes de encontrar a narina.
     curva = 16.73 - 0.122 * (y + 30.12) ** 2
     volta = G(a - curva, 1.18) * G(y + 32.52, 2.89) * frente
@@ -244,7 +252,7 @@ def face(x, y, w, col, estado):
     # na mesma linha para o centro não parecer uma boca entreaberta.
     boca = frente * smooth(40, 32, a) * smooth(-69, -58, y) * smooth(-31, -42, y)
     antiga = -52 + 0.014 * a * a - 0.000004 * a**4
-    alvo = -52.78 + 0.00638 * a * a + 0.00000141 * a**4
+    alvo = -52.78 + 0.00714 * a * a + 0.0000011 * a**4
     y += boca * (alvo - antiga)
     # A covinha é independente do comprimento dos lábios. Calcular a
     # distância à curva na pele já deslocada para não dobrar a ponta do arco.
@@ -262,7 +270,17 @@ def face(x, y, w, col, estado):
     # de esculpir o arco. Os anéis centrais da boca mantêm a profundidade.
     apoio = 60.21 - 0.93 * (a - 34) + 0.91 * (y + 43)
     regiao = smooth(28.6, 31.7, a) * smooth(42, 36, a) * G(y + 43.9, 5.25) * frente
-    w += regiao * (apoio - w) + 0.54 * volume - 0.72 * dobra
+    w += regiao * (apoio - w) + 0.053 * volume - 0.095 * dobra
+    w -= 1.45 * G(a - 29, 9) * G(y + 46, 9) * frente
+    # Curva contínua do centro do lábio ao canto visível de lado.
+    w += 2.97 * G(a - 15, 8.3) * G(y + 51, 9) * frente
+    w -= 1.35 * G(a, 8) * G(y + 52, 7) * frente
+    # Na comissura, a linha do lábio segue a curva da arcada.
+    transicao = G(y - alvo, 5.4) * smooth(47, 69, w) * smooth(33, 22, a)
+    w += 0.76 * transicao * (78.32 - 0.016 * a * a - w)
+    maca = G(y + 31, 10) * G(a - 36, 13) * frente
+    w += 1.05 * maca
+    y += 1.15 * maca
     contato = y - alvo
     pele = np.array([0.865, 0.309, 0.185])
     faixa = boca * G(contato, 7.7)
@@ -277,6 +295,6 @@ def face(x, y, w, col, estado):
     # Manter uma faixa clara entre o fim da boca e a depressão da bochecha.
     intervalo = smooth(29.8, 32.3, a) * smooth(43, 36, a) * G(y + 43.82, 5.82) * frente
     col += intervalo[..., None] * ([0.866, 0.296, 0.169] - col)
-    col *= 1 - dobra[..., None] * [0.39, 0.51, 0.55]
+    col *= 1 - dobra[..., None] * [0.127, 0.195, 0.211]
     col += volume[..., None] * [0.14, 0.069, 0.046]
     col += (G(contato + 3.76, 2.29) * G(a, 13) * boca)[..., None] * [0.067, 0.0, 0.0]

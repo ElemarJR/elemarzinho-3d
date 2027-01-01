@@ -4,10 +4,19 @@
 
 O estúdio tem dois modos de visualização da Fight atual.
 
-- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F230 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
+- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F244 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
 - **Poses** usa a [escultura para os cinco quadros](zero/Elemarzinho-Zero.glb) com suas expressões, câmeras e correções específicas para o vídeo. [Instruções de reprodução](zero/README.md).
 
 ![Ficha Fight e capturas do navegador em três ângulos](livre/vistas.png)
+
+## Revisão F244 da Fight livre
+
+A [issue 14](https://github.com/ElemarJR/elemarzinho-3d/issues/14) reúne os 59 ajustes e verificações. No [comparador](../../comparar/), escolha entre a ficha Fight e a F230 para conferir a F244 de frente, em três quartos e de perfil.
+
+- [Testes de tonalidade](../../comparar/tom244.png) com a geometria da F230. Cada linha mantém a câmera fixa para separar a iluminação da pigmentação.
+- [Rosto em repouso](../../comparar/giro-rosto244.png) e [olhar](../../comparar/expressao244.png) com íris castanhas, luz na região inferior e reflexo no alto. A pálpebra inferior acompanha o volume das maçãs.
+- [Orelhas e hastes](../../comparar/orelhas244.png), [mandíbula e pescoço](../../comparar/mandibula244.png), [piscada](../../comparar/piscar244.png) e [giro completo](../../comparar/giro244.png).
+- O material do navegador usa as cores da malha e luzes do estúdio. A visualização em outro leitor de GLB pode variar.
 
 ## Revisão F230 da Fight livre
 
