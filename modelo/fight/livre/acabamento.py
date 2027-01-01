@@ -74,7 +74,7 @@ def rosto(name, x, y, w, col, material, estado):
                 * frente[..., None]
                 * [0.105, 0.024, 0.019]
             )
-            arco = -52.32 + 7.65 * (np.abs(x[65]) / 31.6) ** 2
+            arco = -53.19 + 7.52 * (np.abs(x[65]) / 31.6) ** 2.19
             meio = 0.5 * (y[65] + y[66])
             zona = smooth(38, 29, np.abs(x[65])) * smooth(34, 56, w[65])
             y += G(y - meio, 6.5) * (arco - meio) * zona
@@ -91,7 +91,7 @@ def rosto(name, x, y, w, col, material, estado):
                 * frente[..., None]
                 * [0.063, 0.024, 0.015]
             )
-            tom = G(y - arco, 1.16) * zona
+            tom = G(y - arco, 1.01) * zona
             # Linha dos lábios contínua até as comissuras.
             col += tom[..., None] * ([0.37, 0.075, 0.046] - col) * 0.78
             col *= 1 - tom[..., None] * [0.1, 0.22, 0.2]
@@ -109,8 +109,8 @@ def rosto(name, x, y, w, col, material, estado):
                 * [0.081, 0.056, 0.043]
             )
             # A abertura termina na curva da bochecha e continua visível de lado.
-            w -= 7.25 * smooth(10, 43, np.abs(x)) * G(y + 45, 25) * smooth(14, 52, w)
-            w += 1.92 * G(x, 17) * G(y + 46, 12) * frente
+            w -= 3.41 * smooth(10, 43, np.abs(x)) * G(y + 45, 25) * smooth(14, 52, w)
+            w += 0.93 * G(x, 17) * G(y + 46, 12) * frente
             col += (
                 G(a - 31, 7.6)[..., None]
                 * G(y + 45, 6.22)[..., None]
@@ -119,7 +119,7 @@ def rosto(name, x, y, w, col, material, estado):
             )
             # A prega acaba na comissura sem clarear a parte alta da bochecha.
             canto = G(np.abs(x) - 32.13, 7.6) * G(y + 45.5, 4.16) * smooth(36, 54, w)
-            col *= 1 - canto[..., None] * [0.24, 0.324, 0.319]
+            col *= 1 - canto[..., None] * [0.15, 0.216, 0.211]
             col += (G(x, 17.12) * G(y + 54.91, 2.32) * frente)[..., None] * [0.143, 0.029, 0.021]
             col += (G(np.abs(x) - 32, 6.25) * G(y + 42.1, 2.82) * frente)[..., None] * [
                 0.042,
@@ -279,12 +279,12 @@ def rosto(name, x, y, w, col, material, estado):
                     peso = 0.214 * smooth(66, 78, fi) * smooth(103, 96, fi) * G(np.abs(x) - 18, 11)
                     w += peso * (np.roll(w, 1, 1) + np.roll(w, -1, 1) - 2 * w)
     if name.startswith("Globo"):
-        w -= 6.36 * smooth(36.3, 40.33, a)
-        col *= 0.76 - 0.29 * smooth(-5, 3, y)[..., None]
+        w -= 5.48 * smooth(36.3, 40.33, a)
+        col *= 0.89 - 0.39 * smooth(-5, 3, y)[..., None]
     if name.startswith("Pálpebra"):
         i, _ = np.indices(y.shape)
-        w -= 1.48 * G(y + 14, 5) * smooth(9, 19, i)
-        col *= 1 - (0.57 * G(i - 7, 4) * smooth(9, 21, a) * smooth(-15, 1, y))[..., None] * [
+        w -= 2.15 * G(y + 14, 5) * smooth(9, 19, i)
+        col *= 1 - (0.72 * G(i - 7, 4) * smooth(9, 21, a) * smooth(-15, 1, y))[..., None] * [
             0.84,
             1,
             1,
@@ -293,15 +293,15 @@ def rosto(name, x, y, w, col, material, estado):
         canto = smooth(36, 43, a) * smooth(1, 11, i)
         w -= 0.46 * G(a - 38, 5) * G(y + 4, 5) + 2.39 * canto
         w -= 1.59 * G(a - 39, 3.8) * G(y + 5, 5)
-        w -= 3.62 * smooth(39.28, 41.91, a) * G(y + 5, 6)
+        w -= 2.81 * smooth(39.28, 41.91, a) * G(y + 5, 6)
         col += canto[..., None] * ([0.78, 0.31, 0.196] - col)
         w -= 6.4 * smooth(-10, -21, y) * smooth(27, 16, a) + 3.9 * smooth(-14, -22, y)
         w -= 1.96 * G(a - 39, 4) * G(y + 1, 6) * smooth(10, 23, i)
         col *= 1 - (G(y - 1, 8.67) * G(a - 24.3, 21))[..., None] * [0.35, 0.41, 0.37]
         if estado == "piscar" and name.startswith("Pálpebra1"):
             w += 0.81 * G(a - 25, 11) * G(i - 16, 8)
-        col += G(y + 12.5, 2.47)[..., None] * [0.071, 0.032, 0.014]
-        col += G(y + 13, 5)[..., None] * [0.029, 0.019, 0.013]
+        col += G(y + 12.5, 2.47)[..., None] * [0.027, 0.011, 0.006]
+        col += G(y + 13, 5)[..., None] * [0.018, 0.011, 0.006]
     if name.startswith("Sobrancelha"):
         col *= 1.22
         col += 0.025
@@ -318,34 +318,115 @@ def rosto(name, x, y, w, col, material, estado):
         w -= 0.24
 
 
+def contorno(x, y, w):
+    # O arco da mandíbula sustenta a bochecha abaixo da orelha.
+    a = np.abs(x)
+    lado = np.sign(x)
+    queixo = G(y + 68, 16.3) * smooth(8, 39, a)
+    face = smooth(9, 32, w) * smooth(24, 49, a)
+    malar = face * G(y + 36, 22.4)
+    x += lado * (4.14 * queixo + 2.74 * malar * G(w - 39, 21))
+    w += 6.64 * malar * G(w - 39, 24)
+    w -= (7.68 * G(y + 54, 24) + 8.47 * G(y - 28, 26)) * G(w + 38, 27) * smooth(15, 47, a)
+    y -= 2.09 * G(y + 78, 12) * smooth(0, 23, w)
+    w -= 4.13 * G(y + 69, 13) * G(w - 19, 41)
+    w -= 5.72 * G(y - 32, 47) * smooth(-17, -65, w)
+    w -= 4.85 * G(y + 70, 16) * G(w + 32, 25)
+    x -= lado * 2.29 * G(y + 26, 20) * G(w + 7, 16)
+    y += 0.32 * G(y + 72, 13) * G(a - 33, 16) * G(w - 35, 26)
+    y -= 1.25 * G(y + 80, 12) * G(x, 19) * G(w - 58, 24)
+    y -= 1.73 * G(w + 20, 22) * G(y + 72, 13) * G(a - 24, 17)
+    x += lado * 0.74 * G(y + 54, 17) * G(w + 17, 19)
+
+
+def ponta_nasal(x, y, w, col):
+    # Cortes do dorso e das asas em coordenadas locais. Cada linha liga
+    # os dois lados do nariz através da ponta, respeitando o plano do aro.
+    a = np.abs(x)
+    mascara = smooth(-11, -23, y) * smooth(-44, -39, y) * smooth(22, 16, a) * smooth(35, 57, w)
+    k = mascara > 0
+    malha = np.array(
+        [
+            # y,   centro, asa a cada 4 unidades
+            [-44, 81, 80, 79, 77, 76, 74, 72],
+            [-40, 81, 80, 78, 76, 75, 74, 72],
+            [-38, 85, 84, 80, 78, 76, 74, 72],
+            [-36, 91, 89, 85, 82, 78, 74, 72],
+            [-34, 95, 94, 90, 88, 84, 73, 71],
+            [-32, 97, 96, 93, 91, 87, 72, 71],
+            [-30, 98, 97, 94, 90, 86, 71, 70],
+            [-28, 98, 97, 93, 86, 78, 70, 69],
+            [-26, 97, 95, 90, 82, 74, 68, 67],
+            [-24, 95, 92, 86, 77, 70, 66, 65],
+            [-20, 91, 87, 78, 69, 65, 64, 63],
+            [-16, 88, 84, 74, 66, 64, 64, 64],
+            [-11, 84, 80, 72, 66, 63, 62, 62],
+        ],
+        float,
+    )
+    # Interpolação vertical monotônica e cúbica lateral com simetria no dorso.
+    amostras = np.stack([spline(y[k], malha[:, [0, j]]) for j in range(1, 8)])
+    t = a[k] / 4
+    i = t.astype(int)
+    cols = np.arange(i.size)
+    p, q, m, n = (amostras[np.clip(abs(i + off), 0, 6), cols] for off in (-1, 0, 1, 2))
+    u = t - i
+    altura = q + 0.5 * u * (
+        (m - p) + u * ((2 * p - 5 * q + 4 * m - n) + u * (-p + 3 * q - 3 * m + n))
+    )
+    w[k] += mascara[k] * (altura - w[k])
+    frente = smooth(50, 72, w)
+    furo = G(y + 34.08 + 0.077 * (a - 11.52) ** 2, 1.14) * G(a - 11.1, 4.31) * frente
+    base = G(y + 37.41 - 0.027 * x * x, 1.52) * G(x, 11.6) * frente
+    sulco = G(a - 17.47, 1.98) * G(y + 31.16, 4.17) * frente
+    w -= 1.66 * furo + 1.74 * sulco
+    tom = np.array([0.902, 0.267, 0.168])
+    col += mascara[..., None] * (tom - col) * 0.86
+    col += (G(y + 27.33, 3.25) * G(x, 5.52) * frente)[..., None] * [0.067, 0.041, 0.025]
+    col *= 1 - base[..., None] * [0.22, 0.36, 0.35]
+    col *= 1 - furo[..., None] * [0.64, 0.76, 0.69]
+    col *= 1 - sulco[..., None] * [0.22, 0.32, 0.29]
+    col += (G(y + 31.36, 4.46) * G(x, 8.5) * frente)[..., None] * [0.28, 0.112, 0.089]
+    col += (G(y + 26.73, 1.12) * G(x, 2.17) * frente)[..., None] * [0.224, 0.161, 0.119]
+    y -= 3.27 * G(y + 33, 7.26) * G(x, 8.16) * frente
+
+
 def perfil(name, x, y, w, col):
     # Uma mesma superfície de profundidade para as órbitas, os aros,
     # as pálpebras e os olhos em todos os estados da animação.
     a = np.abs(x)
     frente = smooth(9, 62, w)
-    orbita = G(y + 4, 26) * smooth(5, 31, a)
-    recuo = 1.92 * G(y + 12, 35) + 11.13 * orbita
+    orbita = G(y + 4, 21) * smooth(6, 24, a)
+    recuo = 1.92 * G(y + 12, 35) + 7.26 * orbita
     recuo += (
         2.1 * smooth(31, 55, a) * G(y + 7, 33)
         + 7.72 * G(a - 11.54, 6.11) * G(y + 20.9, 6.41)
         + 3.86 * G(a - 7.33, 3.34) * G(y + 14.72, 6.28)
     )
+    if name.startswith("Narina"):
+        # O tom da abertura é integrado à própria superfície da asa.
+        w -= 6.4
     if name.startswith("Aro"):
         recuo = 0
     elif name.startswith(("Dobradiça", "Rebite", "Haste", "Ponte")):
-        recuo = 1.73 + 15.21 * smooth(9, 54, a)
+        recuo = 1.73 + 12.57 * smooth(9, 54, a)
         if name.startswith(("Haste", "Rebite lateral")):
             frente = smooth(16, 72, w)
     w -= frente * recuo
+    if name.startswith(("Pálpebra", "Globo", "Íris", "Pupila", "Brilho")):
+        w += (2.53 - 0.131 * (a - 23)) * G(y + 5, 23) * smooth(5, 15, a)
+    if name.startswith(("Aro", "Rebite", "Haste", "Dobradiça", "Ponte")):
+        y -= 0.81 * smooth(30, 66, w)
+
     if name == "Rosto":
         # Suporte da bochecha. As asas formam uma curva visível de lado.
-        w += 2.03 * G(y + 34, 8.1) * G(a - 24, 11) * frente
+        w += 2.17 * G(y + 34, 7.33) * G(a - 24, 11) * frente
         w += 1.05 * G(y + 29, 3.31) * G(a - 14, 3.5) * frente
         w += 1.63 * G(y + 8, 6.7) * G(x, 3.13) * frente
         # Raiz entre as lentes e curva do dorso até a ponta.
         w += 6.75 * G(y - 1.4, 8.9) * G(x, 5.21) * frente
         w -= 2.74 * G(y + 36.2, 4.04) * G(x, 6.21) * frente
-        w += 2.29 * G(y + 31.74, 3.21) * G(a - 12.54, 4.76) * frente
+        w += 1.02 * G(y + 31.74, 3.21) * G(a - 12.54, 4.76) * frente
         w += 3.02 * G(y + 40, 4.92) * G(x, 10.17) * frente
         col *= 1 - (G(y + 31, 4.32) * G(a - 16.1, 2.25) * frente)[..., None] * [0.106, 0.17, 0.17]
         w -= 0.89 * G(y + 28, 8.3) * G(x, 8.2) * frente
@@ -355,12 +436,12 @@ def perfil(name, x, y, w, col):
         dobra = (
             G(y + 31.69 + 0.092 * (w - 85.28) ** 2, 1.27) * G(w - 85.28, 3.81) * smooth(8, 12.6, a)
         )
-        x -= np.sign(x) * 1.53 * dobra
-        x += np.sign(x) * 1.44 * G(w - 80.97, 4.61) * G(y + 30.22, 3.12) * smooth(10, 14, a)
+        x -= np.sign(x) * 0.83 * dobra
+        x += np.sign(x) * 0.82 * G(w - 80.97, 4.61) * G(y + 30.22, 3.12) * smooth(10, 14, a)
         encontro = G(w - 75.46, 2.11) * G(y + 30.94, 4.21) * G(a - 16.51, 4.11)
-        x -= np.sign(x) * 1.08 * encontro
+        x -= np.sign(x) * 0.38 * encontro
         col *= 1 - encontro[..., None] * [0.12, 0.19, 0.17]
-        col *= 1 - dobra[..., None] * [0.69, 0.79, 0.74]
+        col *= 1 - dobra[..., None] * [0.39, 0.49, 0.44]
         col *= 1 - (G(y + 34.06, 2.41) * G(w - 81.6, 5.87) * smooth(10, 14, a))[..., None] * [
             0.14,
             0.19,
@@ -373,16 +454,59 @@ def perfil(name, x, y, w, col):
         y -= 3.61 * G(w - 57, 20) * G(y + 79, 14)
         w += 3.29 * G(y + 67, 13) * G(a, 20) * frente
         w += 1.11 * G(y + 49, 8) * G(a, 12) * frente
-        y += 1.02 * G(y + 44, 9) * G(a - 31, 12) * frente
-        y += 0.51 * G(y + 35, 8) * G(a, 17) * frente
+        y += 0.11 * G(y + 44, 9) * G(a - 31, 12) * frente
+        y += 0.16 * G(y + 35, 8) * G(a, 17) * frente
         col *= 1 - (G(a - 31.7, 6.47) * G(y + 46.2, 3.27) * smooth(43, 54, w))[..., None] * [
             0.066,
             0.084,
             0.079,
         ]
         col += (G(y + 23, 11) * G(a - 29, 12) * frente)[..., None] * [0.14, 0.065, 0.044]
+        contorno(x, y, w)
+        col *= 1 - (smooth(-53, -82, y) * G(w - 23, 42))[..., None] * [0.21, 0.26, 0.26]
+        col *= 1 - (G(y + 26, 7) * G(a - 29, 17) * frente)[..., None] * [0.168, 0.25, 0.235]
+        w += 4.16 * G(a - 28, 11) * G(y + 45, 8) * smooth(32, 56, w)
+        y -= 0.38 * G(a - 29, 7) * G(y + 44, 5) * smooth(32, 56, w)
+        # Suavizar a transição da asa ao dorso sem alisar os lábios.
+        faixa = (
+            smooth(-21, -28, y) * smooth(-42, -33, y) * smooth(22, 12, np.abs(x)) * smooth(56, 74, w)
+        )
+        for _ in range(37):
+            for dim in (w, x):
+                dim[1:-1] += (
+                    0.151
+                    * faixa[1:-1]
+                    * (
+                        dim[2:]
+                        + dim[:-2]
+                        + np.roll(dim[1:-1], 1, 1)
+                        + np.roll(dim[1:-1], -1, 1)
+                        - 4 * dim[1:-1]
+                    )
+                )
+        y -= 2.14 * G(y + 32, 7) * G(x, 11.02) * frente
+        # Região abaixo do lábio arredondada até a mandíbula.
+        col *= 1 - (G(y + 77, 9) * G(w - 31, 28))[..., None] * [0.18, 0.23, 0.22]
+        col += (G(y + 68, 11) * G(x, 20) * smooth(35, 65, w))[..., None] * [0.131, 0.061, 0.04]
+        w += 0.92 * G(y + 42, 9) * G(a - 21, 11) * frente
+        ponta_nasal(x, y, w, col)
+        col *= 1 - (G(y + 39.2, 10.42) * G(w + 7.6, 11.63))[..., None] * [0.42, 0.53, 0.47]
+        col *= 1 - (G(y + 60, 21) * G(w - 33, 23) * smooth(22, 51, a))[..., None] * [
+            0.118,
+            0.14,
+            0.13,
+        ]
+        col += (G(y + 42.63, 4.52) * G(x, 19) * frente)[..., None] * [0.171, 0.094, 0.059]
+        col += (G(y + 45, 6.1) * G(a - 32, 7.4) * frente)[..., None] * [0.112, 0.055, 0.04]
+        col += (G(y + 55.8, 2.04) * G(x, 19) * frente)[..., None] * [0.137, 0.046, 0.034]
+        # Relevo das órbitas sob as lentes.
+        w += 2.34 * G(y + 8, 14) * G(a - 39, 9) * smooth(29, 53, w)
+        x += np.sign(x) * 0.94 * G(y + 8, 13) * G(a - 38, 13) * smooth(31, 56, w)
+        col *= 1 - (G(y + 16, 3.21) * G(a - 26, 14) * frente)[..., None] * [0.062, 0.089, 0.077]
+        col *= 1 - (G(y + 27.7, 3.4) * G(a - 32, 17) * frente)[..., None] * [0.069, 0.096, 0.088]
     if name.startswith("Sobrancelha"):
-        w += 1.39 * G(a - 31, 17)
+        w += 0.43 * G(a - 31, 17)
+        y -= 0.99 * G(a - 33, 19)
         y += 0.069 * (y - 22) * G(a - 27, 20)
     y += (0.022 - 0.017 * G(y + 43, 17)) * w * smooth(-28, 52, w)
 
@@ -398,7 +522,7 @@ def oculos():
         y = -7.59 + 18.62 * v + 0.55 * u
         # Plano curvo da armação. O canto externo está na linha da
         # dobradiça e a parte interna acompanha a lateral do nariz.
-        w = 83.24 - 18.44 * smooth(4, 55, x) + 2.21 * v
+        w = 83.24 - 15.81 * smooth(4, 55, x) + 2.21 * v
         w += (
             3.55 * G(y + 18, 8.7) * G(x - 10, 9.3)
             - 0.86 * G(y + 6, 9) * G(x - 9, 7)
@@ -406,6 +530,7 @@ def oculos():
         )
         w -= 1.68 * G(x - 28, 11) * G(y + 24, 7)
         w += 1.67 * G(x - 16, 6.7) * G(y + 24, 6.9)
+        w -= 2.06 * G(x - 36, 17) * smooth(13, 24, x) * smooth(-27, -13, y)
         r = 2.21 + 0.67 * smooth(-0.46, 0.91, v) + 0.24 * G(x - 8, 7)
         tube(
             "Aro" + str(side),
@@ -426,16 +551,16 @@ def oculos():
                     (64.98, 6.16, 38),
                     (68.92, 3.72, 11),
                     (69.46, 2.41, -12),
-                    (69.99, 1.51, -34),
-                    (69.86, -0.83, -46.86),
-                    (66.42, -10.34, -56.38),
+                    (69.99, 1.85, -26),
+                    (69.86, -1.89, -36.29),
+                    (66.42, -11.05, -44.24),
                 ]
             ],
             72,
         )
         r = spline(
             np.linspace(0, 1, len(path)),
-            [(0, 4.32), (0.19, 3.72), (0.53, 4.62), (0.82, 3), (0.96, 2.3), (1, 1)],
+            [(0, 4.32), (0.19, 3.72), (0.53, 4.62), (0.82, 3), (0.96, 1.78), (1, 1)],
         )
         tube("Haste" + str(side), path, r, "Armação", axis=(1, 0, 0), n=20, ratio=0.51)
         # Dobradiça frontal de acetato. O pino prende a haste sob a aba.

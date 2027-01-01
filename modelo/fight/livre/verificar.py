@@ -1,6 +1,7 @@
 """Verifica a montagem da cabeça, dos óculos e as transições das expressões."""
 
 import livre
+import numpy as np
 from livre import z
 from mathutils.bvhtree import BVHTree
 
@@ -21,8 +22,30 @@ def verificar_superficie(nome):
             assert not set(faces[a].vertices).isdisjoint(faces[b].vertices), (nome, a, b)
 
 
+def verificar_proporcoes():
+    # Coordenadas locais da cabeça em repouso, antes da montagem no corpo.
+    def pontos(nome):
+        return np.array([v.co[:] for v in z.allmesh[nome].data.vertices]) / z.U
+
+    def largura(vertices, altura):
+        corte = vertices[np.abs(vertices[:, 2] - altura) < 0.89, 0]
+        return np.ptp(corte)
+
+    rosto = pontos("Rosto")
+    macas = largura(rosto, -25)
+    mandibula = largura(rosto, -70)
+    assert 0.71 < mandibula / macas < 0.77, (mandibula, macas)
+    direita = pontos("Orelha1")
+    esquerda = pontos("Orelha-1")
+    np.testing.assert_allclose(direita, esquerda * [-1, 1, 1], atol=1e-4)
+    assert 1.23 < 2 * direita[:, 0].max() / macas < 1.33
+    assert 0.27 < np.ptp(direita[:, 1]) / macas < 0.38
+    assert 0.37 < np.ptp(direita[:, 2]) / macas < 0.42
+
+
 for e in livre.formas:
     livre.modelar(e)
+verificar_proporcoes()
 for i in ["1", "-1"]:
     verificar_superficie("Orelha" + i)
     for a, b in [
