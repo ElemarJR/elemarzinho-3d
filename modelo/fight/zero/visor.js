@@ -128,9 +128,9 @@ const reflexos = new Set();
 function sync() {
   scene.environment = ambientes[pose] ?? base;
   for (const material of reflexos) {
-    material.color.setHex(pose === 181 ? 0xc1c8ce : 0xffffff);
+    material.color.setHex(pose === 181 ? 0xa4a9ae : 0xffffff);
     material.emissive.setRGB(1, 1, 1);
-    material.emissiveIntensity = pose === 181 ? 0.23 : 0.8;
+    material.emissiveIntensity = pose === 181 ? 0.112 : 0.8;
   }
   janela.intensity = pose === 181 ? 0.65 : pose === 199 ? 0.72 : pose === 589 ? 0.98 : 1.206;
   const indice = ordem.indexOf(pose);
@@ -193,7 +193,7 @@ new GLTFLoader().load(
           const tons = o.geometry.hasAttribute('_tom589');
           if (pele) o.material.roughness = Math.max(o.material.roughness, o.name === 'Rosto' ? 0.397 : 0.54);
           const forca =
-            o.material.name === 'Osso' ? 0.352 : o.material.name === 'Esclera' ? 0.71 : pele ? 0.728 : 0.487;
+            o.material.name === 'Osso' ? 0.352 : o.material.name === 'Esclera' ? 0.69 : pele ? 0.728 : 0.487;
           o.material.onBeforeCompile = (shader) => {
             shader.uniforms.selecaoLuz = selecao;
             shader.uniforms.forcaOclusao = { value: forca };
@@ -243,6 +243,16 @@ new GLTFLoader().load(
     #include <opaque_fragment>
    `,
               );
+            if (o.material.name === 'Esclera')
+              shader.fragmentShader = shader.fragmentShader.replace(
+                '#include <opaque_fragment>',
+                `
+    // Luz da pele refletida no branco dos olhos, sobretudo junto à armação.
+    outgoingLight+=selecaoLuz.z*((1.-visibilidade)*vec3(.091,.061,.048)
+      -.16*smoothstep(.28,.84,outgoingLight.r)*outgoingLight);
+    #include <opaque_fragment>
+   `,
+              );
             if (dentes)
               shader.fragmentShader = shader.fragmentShader.replace(
                 '#include <emissivemap_fragment>',
@@ -286,7 +296,104 @@ new GLTFLoader().load(
               );
           };
           o.material.customProgramCacheKey = () =>
-            dentes ? 'esmalte' : pele ? 'pele' : tons ? 'pigmento' : 'superficie';
+            o.material.name === 'Esclera'
+              ? 'esclera'
+              : dentes
+                ? 'esmalte'
+                : pele
+                  ? 'pele'
+                  : tons
+                    ? 'pigmento'
+                    : 'superficie';
+        }
+        if (o.geometry.hasAttribute('_dif181')) {
+          if (!o.geometry.hasAttribute('_luz0')) o.material = o.material.clone();
+          const anterior = o.material.onBeforeCompile;
+          const id = o.material.customProgramCacheKey();
+          const ganho = { Pele: 0.68, Armação: 2.39, Castanho: 1.27, Pupila: 1.24 }[o.material.name] ?? 0.76;
+          const rosto = o.name === 'Rosto',
+            inferior = o.name.startsWith('Pálpebra-1');
+          o.material.customProgramCacheKey = () => id + '-luz' + ganho + rosto + inferior;
+          o.material.onBeforeCompile = function (shader, renderer) {
+            anterior.call(this, shader, renderer);
+            shader.uniforms.ciclos = selecao;
+            shader.vertexShader =
+              `
+    attribute vec4 _dif181,_dif315,_dif589,_dif199,_dif703;
+    varying vec3 energia;
+    ${inferior ? 'varying float borda;' : ''}
+    uniform vec4 ciclos;
+   ` +
+              shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                `
+    #include <begin_vertex>
+    vec3 fluxo = _dif199.rgb*ciclos.x+_dif315.rgb*ciclos.y+_dif181.rgb*ciclos.z+_dif589.rgb*ciclos.w+_dif703.rgb*(1.-dot(ciclos,vec4(1.)));
+    energia=4.0*fluxo*fluxo;
+    ${
+      inferior
+        ? `
+    // Grade do gerador, 91 amostras por linha e seis linhas de retorno.
+    float linha=float(gl_VertexID / 91);
+    float coluna=float(gl_VertexID % 91);
+    borda=smoothstep(4.,8.,linha)*(1.-smoothstep(7.,16.,linha))*(1.-smoothstep(11.,25.,abs(coluna-45.)));
+    `
+        : ''
+    }
+   `,
+              );
+            // A difusa acompanha a pose. Retomar a luz dinâmica ao reorientar o modelo.
+            shader.vertexShader =
+              'varying float pesoEstudio;\n' +
+              shader.vertexShader.replace(
+                '#include <project_vertex>',
+                `
+    #include <project_vertex>
+    pesoEstudio=smoothstep(.22,.98,(modelMatrix[0].x+modelMatrix[1].y+modelMatrix[2].z-1.)*.5);
+   `,
+              );
+            shader.fragmentShader =
+              `
+    varying vec3 energia;
+    ${inferior ? 'varying float borda;' : ''}
+    varying float pesoEstudio;
+    uniform vec4 ciclos;
+   ` +
+              shader.fragmentShader.replace(
+                '#include <opaque_fragment>',
+                `
+    vec3 spec=reflectedLight.indirectSpecular+reflectedLight.directSpecular;
+    float oclusao=smoothstep(.01,.53,energia.g);
+    vec3 baseLuz=.87965*(energia*diffuseColor.rgb+totalEmissiveRadiance);
+    vec3 reflexo=spec*${ganho.toFixed(3)}*mix(.24,1.,oclusao);
+    ${
+      rosto
+        ? `
+    // Compensar a perda dos dois discos pequenos na filtragem do ambiente.
+    vec3 quente=normalize((viewMatrix*vec4(2.288,2.344,-.984,1.)).xyz+vViewPosition);
+    vec3 alto=normalize((viewMatrix*vec4(-.104,2.556,-.060,1.)).xyz+vViewPosition);
+    vec3 olho=vec3(0.,0.,1.);
+    float recorte=pow(max(0.,dot(normal,normalize(quente+olho))),84.);
+    float topo=pow(max(0.,dot(normal,normalize(alto+olho))),96.);
+    reflexo+=smoothstep(.72,1.07,baseLuz.r)*(vec3(.182,.148,.08)*recorte*(ciclos.z+.43*ciclos.x)+vec3(.085,.08,.077)*topo*(ciclos.z+ciclos.x));
+    `
+        : ''
+    }
+    ${
+      inferior
+        ? `
+    // O filtro de vizinhança atenua o reflexo da borda úmida na pálpebra.
+    float inclinacao=dot(normal,viewMatrix[1].xyz);
+    float margem=smoothstep(.04,.66,inclinacao);
+    baseLuz+=borda*ciclos.z*(vec3(.079,.040,.027)*margem-.099*baseLuz*smoothstep(.22,.64,-inclinacao));
+    `
+        : ''
+    }
+    outgoingLight=mix(outgoingLight,baseLuz+reflexo,pesoEstudio);
+    #include <opaque_fragment>
+   `,
+              );
+          };
         }
         o.frustumCulled = false;
         o.castShadow = true;

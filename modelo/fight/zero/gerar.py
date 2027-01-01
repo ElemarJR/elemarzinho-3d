@@ -220,10 +220,16 @@ def ball(name, p, r, material, R=None, n=32):
             )
         if q == 181:
             # A transição entre a esclera e os cantos acompanha a pálpebra.
-            luz = np.maximum(0.062, luz * (1 - 0.37 * smooth(0.43, 0.76, abs(np.sin(a)))))
+            luz = np.maximum(0.055, luz * (1 - 0.63 * smooth(0.38, 0.71, abs(np.sin(a)))))
+            # O canto e a base recebem luz rebatida da pele.
+            luz *= 1 - 0.26 * smooth(-0.19, -0.61, np.sin(b))
+            luz *= 1 - 0.26 * smooth(0.04, 0.49, np.sin(b) + 0.35 * np.sin(a) ** 2)
         if q == 589:
             luz *= 1.26 if p[0] < 0 else 0.66
         col = np.array(rgba("fff0e6")[:3]) * luz[..., None]
+        if q == 181:
+            contato = np.maximum(smooth(-0.22, -0.56, np.sin(b)), smooth(0.38, 0.67, abs(np.sin(a))))
+            col = col * (1 - 0.43 * contato[..., None]) + contato[..., None] * [0.29, 0.11, 0.082]
     return grid(name, pt + p, material, True, col=col)
 
 
@@ -998,8 +1004,8 @@ def face():
         col *= 1 - (G(y + 76, 14.6) * G(z - 19, 28))[..., None] * [0.39, 0.53, 0.5]
     if q == 181:
         col *= 1 - (G(x + 8, 27) * G(y + 30, 22) * fade)[..., None] * [0.04, 0.129, 0.106]
-        olheira = G(np.abs(x - 0.96) - 24.77, 13.2) * G(y + 12.29, 4.94) * fade
-        col *= 1 - olheira[..., None] * [0.13, 0.3, 0.26]
+        olheira = G(np.abs(x - 0.96) - 24.77, 13.2) * G(y + 11.91, 4.91) * fade
+        col *= 1 - olheira[..., None] * [0.215, 0.44, 0.475]
         col += (
             G(y + 16.42, 4.06)[..., None]
             * G(x - 26, 10.11)[..., None]
@@ -1497,7 +1503,7 @@ def olho(side, superficie):
     radius = 14.16
     ball("Globo" + name, center, [radius] * 3, "Esclera", n=52)
     az, el = {
-        181: (4.74, 0.76),
+        181: (4.42, -0.98),
         199: (7.85, -2.05),
         315: (-8.39, 6.56),
         589: ((17.29 if side == 1 else 10.15), 20.41),
@@ -1515,7 +1521,7 @@ def olho(side, superficie):
             if q == 589
             else 0.88
             if q == 315
-            else 1.31
+            else 1.78
             if q == 181
             else 1.81
         ),
@@ -1539,8 +1545,8 @@ def olho(side, superficie):
             0.089,
             0.062,
         ]
-        cor *= 1 - 0.52 * smooth(0.72, 1, r)[..., None]
-        cor *= 1 - 0.62 * smooth(0.13, 0.96, np.sin(a) * r)[..., None]
+        cor *= 1 - 0.63 * smooth(0.76, 1, r)[..., None]
+        cor *= 1 - 0.45 * smooth(0.13, 0.96, np.sin(a) * r)[..., None]
         halo = G(t * np.cos(a) + 2.61 + 0.23 * side, 1.52) * G(t * np.sin(a) - 2.24 + 0.14 * side, 1.42)
         cor += halo[..., None] * [0.15, 0.141, 0.135]
         cor += ((0.066 + 0.016 * np.cos(24 * a)) * G(r - 0.73, 0.113) * G(np.sin(a) + 0.76, 0.52))[
@@ -1550,7 +1556,7 @@ def olho(side, superficie):
     ball(
         "Pupila" + name,
         center + rot @ np.array([0, 0, 13.77]),
-        [3.56 if q in (589, 315) else 3.38 if q == 181 else 3.68 if q == 199 else 4.03] * 2 + [0.86],
+        [3.56 if q in (589, 315) else 3.53 if q == 181 else 3.68 if q == 199 else 4.03] * 2 + [0.86],
         "Pupila",
         rot,
         32,
@@ -1587,7 +1593,7 @@ def olho(side, superficie):
                     if q == 589
                     else 0.641
                     if q == 199
-                    else 0.627 - 0.014 * side
+                    else 0.612 - 0.016 * side
                     if q == 181
                     else 0.711
                 )
@@ -1604,18 +1610,17 @@ def olho(side, superficie):
                 edge -= 1.96 * limite
         if q == 181:
             # A comissura desce e a margem inferior apoia-se na maçã.
-            edge = -3.42 + 0.97 * side * t
+            # Canto lacrimal ligeiramente abaixo do canto externo.
+            edge = -3.47 + 0.66 * side * t - 0.09 * side
             if sign < 0:
                 # A margem inferior fica mais plana sob a íris que nos cantos.
-                edge -= abertura**0.486 * (
-                    5.24
-                    + 0.61 * G(t - 0.36, 0.24)
-                    + 0.71 * G(t + 0.37, 0.23)
-                    - 0.67 * G(t + side * 0.48, 0.18)
+                normalizado = np.clip(t / (0.612 - 0.016 * side), -1, 1)
+                edge -= np.sqrt(1 - abs(normalizado) ** 2.58) * (
+                    5.51 + 0.11 * G(t + 0.28, 0.31) - 0.32 * G(t + side * 0.48, 0.18)
                 )
             else:
-                edge += abertura**0.477 * (
-                    9.65 + 0.09 * side - 0.09 * G(t - 0.41, 0.25) + 0.97 * side * t
+                edge += abertura**0.473 * (
+                    10.24 + 0.22 * side - 0.21 * G(t - 0.39, 0.31) + 0.44 * side * t
                 )
         if q == 199:
             # A maçã levanta a região central da margem inferior durante o sorriso.
@@ -1645,7 +1650,7 @@ def olho(side, superficie):
         z = surf + 0.5 * (dist + np.sqrt(dist * dist + 21.3)) + 0.46 * G(v - 0.04, 0.19)
         if sign < 0:
             z += (
-                ({199: 2.22, 181: 0.27, 589: 0.89, 315: 0.44, 703: 0.83}[q])
+                ({199: 2.22, 181: 0.12, 589: 0.89, 315: 0.44, 703: 0.83}[q])
                 * G(v - 0.19, 0.19)
                 * G(t, 0.58)
             )
@@ -1678,21 +1683,17 @@ def olho(side, superficie):
         if q == 199 and sign < 0:
             col += smooth(0.12, 0.49, v)[..., None] * (amostra - col)
             col *= 1 + (0.74 * G(v - 0.08, 0.18) * G(t, 0.7))[..., None]
+        if q == 181 and sign > 0:
+            # Sombra curta no contato com o globo, sem prolongar a linha da armação.
+            col += G(v - 0.115, 0.165)[..., None] * G(t, 0.62)[..., None] * [0.068, 0.024, 0.017]
         if q == 181 and sign < 0:
-            # Uma única dobra arredondada, sem faixa plana na transição com a maçã.
-            col += smooth(0.13, 0.38, v)[..., None] * (amostra - col)
-            col += G(v - 0.087, 0.156)[..., None] * G(t, 0.72)[..., None] * [0.24, 0.086, 0.056]
-            col *= 1 - (0.093 * G(v - 0.32, 0.212) * G(t, 0.61))[..., None]
-            col += 0.39 * G(v, 0.18)[..., None] * (amostra - col)
-            # A margem perde relevo ao passar à região infraorbital.
-            z += 0.16 * G(v - 0.34, 0.16) * G(t, 0.61)
-            col += 0.76 * smooth(0.025, 0.37, v)[..., None] * (amostra - col)
-            # A pálpebra deve alcançar a mesma cor da pele antes de se fundir a ela.
-            col += smooth(0.08, 0.36, v)[..., None] * (amostra - col)
-            col += G(v - 0.067, 0.149)[..., None] * G(t, 0.69)[..., None] * [0.125, 0.07, 0.055]
-            col += 0.37 * G(v - 0.03, 0.24)[..., None] * (amostra - col)
-            col *= 1 - (G(v - 0.29, 0.233) * G(t, 0.77))[..., None] * [0.11, 0.25, 0.25]
-            col += G(v - 0.065, 0.168)[..., None] * G(t, 0.68)[..., None] * [0.16, 0.073, 0.056]
+            # Transição contínua da borda úmida para a pele da bochecha.
+            z += 0.12 * G(v - 0.31, 0.187) * G(t, 0.7)
+            peso = G(v, 0.186) * smooth(0.77, 0.47, abs(t))
+            col = amostra * (1 - peso[..., None] * [0.17, 0.27, 0.29])
+            col += G(v - 0.067, 0.134)[..., None] * G(t, 0.7)[..., None] * [0.175, 0.089, 0.067]
+            col *= 1 - (G(v - 0.29, 0.22) * G(t, 0.71))[..., None] * [0.129, 0.23, 0.26]
+            col += G(v - 0.036, 0.102)[..., None] * G(t, 0.56)[..., None] * [0.105, 0.076, 0.047]
         # As duas bordas terminam sob a pele na comissura.
         canto_externo = smooth(0.6, 0.795, np.abs(t))
         z -= canto_externo * (np.maximum(z - surf, 0) + 0.24)
@@ -1710,11 +1711,12 @@ def olho(side, superficie):
             margem *= 1 - 0.82 * smooth(0.14, 0.44, -side * t[0])
         bordo = np.stack([x[0], y[0], z[0]], -1)
         retorno = np.broadcast_to(bordo, (len(arco), len(bordo), 3)).copy()
-        retorno[:, :, 1] -= sign * (0.421 * np.sin(arco) * margem + 0.016 * (1 - margem))
+        beira = 0.345 if q == 181 and sign < 0 else 0.421
+        retorno[:, :, 1] -= sign * (beira * np.sin(arco) * margem + 0.016 * (1 - margem))
         retorno[:, :, 2] -= (
             (1 - np.cos(arco)) * np.clip(z[0] - globe[0] + 0.59, 1.21, 2.84) * (0.09 + 0.91 * margem)
         )
-        perda = 0.32 if q == 181 and sign < 0 else 0.42
+        perda = 0.094 if q == 181 and sign < 0 else 0.42
         tinta = col[0] * (1 - perda * np.sin(arco)[:, :, None] * (1 - canto_externo[0, :, None]))
         m = np.concatenate([retorno, np.stack([x, y, z], -1)])
         grid("Pálpebra" + str(sign) + name, m, "Pele", col=np.concatenate([tinta, col]), flip=sign < 0)

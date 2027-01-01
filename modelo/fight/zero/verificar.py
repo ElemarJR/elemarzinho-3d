@@ -30,6 +30,30 @@ def validar(arquivo):
     malhas = gltf["meshes"]
     assert len(malhas) == 94
     nos = gltf["nodes"]
+    # Luz difusa em espaço linear, codificada pela raiz quadrada para preservar as sombras.
+    for m in malhas:
+        atributos = m["primitives"][0]["attributes"]
+        canais_luz = {k for k in atributos if k.startswith("_DIF")}
+        if m["name"].startswith(("Globo", "Rebite", "Brilho", "Dentes")):
+            assert not canais_luz, m["name"]
+            continue
+        assert canais_luz == {"_DIF199", "_DIF315", "_DIF181", "_DIF589", "_DIF703"}, m["name"]
+        total = gltf["accessors"][atributos["POSITION"]]["count"]
+        amostras = set()
+        for nome in canais_luz:
+            a = gltf["accessors"][atributos[nome]]
+            assert a["type"] == "VEC4" and a["componentType"] == 5121 and a["normalized"]
+            assert a["count"] == total
+            bloco = gltf["bufferViews"][a["bufferView"]]
+            inicio = bloco["byteOffset"]
+            assert inicio % 4 == 0 and bloco["byteLength"] == 4 * total
+            assert not any(x != 255 for x in dados[inicio + 3 : inicio + 4 * total : 4])
+            if m["name"].startswith(("Rosto", "Braço", "Antebraço", "Pálpebra")):
+                canal = bytes(dados[inicio : inicio + 4 * total : 4])
+                assert max(canal) > 48 and min(canal) < max(canal), (m["name"], nome)
+                amostras.add(canal)
+        if m["name"] == "Rosto":
+            assert len(amostras) == 5
     # Os primeiros quatro canais trazem a oclusão de 199, 315, 181 e 589.
     # O quinto valor cobre 703. O restante guarda as cores das arcadas
     # no sorriso e no mergulho ou as do rosto no susto e no mergulho.

@@ -4,6 +4,12 @@ Modelo independente com cinco poses reconstruídas a partir dos quadros do víde
 
 [Comparação dos rostos](rostos.png) · [Corpo inteiro](poses.png) · [Giro no navegador](giro.png) · [Cena do Blender](Elemarzinho-Zero.blend) · [Modelo 3D](Elemarzinho-Zero.glb)
 
+## Susto no quadro 181
+
+[Vídeo, Blender e navegador](quadro181.png) · [Olhar no vídeo e nas duas malhas](olhar.png) · [Iluminação no Blender e nas duas versões do visor](luznova.png)
+
+A pálpebra superior acompanha a curvatura do globo. A inferior fica mais plana sob a íris e se curva nos cantos. O branco dos olhos recebe uma tonalidade quente perto da pele. A posição das pupilas e o tamanho dos reflexos foram ajustados para o olhar elevado do susto.
+
 ## Olhar e mordida
 
 [Vídeo e duas revisões do rosto em detalhe](faces.png) · [Vídeo, Blender e navegador em detalhe](tela.png)
@@ -26,7 +32,7 @@ No quadro 199, a altura dos incisivos varia ao longo da arcada. O recuo no centr
 
 [Detalhes dos quadros 199 e 589](alvos.png) · [Sorriso de frente e dos dois lados](lados.png)
 
-A primeira prancha mostra o vídeo à esquerda, a revisão `d4cda7e` no centro e a atual à direita. Na segunda, as duas linhas mostram a mesma rotação, cada uma sob a iluminação da respectiva revisão. Compare onde termina a dobra junto à narina, a distância dos incisivos ao lábio e a altura do encontro das duas arcadas. Os ângulos de −57° e +54° são vistas de inspeção da malha.
+A primeira prancha mostra o vídeo à esquerda, a revisão `ebfa8a3` no centro e a atual à direita. Na segunda, as duas linhas mostram a mesma rotação, cada uma sob a iluminação da respectiva revisão. Compare onde termina a dobra junto à narina, a distância dos incisivos ao lábio e a altura do encontro das duas arcadas. Os ângulos de −57° e +54° são vistas de inspeção da malha.
 
 No mergulho, a sombra começa sob a asa e acompanha a base arredondada da ponta. A baixa resolução do vídeo limita a leitura das bordas de cada dente e da narina.
 
@@ -50,6 +56,10 @@ No Blender, selecione o quadro 3. A boca fica entreaberta e os dentes permanecem
 
 As camadas de cor de Susto e Mergulho acompanham o movimento da pele, das sobrancelhas, da esclera e das íris. Isso mantém as sombras junto às pálpebras e à base nasal quando a malha muda de forma. O Blender e o visor têm iluminação específica para susto, sorriso e mergulho.
 
+O módulo `iluminacao.py` usa o Cycles para calcular a luz difusa direta e indireta nas cinco poses. Uma segunda passagem sem as sobrancelhas e as pálpebras permite suavizar a sombra na junção dessas superfícies com a pele, mantendo a sombra dos óculos. O GLB guarda a luz por vértice nos atributos `_DIF199`, `_DIF315`, `_DIF181`, `_DIF589` e `_DIF703`. Os três canais normalizados guardam a raiz quadrada da energia dividida por quatro. O visor recupera a luz linear com `4 * rgb * rgb`.
+
+Ao orbitar a câmera, a parte difusa permanece ligada à pose e os reflexos acompanham a vista. Se o próprio modelo gira em relação às luzes, o visor passa gradualmente à iluminação dinâmica. Esmalte, branco dos olhos, pontos de luz e rebites usam iluminação dinâmica em todas as vistas.
+
 O script `sombras.py` mede a visibilidade da luz com raios sobre a cabeça em cada pose. No GLB, `_LUZ0` guarda os quatro primeiros valores por vértice. `_LUZ1` guarda o quinto valor de visibilidade. Seus três outros canais guardam o tom do esmalte no sorriso para os dentes e a cor no susto para a pele, os olhos e as sobrancelhas. A camada `_TOM589` guarda a cor no mergulho, inclusive nas duas arcadas. O visor combina esses atributos com sombras dinâmicas e um mapa de ambiente de luzes de estúdio. Visualizadores externos que ignoram atributos personalizados mostram a cor de base com a iluminação local.
 
 ## Expressões
@@ -62,7 +72,7 @@ As bordas das pálpebras se curvam até a superfície dos olhos. Para conferir o
 
 ## Cabeça e mandíbula
 
-O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`d4cda7e`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
+O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`ebfa8a3`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
 
 A [verificação da mandíbula](controle.png) usa os quadros [315](../../../fight/quadros/315.png) e [319](referencia-319.png) do vídeo. A segunda linha conserva a cabeça de impacto com uma aproximação da posição do braço e do marcador quatro quadros depois. Essa configuração serve apenas para inspeção. O arquivo 3D contém os cinco clipes da tabela. As [vistas sem o braço](rotacao.png) mostram o mesmo impacto no Blender com a câmera em quatro posições.
 
@@ -90,7 +100,7 @@ Com Python 3.13, `bpy==5.3.1` e NumPy, execute em processo separado dentro desta
 python3 gerar.py saida
 ```
 
-O script inicializa o Blender com uma cena vazia. O diretório de saída recebe o BLEND, o GLB e dez imagens PNG. Os arquivos de mesmo nome na saída serão substituídos. Para uma prévia rápida, use `SIZE=320 SAMPLES=2 python3 gerar.py previa`. Para renderizar somente as imagens, defina `SAVE=0`.
+O script inicializa o Blender com uma cena vazia. O diretório de saída recebe o BLEND, o GLB e dez imagens PNG. Os arquivos de mesmo nome na saída serão substituídos. Para uma prévia rápida das imagens, use `SAVE=0 SIZE=320 SAMPLES=2 python3 gerar.py previa`. Com a exportação ativa, o cálculo da luz do GLB usa 48 amostras independentemente da resolução dos PNGs.
 
 A malha do rosto usa curvas distintas para testa, mandíbula e nuca. Os anéis de vértices acompanham o contorno da boca. As chaves de forma corrigem expressões e dobras dos membros ao trocar de pose. O script `clips.py` reagrupa os canais do GLB exportado pelo Blender em cinco clipes. As posições do modelo e da câmera constam em `gerar.py`. Atualize os valores de `shots` do comparador ao mudar a calibração.
 
@@ -98,10 +108,10 @@ Para reproduzir a segunda linha da verificação, use uma cópia do gerador com 
 
 ## Verificar a entrega
 
-Execute `python3 verificar.py` para validar a estrutura do GLB, a cor das duas íris, os ossos, os clipes e a expressão facial de cada quadro. Para validar uma nova geração, use `python3 verificar.py saida/Elemarzinho-Zero.glb`.
+Execute `python3 verificar.py` para validar a estrutura do GLB, os cinco campos de luz difusa, a cor das duas íris, os ossos, os clipes e a expressão facial de cada quadro. Para validar uma nova geração, use `python3 verificar.py saida/Elemarzinho-Zero.glb`.
 
 Com o mesmo ambiente Python usado na geração, execute `python3 verificar_arcadas.py` ou `python3 verificar_arcadas.py saida/Elemarzinho-Zero.blend`. O teste projeta raios em direção aos vértices das duas arcadas nas cinco poses. Verifica 35 ângulos de −85° a 85°, em passos de 5°. Em cada vista, compara a projeção dos vértices visíveis com a abertura delimitada pelas bordas dos lábios e exige que os dentes fiquem ocultos no susto e no fecho. A verificação depende da ordem dos anéis e das 256 colunas da malha do rosto.
 
 Execute `python3 verificar_armacao.py` ou `python3 verificar_armacao.py saida/Elemarzinho-Zero.blend` para detectar interseções entre a superfície do rosto e os dois aros e a ponte dos óculos. O teste usa as malhas deformadas nas cinco poses e verifica cada peça separadamente. O teste também verifica se cada rebite frontal toca a haste e permanece exposto. No sorriso e no mergulho, verifica se as peças das narinas atravessam a pele. O contato das hastes com as orelhas requer inspeção visual.
 
-O modelo anterior continua disponível no histórico do Git em `d4cda7e`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.
+O modelo anterior continua disponível no histórico do Git em `ebfa8a3`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.

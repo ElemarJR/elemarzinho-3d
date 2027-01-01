@@ -126,6 +126,9 @@ def processar(arquivo, quadros):
     gltf = json.loads(raw[20 : 20 + size])
     data = bytearray(raw[28 + size :])
     bake(bpy.context.scene, gltf, data, quadros)
+    from iluminacao import incorporar
+
+    incorporar(bpy.context.scene, gltf, data, quadros)
     gltf["buffers"][0]["byteLength"] = len(data)
     meta = json.dumps(gltf, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
     meta += b" " * (-len(meta) % 4)
