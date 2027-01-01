@@ -12,16 +12,60 @@ const h = await io.read(process.argv[2]);
 // A dobra da pálpebra fica tangente à órbita. Suavizar também a normal
 // de cada expressão evita uma segunda linha de sombra ao cerrar os olhos.
 for (const m of h.getRoot().listMeshes()) {
-  if (!m.getName().startsWith('Pálpebra')) continue;
+  const palpebra = m.getName().startsWith('Pálpebra');
+  if (!palpebra && m.getName() !== 'Rosto') continue;
+  const transicao = (lo, hi, x) => {
+    const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
+    return t * t * (3 - 2 * t);
+  };
   for (const p of m.listPrimitives()) {
     const pos = p.getAttribute('POSITION'),
       norm = p.getAttribute('NORMAL');
     for (let i = 0; i < pos.getCount(); i++) {
-      const [x, y] = pos.getElement(i, []);
+      const [x, y, z] = pos.getElement(i, []);
+      // Unir o acabamento da pele à volta das pálpebras na malha em repouso.
+      const u = Math.abs(x) / 0.00404 - 26,
+        v = y / 0.00404;
+      const orbita =
+        transicao(25, 16, Math.abs(u)) *
+        transicao(-24, -18, v) *
+        transicao(18, 6, v) *
+        transicao(0.13, 0.195, z);
+      const maca =
+        transicao(0.15, 0.242, z) *
+        transicao(-64, -46, v) *
+        transicao(-10, -23, v) *
+        transicao(53, 29, Math.abs(x) / 0.004);
+      if (!palpebra && orbita === 0 && maca === 0) continue;
+      const covinha =
+        Math.exp(-(((Math.abs(u) - 7) / 7) ** 2 + ((v + 42) / 5.61) ** 2)) * transicao(0.14, 0.235, z);
+      const borda =
+        orbita * Math.max(transicao(8, 11, Math.abs(u)), transicao(-13, -17, v), transicao(5, 11, v));
+      const cores = p.getAttribute('COLOR_0'),
+        cor = cores.getElement(i, []);
+      const dobra = Math.exp(-(((v + 18.56 - 0.027 * u * u) / 1.88) ** 2)) * transicao(15, 7, Math.abs(u));
+      const luz = Math.exp(-(((v + 14.1 - 0.025 * u * u) / 1.41) ** 2)) * transicao(15, 7, Math.abs(u));
+      cores.setElement(
+        i,
+        cor.map(
+          (c, k) =>
+            (c + 0.91 * borda * ([0.775, 0.295, 0.181][k] - c)) * (1 + orbita * (0.32 * luz - 0.24 * dobra)),
+        ),
+      );
       const origem = norm.getElement(i, []);
       const normalizar = (v) => v.map((c) => c / Math.hypot(...v));
       const apoio = normalizar([x * 2.07, y * 2.13, 1]);
-      const suavizar = (n) => normalizar(n.map((c, k) => 0.39 * c + 0.61 * apoio[k]));
+      const suavizar = (n) =>
+        normalizar(
+          n.map(
+            (c, k) =>
+              c +
+              (apoio[k] - c) *
+                (palpebra
+                  ? 0.61 + 0.36 * orbita
+                  : Math.min(0.96, 0.96 * orbita + 0.56 * maca + 0.39 * covinha)),
+          ),
+        );
       const base = suavizar(origem);
       for (const t of p.listTargets()) {
         const delta = t.getAttribute('NORMAL');

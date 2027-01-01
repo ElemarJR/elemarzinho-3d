@@ -109,7 +109,7 @@ export function ajustarCorpo(doc) {
         const gola = sino(x, 0.103) * sino(z - 0.105, 0.088);
         y +=
           transicao(1.062, 1.2, y) *
-          (0.022 * gola - 0.001 * sino(a - 0.18, 0.069) - 0.022 * transicao(0.02, -0.09, z));
+          (0.022 * gola - 0.001 * sino(a - 0.18, 0.069) - 0.016 * transicao(0.02, -0.09, z));
       } else if (nome.startsWith('braco')) {
         const mao = transicao(0.718, 0.584, y);
         z += mao * (z - 0.068) * 0.243;
@@ -197,7 +197,7 @@ export function ajustarCorpo(doc) {
         }
       }
       const normal = p.getAttribute('NORMAL');
-      for (let k = 0; k < 8; k++) {
+      for (let k = 0; k < 7; k++) {
         for (const g of grupos.values()) {
           g.p = pos.getElement(g.indices[0], []);
           g.n = normal.getElement(g.indices[0], []);
@@ -236,16 +236,16 @@ export function ajustarCorpo(doc) {
         const realce = transicao(-0.04, -0.115, z) * sino(y - 0.594, 0.106);
         tinta.setElement(
           i,
-          tinta.getElement(i, []).map((c, j) => (j === 3 ? c : Math.min(1, c * (1.23 + 2.12 * realce)))),
+          tinta.getElement(i, []).map((c, j) => (j === 3 ? c : Math.min(1, c * (1.68 + 2.15 * realce)))),
         );
       }
     }
     if (nome === 'braco_D' || nome === 'braco_E') mat.setBaseColorFactor([0.98, 0.985, 0.985, 1]);
     if (nome.startsWith('tenis')) mat.setBaseColorFactor([0.79, 0.76, 0.74, 1]);
-    const fator = { camiseta: 1.58, jeans: 1.39 }[mat.getName()];
+    const fator = { camiseta: 1.58, jeans: 1.81 }[mat.getName()];
     if (fator)
       mat
-        .setEmissiveFactor(nome === 'calca' ? [0.008, 0.008, 0.006] : [0.004, 0.004, 0.004])
+        .setEmissiveFactor(nome === 'calca' ? [0.006, 0.007, 0.006] : [0.004, 0.004, 0.004])
         .setBaseColorFactor(
           mat
             .getBaseColorFactor()
@@ -300,21 +300,44 @@ function acabamento(doc, m, primitive) {
     }
   }
   if (m.getName() === 'camiseta') {
+    // Pesponto do ombro e arco da cava projetados sobre a malha vestida.
+    for (const lado of [-1, 1]) {
+      const ombro = [],
+        cava = [];
+      for (let i = 0; i <= 22; i++) {
+        const x = lado * (0.113 + 0.004 * i);
+        const p = projetar(new Vector3(x, 1.43, -0.016), new Vector3(0, -1, 0));
+        if (p) ombro.push(p);
+      }
+      for (let i = -27; i <= 27; i++) {
+        const t = i * 0.055;
+        const d = new Vector3(0, Math.cos(t), Math.sin(t));
+        const p = projetar(
+          new Vector3(lado * (0.206 - 0.015 * Math.sin(t) ** 2), 1.018, 0).addScaledVector(d, 0.44),
+          d.negate(),
+        );
+        if (p) cava.push(p);
+      }
+      for (const curva of [ombro, cava]) {
+        if (curva.length < 4) throw Error('Costura da camiseta sem apoio');
+        incluir(new TubeGeometry(new CatmullRomCurve3(curva), 56, 0.00166, 7, false), 'costura');
+      }
+    }
     const curva = [];
     for (let i = 0; i < 80; i++) {
       const t = (i * Math.PI) / 40,
         c = Math.cos(t);
       curva.push(
         new Vector3(
-          0.131 * Math.sin(t),
-          1.196 - 0.033 * c - 0.005 * c * c + 0.006 * Math.max(0, -c) ** 10,
-          0.005 + 0.115 * c,
+          0.13 * Math.sin(t),
+          1.195 - 0.032 * c - 0.005 * c * c + 0.005 * Math.max(0, -c) ** 7,
+          0.008 + 0.115 * c - 0.005 * Math.max(0, -c) ** 7,
         ),
       );
     }
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 7; k++) {
       const path = curva.map(
-        (p) => new Vector3(p.x * (1 + k * 0.01), p.y - k * 0.0047, p.z * (1 + (p.z < 0 ? 0.01 : 0.02) * k)),
+        (p) => new Vector3(p.x * (1 + k * 0.01), p.y - k * 0.0047, p.z * (1 + 0.005 * k)),
       );
       incluir(
         new TubeGeometry(new CatmullRomCurve3(path, true), 96, 0.006, 8, true),
@@ -344,7 +367,7 @@ function acabamento(doc, m, primitive) {
   }
   const cores = {
     gola: [0.029, 0.028, 0.034],
-    costura: [0.021, 0.022, 0.029],
+    costura: [0.023, 0.022, 0.026],
     ilhós: [0.68, 0.665, 0.636],
     cadarço: [0.019, 0.018, 0.018],
   };

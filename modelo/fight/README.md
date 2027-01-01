@@ -4,22 +4,23 @@
 
 O estúdio tem dois modos de visualização da Fight atual.
 
-- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F135 conserva o esqueleto e os 22 movimentos. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
+- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F177 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
 - **Poses** usa a [escultura para os cinco quadros](zero/Elemarzinho-Zero.glb) com suas expressões, câmeras e correções específicas para o vídeo. [Instruções de reprodução](zero/README.md).
 
 ![Ficha Fight e capturas do navegador em três ângulos](livre/vistas.png)
 
-## Revisão F135 da Fight livre
+## Revisão F177 da Fight livre
 
-A [issue 10](https://github.com/ElemarJR/elemarzinho-3d/issues/10) acompanha os 182 itens identificados na F95. O [comparador](https://elemarjr.github.io/elemarzinho-3d/comparar/?v=f135) permite deslizar a divisória sobre a ficha ou uma captura anterior. As imagens abaixo abrem diretamente no navegador.
+A [issue 10](https://github.com/ElemarJR/elemarzinho-3d/issues/10) acompanha os 182 itens identificados na F95. O [comparador](https://elemarjr.github.io/elemarzinho-3d/comparar/?v=f177) permite deslizar a divisória sobre a ficha ou uma captura anterior. As imagens abaixo abrem diretamente no navegador.
 
 | Região | Como conferir |
 | --- | --- |
-| Crânio, olhos, armação e boca | [Frente e três quartos](../../comparar/rosto135.png) e [perfil](../../comparar/perfil135.png) |
-| Cartilagem e posição das hastes | [Orelhas ampliadas](../../comparar/orelhas135.png) e [giro em 12 ângulos](../../comparar/giro135.png) |
-| Mandíbula, nuca e postura em repouso | [Frente e três quartos](../../comparar/postura135.png) e [perfil e costas](../../comparar/costas135.png) |
-| Dedos, gola, mangas, jeans e tênis | [Mãos e pés](../../comparar/maos135.png) e [roupa e solas](../../comparar/roupa135.png) |
-| Movimento do rosto | [Sorriso em cinco etapas](../../comparar/sorriso135.png), [expressões](../../comparar/expressoes135.png) e [piscada](../../comparar/piscar135.png) |
+| Pálpebras e iluminação | [Olhos ampliados](../../comparar/olhos177.png), [evolução do repouso](../../comparar/palpebras177.png) e [comparação de luz com câmera fixa](../../comparar/luz177.png) |
+| Crânio, olhos, armação e boca | [Frente e três quartos](../../comparar/rosto177.png) e [perfil](../../comparar/perfil177.png) |
+| Cartilagem e posição das hastes | [Orelhas ampliadas](../../comparar/orelhas177.png) e [giro em 12 ângulos](../../comparar/giro177.png) |
+| Mandíbula, nuca e postura em repouso | [Frente e três quartos](../../comparar/postura177.png) e [perfil e costas](../../comparar/costas177.png) |
+| Dedos, gola, mangas, jeans e tênis | [Mãos e pés](../../comparar/maos177.png) e [roupa e solas](../../comparar/roupa177.png) |
+| Movimento do rosto | [Sorriso em cinco etapas](../../comparar/sorriso177.png), [expressões](../../comparar/expressoes177.png) e [piscada](../../comparar/piscar177.png) |
 
 A câmera livre mantém a projeção ortográfica. Nos testes de perspectiva, a distância focal alterava a proporção entre nariz e orelhas durante o giro. A correção da profundidade foi aplicada à malha e às chaves de expressão, com o mesmo enquadramento nas vistas a 0°, 35° e 90°.
 

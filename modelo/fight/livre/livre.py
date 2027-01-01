@@ -28,11 +28,17 @@ def centro(side):
 
 
 def olhar(side):
-    return (-side * 0.36, -1.62)
+    return (4.81 - side * 1.39, -0.32)
 
 
 def palpebra(t, side, sign):
-    a = np.maximum(0, 1 - (t / (0.847 - 0.068 * smooth(0.24, 0.9, side * t))) ** 2)
+    a = np.maximum(0, 1 - (t / (0.847 - 0.077 * smooth(0.24, 0.9, side * t))) ** 2)
+    if expressao in ("repouso", "fala"):
+        # A margem superior sobe em arco até pouco acima da íris.
+        # Embaixo o contorno é raso, com os dois cantos na mesma altura.
+        u = t / (0.721 - 0.008 * side * t)
+        r = np.maximum(0.0, 1 - u * u)
+        return -6.96 + (16.21 * r**0.342 if sign > 0 else -2.01 * r**0.68)
     h = {
         "sorriso": (6.61, -4.69),
         "esforco": (5.21, -4.56),
@@ -44,7 +50,8 @@ def palpebra(t, side, sign):
     return (
         -0.68
         + side * 0.49 * t
-        + h[sign < 0] * a ** (0.39 if sign > 0 else 0.31)
+        - 4.13 * smooth(0.39, 0.86, side * t)
+        + h[sign < 0] * a ** (0.55 if sign > 0 else 0.31)
         + sign * canto * a
         + (0.21 * side * a if expressao in ("repouso", "piscar") else 0)
     )
@@ -458,6 +465,110 @@ def pavilhao(side):
     ww += 1.67 * G(yy + 41, 7.11) * G(ww + 12, 9.14)
     xx += side * 0.81 * G(yy + 41, 7.6) * G(ww + 17, 8.84) * apoio
     col *= 1 - (G(yy + 45, 3.34) * G(ww + 9, 5.11))[..., None] * [0.17, 0.27, 0.26]
+    # Reconstruir o interior da concha em coordenadas do perfil.
+    # O limite segue a anti-hélice e o trago sobrepõe a entrada.
+    U, V = ww + 17.61, yy + 24
+    borda = np.sqrt(((U - 1.35 - 0.16 * V - 0.037 * V**2) / 8.41) ** 2 + (V / 10.49) ** 2)
+    interior = smooth(1.04, 0.86, borda)
+    cartilagem = G(borda - 1.29, 0.315) * smooth(1, -7, U)
+    trago = G(U - 7.78, 4.56) * G(V - 1.1, 5.6)
+    limite = smooth(1.87, 1.11, borda) * smooth(55, 65, side * xx) * frente
+    plano = 68.34 - 0.51 * U - 0.013 * V + 1.14 * cartilagem - 3.31 * interior + 6.48 * trago
+    xx += side * 0.73 * limite * (plano - side * xx)
+    cor = np.array([0.872, 0.293, 0.159]) + cartilagem[..., None] * [0.076, 0.048, 0.032]
+    cor = cor - interior[..., None] * [0.372, 0.169, 0.096] + trago[..., None] * [0.63, 0.293, 0.174]
+    col += limite[..., None] * (cor - col) * 0.91
+    col *= 1 - (G(yy + 44, 3.7) * G(ww + 9, 7.7))[..., None] * [0.29, 0.41, 0.42]
+    # O canal continua abaixo do trago e termina antes do lóbulo.
+    col *= 1 - (G(U - 3.1, 3.51) * G(V + 5.09, 2.67) * apoio)[..., None] * [0.38, 0.55, 0.51]
+    xx += side * 1.51 * G(U + 5, 6.72) * G(V + 10, 5.2) * apoio
+    yy += 1.11 * G(yy + 46.4, 4.9) * G(ww + 16, 6.76)
+    for _ in range(57):
+        pts[1:-1] += (
+            0.169
+            * smooth(-27, -37, yy[1:-1])[..., None]
+            * (
+                pts[:-2]
+                + pts[2:]
+                + np.roll(pts[1:-1], 1, 1)
+                + np.roll(pts[1:-1], -1, 1)
+                - 4 * pts[1:-1]
+            )
+        )
+    yy -= 2.23 * G(yy + 45, 8.31) * G(ww + 15, 12.7)
+    # Encaixe abaulado da extremidade do lóbulo.
+    peso = smooth(-27, -38, yy) * smooth(-32, -19, ww) * smooth(52, 63, side * xx)
+    xx += (
+        side
+        * peso
+        * (75.64 - 0.067 * (ww + 15.3) ** 2 - 0.053 * (yy + 38.76) ** 2 - side * xx)
+        * 0.39
+    )
+    yy += 3.71 * smooth(-32, -46, yy) * smooth(-16, -5, ww)
+    ww += 3.55 * G(yy + 41, 7.4) * G(ww + 14, 6.72) * apoio
+    col += peso[..., None] * ([0.908, 0.322, 0.197] - col) * 0.77
+    col *= 1 - (G(yy + 44, 4.71) * G(ww + 5, 6.4))[..., None] * [0.38, 0.54, 0.47]
+    col *= 1 - (G(yy + 29, 2.81) * G(ww + 12, 3.87))[..., None] * [0.31, 0.47, 0.43]
+    # Acabamento da junção do lóbulo com a bochecha.
+    volta = G(yy + 44, 6.3) * G(ww + 12, 9.35) * apoio
+    xx += side * 2.81 * volta
+    yy -= 1.7 * volta
+    ww -= 1.3 * volta
+    xx += side * 0.8 * G(yy + 29, 4.5) * G(ww + 22, 5.66) * apoio
+    col += volta[..., None] * [0.114, 0.046, 0.037]
+    for _ in range(47):
+        pts[1:-1] += (
+            0.17
+            * smooth(-29, -38, yy[1:-1])[..., None]
+            * (
+                pts[:-2]
+                + pts[2:]
+                + np.roll(pts[1:-1], 1, 1)
+                + np.roll(pts[1:-1], -1, 1)
+                - 4 * pts[1:-1]
+            )
+        )
+    # Unir o verso e a frente do lóbulo numa superfície convexa.
+    dx, dy, dw = side * xx - 65.83, yy + 37.38, ww + 14.1
+    d = np.sqrt((dx / 9.29) ** 2 + (dy / 13.15) ** 2 + (dw / 14.36) ** 2)
+    t = smooth(-27, -42, yy) * smooth(39, 48, side * xx) * smooth(-34, -24, ww)
+    f = 1 + t * (1 / np.maximum(0.64, d) - 1) * 0.87
+    xx[:] = side * (65.83 + dx * f)
+    yy[:] = -37.38 + dy * f
+    ww[:] = -14.1 + dw * f
+    col += t[..., None] * ([0.83, 0.281, 0.158] - col) * 0.73
+    col *= 1 - (G(ww + 6.2, 3.93) * G(yy + 41, 6.53))[..., None] * [0.32, 0.42, 0.49]
+    for _ in range(54):
+        pts[1:-1] += (
+            0.16
+            * t[1:-1, ..., None]
+            * (
+                pts[:-2]
+                + pts[2:]
+                + np.roll(pts[1:-1], 1, 1)
+                + np.roll(pts[1:-1], -1, 1)
+                - 4 * pts[1:-1]
+            )
+        )
+    yy += smooth(-31, -43, yy) * smooth(65, 49, side * xx) * 4.21
+    xx += side * 1.57 * G(yy + 36, 8.31) * G(ww + 24, 7.76) * apoio
+    col += t[..., None] * [0.057, 0.039, 0.017]
+    yy -= 0.81 * G(ww + 9, 6.4) * G(yy + 41, 6.3)
+    xx += side * 0.82 * G(ww + 26, 8.23) * G(yy + 34, 8.4) * apoio
+    col *= 1 - (G(ww + 12.12, 3.51) * G(yy + 29.93, 2.88))[..., None] * [0.19, 0.34, 0.35]
+    # Continuação da hélice para trás da concha.
+    sulco = G(ww + 34 - 0.49 * (-yy - 24), 2.35) * G(yy + 29, 11.31) * apoio
+    xx -= side * 1.71 * sulco
+    col *= 1 - sulco[..., None] * [0.31, 0.44, 0.51]
+    xx -= side * 1.36 * G(ww + 17, 8.51) * G(yy + 23, 11.3) * apoio
+    ww -= 2.39 * G(yy + 34, 10.31) * G(ww + 30, 8.33)
+    crista = G(ww + 28 + 0.64 * (yy + 32), 2.86) * G(yy + 31, 9.21) * smooth(63, 72, side * xx)
+    xx += side * 1.03 * crista
+    col += crista[..., None] * [0.149, 0.094, 0.062]
+    col *= 1 - (G(ww + 24.4 + 0.64 * (yy + 32), 1.88) * G(yy + 31, 8.47) * smooth(63, 72, side * xx))[
+        ..., None
+    ] * [0.27, 0.37, 0.4]
+    xx += side * 0.96 * G(ww + 26, 8.12) * G(yy + 36, 6.83) * apoio
     z.grid("Orelha" + str(side), pts, "Pele", True, col=col, flip=side < 0)
 
 
@@ -622,7 +733,7 @@ def ajustar(name, pts, col, material):
                 apoio = base + 3.54 * G(j - 45, 19.33) * G(i - 5, 9.1) - 0.36
                 w += smooth(6, 16, i) * smooth(25, 19, i) * (apoio - w)
         if name.startswith("Pálpebra-1") and expressao == "susto":
-            w += 0.25 * G(i - 12, 8.36) * G(j - 45, 31)
+            w += 0.09 * G(i - 12, 8.36) * G(j - 45, 31)
         if expressao == "susto" or (expressao == "piscar" and name.startswith("Pálpebra-1")):
             apoio = smooth(14, 27, i)
             w += 0.53 * apoio * (base - 0.22 - w)
@@ -643,6 +754,14 @@ def ajustar(name, pts, col, material):
             w += faixa * 0.81 * (base - 0.06 - w)
         else:
             w += faixa * 0.31 * (base - 0.06 - w)
+        if name.startswith("Pálpebra-1"):
+            # Estender a faixa de contato sob o globo até os dois cantos.
+            w += 0.47 * G(i - 11, 5.39) * G(abs(j - 45) - 20, 10.21)
+            if expressao == "susto":
+                w += smooth(9, 17, i) * 0.76 * (base - 0.21 - w)
+                w -= 0.26 * G(i - 10, 3.83)
+        else:
+            w -= 0.44 * G(i - 13, 5.66) * smooth(11, 27, abs(j - 45))
     # Manter a superfície de apoio local das pálpebras independente
     # da transformação final, compartilhada por todas as peças.
     pts = pts.copy()
@@ -989,7 +1108,18 @@ def modelar(estado="repouso"):
     z.group = "Cabeca"
     z.livre = sys.modules[__name__]
     z.gestos[703] = formas[estado]
-    z.modelar()
+    # Uma esfera mais fina elimina os segmentos visíveis no contato do
+    # globo com a pálpebra. Só a cabeça de giro livre usa esta resolução.
+    construir = z.ball
+
+    def esfera(name, p, r, material, R=None, n=32):
+        return construir(name, p, r, material, R, 112 if name.startswith("Globo") else n)
+
+    z.ball = esfera
+    try:
+        z.modelar()
+    finally:
+        z.ball = construir
 
 
 def preparar_repouso():
@@ -1035,6 +1165,20 @@ def exportar():
     nuca = smooth(0, -1, np.cos(t))[None, :]
     perfil = np.array([-15.2, -16.5, -20.9, -23.1, -25.71, -28.93, -31.68, -35.62, -41.18, -44.61])
     pts[..., 2] += nuca * (perfil - pts[:, 32, 2])[:, None]
+    # A nuca se alarga gradualmente em direção ao apoio posterior do maxilar.
+    raio_nuca = np.array([23.0, 24.1, 25.3, 25.5, 26.15, 29.04, 33.43, 36.35, 38.04, 35.65])
+    pts[..., 0] += (
+        smooth(14, -5, pts[..., 2])
+        * smooth(-22, -7, pts[..., 2])
+        * (raio_nuca - np.array([r for _, r, _, _ in rows]))[:, None]
+        * np.sin(t)
+    )
+    pts[..., 2] += (
+        5.35
+        * G(pts[..., 1] + 69, 10.2)
+        * smooth(-2, -19, pts[..., 2])
+        * smooth(12, 26, abs(pts[..., 0]))
+    )
     cor = np.broadcast_to(np.array(z.rgba("ce8668")[:3]), pts.shape).copy()
     cor *= np.array([tom for _, _, _, tom in rows])[:, None, None]
     dorso = np.array([0.19, 0.29, 0.33, 0.35, 0.37, 0.38, 0.41, 0.47, 0.58, 0.59])
@@ -1042,6 +1186,15 @@ def exportar():
     cor += (smooth(13, -24, pts[..., 2]) * smooth(-99, -72, pts[..., 1]))[..., None] * (
         tom_nuca - cor
     )
+
+    # Interpolar os anéis para manter o contorno contínuo durante o giro.
+    def interpolar_aneis(v):
+        p = np.pad(v, ((1, 1), (0, 0), (0, 0)), mode="edge")
+        meio = (9 * (v[:-1] + v[1:]) - p[:-3] - p[3:]) / 16
+        return np.concatenate([np.stack((v[:-1], meio), axis=1).reshape(-1, 64, 3), v[-1:]])
+
+    for _ in range(2):
+        pts, cor = interpolar_aneis(pts), interpolar_aneis(cor)
     z.grid("Pescoco", pts, "Pele", True, col=cor)
     difusa()
     integrar_nuca()
@@ -1085,11 +1238,11 @@ def integrar_nuca():
         w = -w
         raio = np.hypot(x, w)
         peso = (
-            smooth(22, 35, raio)
-            * smooth(62, 43, raio)
-            * smooth(-48, -66, y)
+            smooth(18, 28, raio)
+            * smooth(69, 51, raio)
+            * smooth(-42, -57, y)
             * smooth(-99, -87, y)
-            * smooth(15, -4, w)
+            * smooth(29, 6, w)
         )
         tinta = malha.color_attributes["Cor"].data
         rgba = np.empty(len(tinta) * 4, dtype="f")
@@ -1099,7 +1252,7 @@ def integrar_nuca():
         rgb += peso[:, None] * (tom[:, None] * [1, 0.364, 0.214] - rgb)
         tinta.foreach_set("color", rgba)
         n = np.array([v.normal[:] for v in malha.vertices])
-        inclinacao = 0.21 + 0.53 * smooth(-84, -58, y)
+        inclinacao = 0.36 + 0.38 * smooth(-84, -58, y)
         alvo = np.column_stack([x, -w, -inclinacao * raio])
         alvo /= np.maximum(0.0001, np.linalg.norm(alvo, axis=1))[:, None]
         n += peso[:, None] * (alvo - n)
@@ -1143,6 +1296,18 @@ def difusa():
             pigmento[..., :3] += borda[..., None] * ([0.801, 0.294, 0.181] - pigmento[..., :3]) * 0.71
             pigmento[..., :3] += smooth(29, 45, np.abs(j - 45))[..., None] * [0.079, 0.037, 0.022]
             pigmento[..., :3] *= 1 - (G(i - 2, 2.4) * G(j - 45, 35))[..., None] * [0.078, 0.128, 0.14]
+            if o.name.startswith("Pálpebra1"):
+                pigmento[..., :3] *= 1 - (G(i - 5, 4.52) * G(j - 45, 38))[..., None] * [
+                    0.51,
+                    0.63,
+                    0.69,
+                ]
+            else:
+                pigmento[..., :3] *= 1 - (G(i - 17, 4.51) * G(j - 45, 38))[..., None] * [
+                    0.018,
+                    0.039,
+                    0.05,
+                ]
         a.reshape((-1, 4))[:, :3] *= np.clip(1 - f + v * f, 0.26, 1.42)
         c.data.foreach_set("color", a)
 

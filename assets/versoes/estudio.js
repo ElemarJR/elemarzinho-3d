@@ -83,7 +83,7 @@ for (const b of seletores)
 async function carregar(fight) {
   const [g, arma] = await Promise.all([
     gltf.loadAsync(
-      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil135' : 'modelo/elemarzinho_leve.glb',
+      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil177' : 'modelo/elemarzinho_leve.glb',
     ),
     gltf.loadAsync(fight ? 'modelo/fight/marcador.glb' : 'modelo/marcador.glb'),
   ]);
@@ -116,6 +116,7 @@ async function carregar(fight) {
   luz.shadow.bias = -0.00019;
   cena.add(g.scene, luz, fill, rim, new T.AmbientLight(0xffffff, fight ? 1.28 : 1.395));
   const faces = [];
+  const surpresa = { value: 0 };
   g.scene.traverse((o) => {
     if (o.isBone && /RightHand$/.test(o.name)) o.add(arma.scene);
     if (o.morphTargetDictionary) faces.push(o);
@@ -125,10 +126,27 @@ async function carregar(fight) {
     o.castShadow = o.material.name !== 'oculos_lente';
     if (!o.castShadow) Object.assign(o.material, { transparent: true, opacity: 0.065, depthWrite: false });
     if (fight) {
+      if (o.material.name === 'jeans') {
+        // Sarja diagonal em UV. Atenuar a trama quando o ponto é menor que um pixel.
+        o.material.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            `
+            #include <map_fragment>
+            vec2 fio=vMapUv*156.;
+            float sarja=fio.x+fio.y*.63;
+            float trama=sin(6.283185*sarja)*(1.-smoothstep(.2,.67,fwidth(sarja)));
+            float ponto=sin(6.283185*fio.y)*(1.-smoothstep(.25,.72,fwidth(fio.y)));
+            float costura=smoothstep(.001,.02,diffuseColor.r-diffuseColor.b);
+            diffuseColor.rgb*=vec3(.92,.99,1.03)*(1.+.27*trama+.12*ponto+costura*.48);
+          `,
+          );
+        };
+      }
       if (o.material.name === 'Osso') o.material.emissive.setRGB(0.053, 0.042, 0.034);
       if (o.parent.name === 'CabecaZero') {
-        if (o.material.name === 'Esclera') o.material.roughness = 0.32;
-        if (o.material.name === 'Castanho') o.material.roughness = 0.29;
+        if (o.material.name === 'Esclera') o.material.roughness = 0.48;
+        if (o.material.name === 'Castanho') o.material.roughness = 0.39;
         if (o.material.name === 'Aço') {
           o.material.color.setHex(0xdedfe2);
           o.material.roughness = 0.34;
@@ -138,19 +156,30 @@ async function carregar(fight) {
           o.material.roughness = 0.222;
           // Faixa de reflexão da janela de cima sobre o acetato polido.
           o.material.onBeforeCompile = (shader) => {
-            shader.fragmentShader = shader.fragmentShader.replace(
-              '#include <opaque_fragment>',
-              `vec3 reflexo = reflect(-normalize(vViewPosition),normal);
+            shader.vertexShader =
+              'varying float interior;\n' +
+              shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                `#include <begin_vertex>
+              interior=smoothstep(.22,.25,abs(position.x))*smoothstep(.01,.55,-sign(position.x)*normal.x)*(1.-smoothstep(.258,.305,position.z));`,
+              );
+            shader.fragmentShader =
+              'varying float interior;\n' +
+              shader.fragmentShader.replace(
+                '#include <opaque_fragment>',
+                `outgoingLight+=vec3(.088,.081,.076)*interior;
+               vec3 reflexo = reflect(-normalize(vViewPosition),normal);
                float janela = exp(-pow(abs((reflexo.y-.63)/.225),2.)) * smoothstep(-.42,.41,reflexo.z);
                outgoingLight += vec3(.138,.151,.176)*janela + vec3(.073,.079,.086)*exp(-pow(abs((reflexo.y+.72)/.13),2.))*smoothstep(-.33,.54,reflexo.z) + vec3(.014,.018,.026)*pow(1.-max(0.,dot(normal,normalize(vViewPosition))),2.);
                #include <opaque_fragment>`,
-            );
+              );
           };
         }
         if (o.material.name === 'Pele') {
           o.material.roughness = 0.54;
           // Textura fina ancorada à superfície em repouso, sem deslizar ao girar.
           o.material.onBeforeCompile = (shader) => {
+            shader.uniforms.surpresa = surpresa;
             shader.vertexShader =
               'varying vec3 peleLocal;\n' +
               shader.vertexShader.replace(
@@ -160,6 +189,7 @@ async function carregar(fight) {
             shader.fragmentShader =
               `
               varying vec3 peleLocal;
+              uniform float surpresa;
               float gauss(float x) {return exp(-x*x);}
               float grao(vec3 p){
                 p=fract(p*vec3(.1031,.1030,.0973));
@@ -181,14 +211,18 @@ async function carregar(fight) {
               float sulco=gauss(t/.48)+gauss((t-8.16)/.49);
               float bordaLuz=gauss((t+.78)/.73)+gauss((t-7.38)/.75);
               diffuseColor.rgb*=1.+testa*(.069*bordaLuz-.146*sulco);
-              float orbita=frente*gauss((a-27.)/21.)*gauss((p.y+3.)/12.);
-              diffuseColor.rgb*=1.-orbita*vec3(.063,.119,.127);
-              float asa=smoothstep(64.,77.,p.z)*gauss((a-11.8)/3.8)*gauss((p.y+33.41-.35*(a-12.))/.77);
+              float orbita=frente*(1.-smoothstep(21.,30.,abs(a-27.)))*smoothstep(-19.,-6.,p.y)*(1.-smoothstep(9.,18.,p.y));
+              diffuseColor.rgb*=1.-orbita*vec3(.443,.548,.584);
+              // A abertura do olho estica a dobra da pálpebra inferior.
+              float inferior=frente*surpresa*gauss((a-26.)/12.);
+              float altura=p.y-.026*(a-26.)*(a-26.);
+              diffuseColor.rgb*=1.+inferior*(.28*gauss((altura+18.56)/2.)-.22*gauss((altura+14.1)/1.8));
+              float asa=smoothstep(64.,77.,p.z)*gauss((a-11.8)/4.4)*gauss((p.y+33.41-.35*(a-12.))/.77);
               diffuseColor.rgb*=1.-asa*vec3(.21,.31,.28);
               float poro=grao(floor(peleLocal*695.0))-.5;
               float pele=poro*.51 + .36*(grao(floor(peleLocal*259.0))-.5)
                          + .31*(grao(floor(peleLocal*134.0))-.5);
-              diffuseColor.rgb*=vec3(.923,1.003,1.034)+pele*vec3(.108,.143,.172)*(.43+.98*grao(floor(peleLocal*35.)));
+              diffuseColor.rgb*=vec3(.864,.979,1.038)+pele*vec3(.084,.105,.13)*(.43+.98*grao(floor(peleLocal*35.)));
             `,
                 )
                 .replace(
@@ -230,6 +264,11 @@ async function carregar(fight) {
       acessorio.update(0);
     }
     const expr = estudio ? '' : controle('humor').value;
+    if (face) {
+      surpresa.value = expr
+        ? Number(expr === 'susto')
+        : (face?.morphTargetInfluences?.[face.morphTargetDictionary.susto] ?? 0);
+    }
     if (!expr) return;
     const pesos = fight
       ? { [expr]: 1 }
@@ -242,6 +281,7 @@ async function carregar(fight) {
       for (const [key, i] of Object.entries(o.morphTargetDictionary))
         o.morphTargetInfluences[i] = pesos?.[key.replace(/(Left|Right)$/, '')] ?? 0;
   }
+  const face = fight ? g.scene.getObjectByName('Rosto') : null;
   const head = g.scene.getObjectByName('mixamorigHead');
   return {
     cena,
@@ -329,7 +369,7 @@ async function trocar(fonte) {
     controles.disabled = est;
     controle('baixarPose').href = est
       ? 'modelo/fight/zero/Elemarzinho-Zero.glb'
-      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil135';
+      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil177';
 
     dados.forEach((d) => d.pose());
     tempo = 0;

@@ -43,6 +43,21 @@ def verificar_proporcoes():
         iris = pontos("Íris castanha" + lado)
         brilho = pontos("Brilho" + lado)
         diametro = np.ptp(iris[:, 0])
+
+        # Na linha da pupila a margem superior deixa um filete de esclera.
+        # A de baixo tangencia a íris. Medir na borda externa do retorno
+        # (fileira 6), seguindo a direção do olhar de cada olho.
+        centro_pupila = pupila[:, 0].mean()
+
+        def margem(prefixo, lado=lado, centro_x=centro_pupila):
+            curva = pontos(prefixo + lado).reshape(-1, 91, 3)[6]
+            return curva[np.argmin(abs(curva[:, 0] - centro_x)), 2]
+
+        acima = margem("Pálpebra1") - iris[:, 2].max()
+        abaixo = iris[:, 2].min() - margem("Pálpebra-1")
+        assert 0.02 < acima / diametro < 0.16, (lado, acima)
+        assert -0.04 < abaixo / diametro < 0.055, (lado, abaixo)
+
         proporcoes.append(np.ptp(pupila[:, 0]) / diametro)
         centro = (pupila.max(axis=0) + pupila.min(axis=0)) / 2
         reflexo = (brilho.max(axis=0) + brilho.min(axis=0)) / 2
