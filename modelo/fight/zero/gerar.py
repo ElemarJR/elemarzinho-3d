@@ -130,11 +130,60 @@ def grid(name, pts, material, wrap=False, loop=False, col=None, flip=False):
     m, n = pts.shape[:2]
     if group == "MãoE" and q == 589:
         pts *= 1.116
+    if q == 703:
+        if group == "Tronco":
+            pts[:, :, 0] *= 1 - 0.086 * G(pts[:, :, 1] - 24, 41) + 0.074 * G(pts[:, :, 1] - 83, 25)
+            pts[:, :, 1] -= 4.97 * G(pts[:, :, 1] + 9, 24)
+        if group in ("PéD", "PéE"):
+            pts[:, :, 0] *= 0.977
+            pts[:, :, 1] *= 1.14
+            pts[:, :, 2] *= 1.17
+        if group == "MãoE":
+            pts *= 1.016
+            if name.startswith(("Dedo", "Ponta")):
+                pts[:, :, 1] += 0.089 * pts[:, :, 0]
+        if group == "Marcador":
+            pts[:, :, [0, 2]] *= 0.946
+            if name == "Tampa fina":
+                pts[:, :, 1] *= 1.102
+        if name.startswith(("Manga", "Barra manga")):
+            pts[:, :, 1] += 3.1 * smooth(-2, 21, pts[:, :, 1]) - 0.16 * pts[:, :, 0] * smooth(
+                -2, 21, pts[:, :, 1]
+            )
+    if group == "Tronco" and q == 315:
+        pts[:, :, 2] *= 1.14
+        pts[:, :, 0] *= 1.056
+        pts[:, :, 1] -= 8.41 * G(pts[:, :, 1] + 7, 32)
+    if group == "Tronco" and q == 589:
+        pts[:, :, 1] += 7.07 * G(pts[:, :, 1] + 11, 26)
+        pts[:, :, 0] *= 0.91 + 0.076 * smooth(32, 87, pts[:, :, 1])
+        pts[:, :, 2] *= 0.92
+    if q in (181, 199):
+        if group == "MãoE":
+            pts *= 1.038
+        if group == "Tronco":
+            pts[:, :, 2] *= 1.055
+        if group == "MãoE" and name.startswith(("Dedo", "Ponta")):
+            pts[:, :, 2] -= (1.55 + 0.46 * pts[:, :, 0]) * smooth(1, 15, pts[:, :, 1])
+        if group == "MãoD":
+            pts *= 1.05
+        if group == "PéD":
+            pts[:, :, 1] *= 0.91
+        if group == "Marcador":
+            pts[:, :, [0, 2]] *= 0.948
+    if q == 315:
+        if group == "Marcador":
+            pts[:, :, [0, 2]] *= 0.974
+        if name.startswith(("MangaD", "Barra mangaD")):
+            pts[:, :, 1] += 1.75 * smooth(-5, 25, pts[:, :, 1])
+    if q == 589 and group == "PéE":
+        pts[:, :, 0] *= 1.12
+        pts[:, :, 1] *= 1.12
     assert np.isfinite(pts).all(), name
     v = (pts.reshape(-1, 3) @ C.T * U).astype("f")
     if name in allmesh:
         ob = allmesh[name]
-        if q in (181, 589) and material in ("Pele", "Esclera", "Castanho", "Pelos"):
+        if q in (181, 589, 703, 315) and material in ("Pele", "Esclera", "Castanho", "Pelos"):
             # Os anéis mudam de latitude ao fechar a boca. Reamostrar a pigmentação,
             # para que a sombra do nariz não seja arrastada até a borda do lábio.
             tom = col if group == "Cabeca" else None
@@ -326,11 +375,11 @@ back = [
 # A expressão só altera os tecidos do rosto.
 # meia largura da boca, altura central, elevação do canto, abertura, sorriso
 gestos = {
-    199: (34.34, -48.36, 19.55, 8.93, 1),
-    181: (17.66, -50.57, -2.17, 4.26, 0),
-    315: (42.74, -49.41, 5.25, 26.49, 0.74),
-    589: (36.19, -41.09, 10.11, 14.41, 1),
-    703: (30.79, -45.94, 11.79, 0.69, 0.45),
+    199: (34.34, -48.21, 19.89, 9.37, 1),
+    181: (16.13, -50.14, -1.86, 3.99, 0),
+    315: (42.74, -49.47, 5.61, 25.22, 0.74),
+    589: (36.19, -41.36, 10.91, 15.26, 1),
+    703: (29.63, -46.02, 10.41, 0.51, 0.46),
 }
 
 
@@ -363,7 +412,7 @@ def labios(x):
         ) * fall
         gap *= 1.006 + 0.764 * f**2 + 0.086 * G(x - 8, 15.26) - 0.041 * G(x + 26, 8.22)
     elif q == 703:
-        m -= 1.27 * x / w * fall * f**1.5
+        m -= 3.27 * x / w * fall * f**1.26 + 0.52 * G(x + 9, 13) * fall
     elif q == 181:
         gap *= 1 - 0.289 * f**2
         m += (-0.19 * G(x - 6, 7) + 0.13 * G(x + 9, 7) - 0.61 * x / w * f) * fall
@@ -576,6 +625,11 @@ def face():
         )
         z -= 3.8 * G(np.abs(x) - 39.2, 6.45) * G(y + 57, 6.8) * fade
     if q == 315:
+        # A nuca recua abaixo da orelha e o ângulo da mandíbula aparece.
+        z += 6.46 * G(z + 46, 29) * G(y + 39, 25)
+        x *= 1 - 0.055 * G(z + 24, 29) * G(y + 46, 20)
+        y -= 1.23 * G(z + 32, 17) * G(y + 52, 22)
+        y += 3.36 * G(z + 42, 26) * G(y + 53, 18)
         z += G(np.abs(x) - 40.5, 7.42) * G(y + 61.8, 4.6) * 0.77 * fade
     z += mask * (
         (0.77 if q in (703, 181) else 0.43 if q == 315 else 1.01) * G(d - 2.8, 2.0)
@@ -632,6 +686,8 @@ def face():
         y += 1.59 * G(y + 71.62, 12) * G(np.abs(x) - 26, 12) * G(z - 37, 33)
         y -= 0.31 * G(y + 59, 10) * faceta
         y += 1.02 * G(y + 79, 7) * G(z - 31, 21)
+        x += 1.21 * np.tanh(x / 7) * G(y + 23, 9.7) * G(x, 16) * fade
+        z += 1.43 * G(y + 19, 7) * G(x, 12) * fade
         x -= 0.87 * G(y + 79, 13) * G(z - 34, 36)
         # O ângulo da mandíbula se dissolve antes da borda do queixo.
         x *= 1 + 0.097 * G(y + 79, 8.81) * G(z - 34, 36)
@@ -639,6 +695,9 @@ def face():
         y += 1.38 * G(y + 56, 14.6) * faceta
         y -= 0.56 * G(y + 72, 9.61) * G(np.abs(x) - 26, 13) * G(z - 33, 27)
     if q == 199:
+        x *= 1 + 0.077 * G(y + 77, 9.92) * G(z - 41, 36)
+        y += 1.58 * G(y + 83, 9.14) * G(x, 22)
+        z += 1.68 * G(np.abs(x) - 28, 13) * G(y + 14.1, 7.1) * fade
         y += 0.28 * G(y + 70, 13.9) * G(np.abs(x) - 27, 15)
         x += np.sign(x) * 0.75 * G(y + 66, 14) * G(z - 33, 39) * lado
         x -= np.sign(x) * 1.46 * G(y + 29, 15.26) * lado
@@ -650,6 +709,22 @@ def face():
         x += 2.12 * G(y + 48, 20.4) * G(z - 8, 34) * lado
         x += 6.81 * G(y + 33, 28.8) * smooth(24, 51, x)
         z += 2.66 * G(y + 65, 15.1) * G(z - 23, 31) * lado
+    if q == 703:
+        # A maçã se abre junto ao lóbulo, o centro do queixo permanece arredondado.
+        x *= 1 + 0.046 * lado * G(y + 48, 21) * G(z - 23, 37) + 0.083 * G(y + 77, 11) * G(z - 35, 31)
+        x += 2.41 * G(y + 35, 36) * smooth(26, 54, x)
+        y += 2.91 * G(y + 83, 11) * G(x, 22)
+        x += 3.26 * G(y + 69, 17)
+        x += 2.26 * G(x + 48, 17) * G(y + 29, 21)
+        x -= 1.12 * G(x + 21, 16) * G(y + 27, 12)
+        x -= 0.68 * smooth(29, 54, x) * G(y + 29, 18)
+        x += 2.58 * G(x + 53, 9) * G(y + 53, 16)
+        y -= 1.27 * G(y + 47, 13) * G(x + 46, 15)
+        # A têmpora distante fecha o espaço sob a lente quando o olhar baixa.
+        x += (1.78 * G(y - 5, 55) + 2.49 * G(y + 8, 18)) * smooth(37, 60, x)
+        x -= 2.43 * G(y + 39, 20) * G(x - 50, 15) * G(z - 18, 29)
+        z += 1.52 * G(y + 22, 10) * G(np.abs(x) - 9, 7) * fade
+        x += 1.97 * np.tanh(x / 6) * G(x, 19) * G(y + 22, 10) * fade
     # A borda inferior do queixo vira sob o corpo da mandíbula.
     y -= 1.23 * smooth(45, 86, y)
     # Sob o occipital, o osso da mandíbula se projeta sobre o pescoço.
@@ -663,6 +738,7 @@ def face():
     z = z * (1 - topo) + topo * (79.35 * raio * c - 1.46)
     if q == 589:
         y -= 5.28 * smooth(21, 79, y)
+        x *= 1 + 0.075 * G(y + 74, 13) * G(z - 32, 31)
         x += 3.93 * G(y + 19.3, 14.46) * G(x, 20.25) * fade
         z += 1.18 * smooth(-52, -78, y) * smooth(-17, 39, z)
         z += 3.18 * G(y + 58, 9.31) * G(z - 61, 12) * G(x, 23)
@@ -730,8 +806,8 @@ def face():
     ax = np.abs(x)
     arco = y - 35 + 1.11 * G(x, 15) - 2.19 * G(ax - 31, 15)
     cauda = smooth(48, 28, ax) * fade
-    tensao = {199: 0.434, 181: 0.63, 315: 0.242, 589: 0.134, 703: 0.704}[q]
-    linha = arco - {199: -4.28, 181: 0.87, 315: -1.0, 589: -3.0, 703: 1.74}[q]
+    tensao = {199: 0.434, 181: 0.56, 315: 0.151, 589: 0.134, 703: 0.89}[q]
+    linha = arco - {199: -4.28, 181: 0.87, 315: -1.0, 589: -3.0, 703: 2.46}[q]
     if q == 181:
         linha -= 0.97 * G(ax - 33, 10.62) + 0.87 * x / 34
         linha += 0.48 * G(x + 14, 12) - 0.72 * G(x - 11, 11)
@@ -1005,7 +1081,7 @@ def face():
     if q == 181:
         col *= 1 - (G(x + 8, 27) * G(y + 30, 22) * fade)[..., None] * [0.04, 0.129, 0.106]
         olheira = G(np.abs(x - 0.96) - 24.77, 13.2) * G(y + 11.91, 4.91) * fade
-        col *= 1 - olheira[..., None] * [0.215, 0.44, 0.475]
+        col *= 1 - olheira[..., None] * [0.154, 0.345, 0.365]
         col += (
             G(y + 16.42, 4.06)[..., None]
             * G(x - 26, 10.11)[..., None]
@@ -1040,6 +1116,25 @@ def face():
         col *= 1 - (G(y + 48, 15) * G(x - 29, 13) * fade)[..., None] * [0.18, 0.39, 0.4]
         col[65:] *= 1 - (G(d[65:], 1.72) * G(x[65:] + 2, 29) * fade[65:])[..., None] * [0.56, 0.68, 0.7]
         col[:65] *= 1 - (G(d[:65], 2.16) * G(x[:65] - 22, 9) * fade[:65])[..., None] * [0.32, 0.55, 0.55]
+    if q == 703:
+        col *= 1 - (G(y + 11, 18) * G(x + 49, 13) * fade)[..., None] * [0.14, 0.25, 0.32]
+        col *= 1 - (G(y - 24, 7.5) * G(ax - 26, 18) * fade)[..., None] * [0.25, 0.44, 0.45]
+        col += (G(y + 21.6, 7.6) * G(x - 3, 9.82) * fade)[..., None] * [0.157, 0.058, 0.056]
+        col *= 1 - (G(y + 32, 6.41) * G(ax - 13, 6) * fade)[..., None] * [0.15, 0.25, 0.32]
+        col *= 1 - (G(y + 33, 5.72) * G(ax - 27, 6.13) * fade)[..., None] * [0.17, 0.21, 0.29]
+        col *= 1 - (G(y - 11, 5.48) * G(ax - 23, 15) * fade)[..., None] * [0.17, 0.29, 0.28]
+        col *= 1 - (G(y + 12.7, 5.2) * G(ax - 24, 11) * fade)[..., None] * [0.19, 0.32, 0.34]
+        col *= 1 - (G(y + 32, 4.2) * G(x, 13) * fade)[..., None] * [0.075, 0.16, 0.18]
+        col *= 1 - (G(y + 53, 4.7) * G(x, 12) * fade)[..., None] * [0.27, 0.41, 0.41]
+        col *= 1 - (G(y + 36, 5.7) * G(ax - 29, 6.6) * fade)[..., None] * [0.17, 0.33, 0.36]
+        col *= 1 - (G(d, 1.57) * mask)[..., None] * [0.17, 0.32, 0.41]
+        col *= 1 - (G(y + 28, 2.43) * G(ax - 9, 3.58) * fade)[..., None] * [0.41, 0.52, 0.55]
+        col *= 1 - (G(y + 27, 6.6) * G(ax - 12, 2.57) * fade)[..., None] * [0.094, 0.24, 0.28]
+        col *= 1 - (cauda * (G(linha, 1.27) + G(linha - 6.44, 1.39)))[..., None] * [0.26, 0.41, 0.45]
+        col *= 1 - (G(y - 23, 8) * G(ax - 27, 16) * fade)[..., None] * [0.12, 0.27, 0.26]
+        col *= 1 - (G(y + 12.7, 5.5) * G(ax - 24, 14) * fade)[..., None] * [0.14, 0.25, 0.26]
+        col *= 1 - (G(y + 30, 5.5) * G(x, 14) * fade)[..., None] * [0.1, 0.21, 0.24]
+        col += (G(y + 16.9, 7.33) * G(x + 4, 8) * fade)[..., None] * [0.169, 0.086, 0.053]
     # Corte real no interior da boca. A faixa liga os dois lábios por dentro.
     pts = np.stack([x, y, z], -1)
     # Regulariza o bordo inferior, preservando o ângulo e a abertura da boca.
@@ -1092,7 +1187,18 @@ def face():
             [
                 x + deslocamento,
                 y,
-                volume(x, y) - (9.28 if q == 589 else 5.46 if q == 199 else 0.35 if q == 181 else 0.38),
+                volume(x, y)
+                - (
+                    9.28
+                    if q == 589
+                    else 1.69
+                    if q == 703
+                    else 5.46
+                    if q == 199
+                    else 0.35
+                    if q == 181
+                    else 0.38
+                ),
             ],
             [3.36 if q in (181, 199, 589) else 2.05, 1.34 if q in (181, 199, 589) else 0.64, 0.52],
             "Narinas",
@@ -1138,7 +1244,7 @@ def face():
             )
         if q == 315:
             # A mordida acompanha a profundidade dos molares no perfil.
-            edge += 0.133 * (np.sqrt(x * x + 14.44) - 3.8) - 0.00284 * x * x
+            edge += 0.133 * (np.sqrt(x * x + 14.44) - 3.8) - 0.00228 * x * x + 0.31 * np.sin(x * 0.32)
         if q == 589:
             edge += -1.45 - 6.28 * (x / 35.0) + 0.13 * np.sin(0.19 * x) - 0.00137 * x * x
             # Leve sobreposição no centro da mordida durante o mergulho.
@@ -1247,6 +1353,11 @@ def face():
                 ]
                 tooth *= 1 - (0.173 * G(profundidade - 0.72, 1.31) * G(x + 11, 11.8))[..., None]
                 tooth *= 1 - (0.194 * G(profundidade - 5.4, 2.1) * G(x - 7, 18.4))[..., None]
+            # O plano de cada incisivo reage à luz de forma independente.
+            tooth *= 1 - (0.123 * sep * G(profundidade, 3.7))[..., None]
+            tooth *= 1 + (0.13 * np.cos(0.54 * x + 0.1) * G(profundidade - 1.92, 2.08))[..., None]
+            if top:
+                tooth *= 1 + (0.19 * G(x, 19.7) * G(profundidade - 2, 2.9))[..., None]
         # As extremidades recuam para dentro da cavidade e terminam em curva.
         lateral = smooth(0.89, 1, a / np.max(a))
         z -= lateral * (2.15 + 1.14 * G(section[:, 0:1], 0.94))
@@ -1282,6 +1393,16 @@ def face():
             z += (1.49 if top else 1.85) * G(profundidade, 7.42) * G(x, 25.31)
             z += 1.09 * G(x - 19, 10.6) * G(profundidade, 6.31) - 1.21 * smooth(18, 32, x)
             z -= 0.69 * G(x - 25, 8.8) * G(profundidade, 5.81)
+        if q == 589:
+            tooth *= (
+                1
+                - (
+                    0.018 * sep * G(profundidade, 5.4)
+                    + 0.22 * smooth(1.8, 6, profundidade)
+                    + 0.07 * G(profundidade, 1)
+                )[..., None]
+            )
+            tooth *= 1 + (0.027 * np.cos(x * 0.6) * seio)[None, :, None]
         if q == 589 and not top:
             # O arco inferior afasta-se da bochecha sem recuar a aresta visível.
             z -= (2.05 + 2.74 * smooth(11, 28, a)) * smooth(-48, -55, y)
@@ -1307,6 +1428,9 @@ def face():
                 px += 2.14 * smooth(5, 21, px) * smooth(-41, -51, y)
                 z += 0.49 * smooth(5, 21, px) * smooth(-41, -51, y)
         if q == 315:
+            # A separação dos molares fica mais aparente de perfil.
+            tooth *= 1 - (0.215 * sep * G(profundidade, 6.8) + 0.21 * G(profundidade, 1.02))[..., None]
+            tooth *= 1 + (0.13 * seio * G(profundidade - 3.1, 2))[..., None]
             # Os molares no fundo da boca acompanham a comissura, sem um corte reto.
             px *= 1 - 0.045 * smooth(24, 39, np.abs(px)) * smooth(1, 12, np.abs(y + 46.9))
         if q == 315 and not top:
@@ -1327,7 +1451,7 @@ def face():
             flip=not top,
             col=tom_base if q == 199 else tooth,
         )
-        if q in (199, 589):
+        if q in (199, 315, 589):
             # A cor do esmalte acompanha a exposição de cada arcada.
             cores = obj.data.color_attributes
             camada = cores.new(name=poses[q], type="FLOAT_COLOR", domain="POINT")
@@ -1461,6 +1585,14 @@ def orelha(side):
         x += 3.94
         z += 1.54
         col *= 1 - (G(u - 0.37, 0.35) * G(v + 0.16, 0.36))[..., None] * [0.27, 0.39, 0.39]
+    if q == 703:
+        col *= 1 - (G(v - 0.15, 0.44) * G(u - 0.05, 0.54))[..., None] * [0.36, 0.47, 0.51]
+        x -= 1.4 * G(v + 0.64, 0.33)
+    if q == 315:
+        z -= 2.33
+        y += 1.94 * G(v - 0.47, 0.67)
+        x += 2.18 * G(v + 0.47, 0.61)
+        col *= 1 - (G(v - 0.14, 0.51) * G(u - 0.21, 0.47))[..., None] * [0.34, 0.49, 0.56]
     # Face interna do pavilhão fechada até a raiz.
     pt = np.stack([side * x, y, z], -1)
     base = pt[-1].copy()
@@ -1503,17 +1635,17 @@ def olho(side, superficie):
     radius = 14.16
     ball("Globo" + name, center, [radius] * 3, "Esclera", n=52)
     az, el = {
-        181: (4.42, -0.98),
-        199: (7.85, -2.05),
-        315: (-8.39, 6.56),
-        589: ((17.29 if side == 1 else 10.15), 20.41),
-        703: (-0.34, 13.35),
+        181: (4.04, -0.43),
+        199: (6.3, -1.26),
+        315: (-12.41, 11.15),
+        589: ((17.29 if side == 1 else 12.01), 18.84),
+        703: (1.41, 15.58),
     }[q]
     rot = rmat(
         az
         - side
         * (
-            4.97
+            11.66
             if q == 703
             else 0.68
             if q == 199
@@ -1556,7 +1688,7 @@ def olho(side, superficie):
     ball(
         "Pupila" + name,
         center + rot @ np.array([0, 0, 13.77]),
-        [3.56 if q in (589, 315) else 3.53 if q == 181 else 3.68 if q == 199 else 4.03] * 2 + [0.86],
+        [3.56 if q in (589, 315) else 3.74 if q == 181 else 3.92 if q == 199 else 4.03] * 2 + [0.86],
         "Pupila",
         rot,
         32,
@@ -1576,9 +1708,9 @@ def olho(side, superficie):
         h = {
             181: (9.97, 7.98),
             199: (5.73 + side * 0.3, 8.35),
-            315: (7.2, 8.08),
+            315: (7.67, 9.39),
             589: (12.74, 11.79),
-            703: (4.26 + side * 0.54, 7.42),
+            703: (4.54 + side * 0.45, 8.03),
         }[q][sign < 0]
         # As pálpebras partilham os dois cantos, mesmo com o olhar enviesado.
         abertura = np.maximum(
@@ -1626,18 +1758,21 @@ def olho(side, superficie):
             # A maçã levanta a região central da margem inferior durante o sorriso.
             edge = -1.57 + 0.52 * side * t
             if sign < 0:
-                edge += abertura**0.67 * (-3.72 + 1.36 * G(t - 0.08 * side, 0.38) - 0.41 * side * t)
+                edge += abertura**0.67 * (-3.63 + 1.18 * G(t - 0.08 * side, 0.38) - 0.41 * side * t)
             else:
                 edge += abertura**0.51 * (7.49 + 0.17 * side + 2.14 * side * t)
-        if q == 703 and sign > 0:
-            edge -= 1.36 * limite * (1 - t * t)
+        if q == 703:
+            # O fecho dirige os olhos à caneta, com a pálpebra superior relaxada.
+            edge = -1.26 + side * 0.63 * t
+            if sign > 0:
+                edge += abertura**0.57 * (3.68 + 0.52 * side + 0.53 * side * t)
+            else:
+                edge -= abertura**0.58 * (6.53 - 0.21 * side * t)
         if q == 315:
             if sign > 0:
                 edge += limite * (side * t * 3.03 - 2.25 * G(t + 0.28 * side, 0.463))
             else:
                 edge += limite * (1.41 * G(t - 0.086 * side, 0.516) - side * t * 1.33)
-        if q == 703 and sign < 0:
-            edge += 0.89 * limite * G(t - 0.2 * side, 0.54)
         y = edge + sign * (19.8 - np.abs(edge)) * v
         rr = (radius + 0.24) ** 2 - u * u - y * y
         globe = np.where(rr > 7.84, np.sqrt(np.maximum(rr, 0)), 2.8 + (rr - 7.84) / 5.6) + center[2]
@@ -1677,6 +1812,9 @@ def olho(side, superficie):
         col += mistura[..., None] * (amostra - col)
         if sign < 0:
             col *= 1 - (G(v - 0.16, 0.176) * G(t, 0.649))[..., None] * [0.211, 0.293, 0.316]
+        if q == 703 and sign < 0:
+            col += smooth(0.04, 0.53, v)[..., None] * (amostra - col)
+            col *= 1 + (0.48 * G(v - 0.09, 0.21) * G(t, 0.64))[..., None]
         if q == 589 and sign < 0:
             col *= 1 + (0.76 * G(v - 0.19, 0.3) * G(t, 0.71))[..., None]
             z += 0.86 * G(v - 0.19, 0.23) * G(t, 0.58)
@@ -1692,7 +1830,7 @@ def olho(side, superficie):
             peso = G(v, 0.186) * smooth(0.77, 0.47, abs(t))
             col = amostra * (1 - peso[..., None] * [0.17, 0.27, 0.29])
             col += G(v - 0.067, 0.134)[..., None] * G(t, 0.7)[..., None] * [0.175, 0.089, 0.067]
-            col *= 1 - (G(v - 0.29, 0.22) * G(t, 0.71))[..., None] * [0.129, 0.23, 0.26]
+            col *= 1 - (G(v - 0.29, 0.22) * G(t, 0.71))[..., None] * [0.073, 0.12, 0.13]
             col += G(v - 0.036, 0.102)[..., None] * G(t, 0.56)[..., None] * [0.105, 0.076, 0.047]
         # As duas bordas terminam sob a pele na comissura.
         canto_externo = smooth(0.6, 0.795, np.abs(t))
@@ -1726,16 +1864,16 @@ def olho(side, superficie):
     ) * t
     # Os arcos seguem pontos independentes na raiz, no corpo e na cauda.
     inicio, meio, cume, fim, ponta = {
-        181: (22.86, 27.99, 29.43, 28.29, 16.27),
-        199: (4.18, 8.86, 17.44, 22.84, 13.41),
-        315: (4.49, 13.92, 35.4, 34.71, 14.42),
-        589: (14.41, 27.1, 37.41, 35.19, 22.32),
-        703: (23.27, 30.7, 30.54, 30.73, 18.95),
+        181: (22.54, 28.28, 29.76, 27.23, 14.82),
+        199: (8.08, 11.64, 19.41, 22.88, 14.43),
+        315: (6.2, 18.62, 36.37, 32.13, 11.72),
+        589: (14.91, 27.94, 38.62, 35.56, 20.8),
+        703: (23.58, 32.88, 32.58, 32.32, 17.83),
     }[q]
     # Mistura polinomial contínua, sem quinas entre os pontos.
     u = 1 - t
     y = inicio * u**4 + 4 * meio * t * u**3 + 6 * cume * t * t * u * u + 4 * fim * t**3 * u + ponta * t**4
-    y += side * {181: 0.64, 199: 2.41, 315: 0.14, 589: -6.13, 703: -0.71}[q] * np.sin(t * pi) ** 1.24
+    y += side * {181: 0.64, 199: 2.41, 315: 0.14, 589: -6.13, 703: -0.21}[q] * np.sin(t * pi) ** 1.24
     if q == 589:
         y += -1.63 * G(t - 0.27, 0.28)
         if side == 1:
@@ -1744,7 +1882,9 @@ def olho(side, superficie):
             a += 1.16 * smooth(0.21, 0.82, t)
             y -= 4.97 * G(t - 0.1, 0.24) + 6.81 - 1.23 * G(t - 0.59, 0.22)
     if q == 703:
-        y += side * 0.89 * (1 - t)
+        y += side * 0.51 * (1 - t) + 0.63 * G(t - 0.34, 0.29) - 0.36 * G(t - 0.86, 0.26)
+        a -= 1.21 * (1 - t)
+        y += 0.83 * side * t - 0.93 * G(t - 0.51, 0.27)
     if q == 181:
         # No susto a raiz descansa sobre a órbita e a cauda acompanha a têmpora.
         y += 0.17 * side * (1 - t) + 0.21 * side * t + 0.89 * G(t - 0.68, 0.28)
@@ -1753,7 +1893,10 @@ def olho(side, superficie):
     haste = 1 + 0.017 * np.sin(38 * t + side) + 0.041 * np.cos(13 * t + 1.2 * side)
     y += (
         np.cos(v)
-        * ((5.88 if q == 315 else 4.91 if q == 181 else 5.22 if q == 589 else 5.26) - 2.01 * t)
+        * (
+            (4.56 if q == 703 else 5.88 if q == 315 else 4.91 if q == 181 else 5.22 if q == 589 else 5.26)
+            - 2.01 * t
+        )
         * np.sin(pi * t) ** (0.187 if q == 703 else 0.13 if q == 181 else 0.243)
         * haste
     )
@@ -1780,6 +1923,10 @@ def olho(side, superficie):
     base = np.stack([testa(pele, x, y, pigmento[:, :, j]) for j in range(3)], -1)
     mistura = 1 - smooth(0, 0.6, np.sin(v)) * smooth(0, 0.388, np.sin(pi * t))
     cor += mistura[..., None] * (base - cor)
+    if q == 703:
+        cor += 0.044 * (base - cor)
+        cor += smooth(0.18, 0, t)[..., None] * (base - cor)
+        z -= 0.48 * smooth(0.17, 0.01, t) + 0.19 * smooth(0.88, 1, t)
     if q == 589:
         cor += 0.084 * (base - cor)
     if q == 181:
@@ -1814,13 +1961,16 @@ def oculos():
         )
         z = 85.6 - 0.00376 * x * x + (1.38 * v if q == 315 else 0)
         if q == 199:
-            y += 1.89 * smooth(0.62, -0.62, v)
+            y += 1.06 * smooth(0.62, -0.62, v) - 0.77 * v
             x -= 1.92 * smooth(43, 16, np.abs(x))
             z += 1.16 * G(abs(x) - 34, 14) * smooth(0.48, -0.76, v)
         if q == 181:
             y += (1.71 + 0.19 * side) * smooth(-0.36, 0.78, v) * G(u, 0.71)
             x += 0.91
             y += 0.73 * side * u + 1.02 * smooth(-0.5, 0.88, v)
+        if q == 315:
+            y += 0.37 * side + 0.67 * v
+            x *= 0.987
         if q == 589:
             x *= 0.94
             x -= 0.97
@@ -1830,6 +1980,9 @@ def oculos():
             x += 2.36 * smooth(21, 44, x)
             y += 3.47 + 1.17 * side + 1.67 * G(u - 0.3, 0.76) * G(v + 0.85, 0.49)
             y -= 2.4 * smooth(-1, -18, y) * smooth(-9, 8, x)
+        if q == 703:
+            x += 1.12 * side - 0.46 - 0.74 * side * G(u - 0.6, 0.53)
+            y += 0.76 * side - 1.24 * v + 1.37 + 1.48 * G(v + 0.92, 0.42) * G(u, 0.94)
         # Armação curva. A parte inferior do aro acompanha as asas sem
         # atravessar a ponta quando a cabeça se inclina para a frente.
         nasal = smooth(32, 9, np.abs(x))
@@ -1841,7 +1994,8 @@ def oculos():
         tube(
             "Aro" + str(side),
             np.stack([x, y, z], -1),
-            (1.84 if q == 181 else 2.17) + (1.09 if q == 181 else 1.63) * smooth(-0.2, 1, v),
+            (1.84 if q == 181 else 1.92 if q == 703 else 2.17)
+            + (1.09 if q == 181 else 1.63) * smooth(-0.2, 1, v),
             "Armação",
             loop=True,
             n=16,
@@ -1897,14 +2051,12 @@ def oculos():
                 + side * 0.65 * smooth(18, 58, path[:, 2])
                 + 1.49 * G(path[:, 2] - 78, 4.25)
             )
-        tube(
-            "Haste" + str(side),
-            path,
-            np.linspace(4.61 if q == 181 else 5.17, 2.81, len(path)),
-            "Armação",
-            axis=(1, 0, 0),
-            ratio=1.16,
-        )
+        if q == 703:
+            path[:, 1] += 0.84 * G(path[:, 2] - 24, 32)
+        perfil = np.linspace(4.61 if q == 181 else 5.17, 2.81, len(path))
+        if q == 703:
+            perfil *= 1 - 0.35 * smooth(75.8, 77.93, path[:, 2])
+        tube("Haste" + str(side), path, perfil, "Armação", axis=(1, 0, 0), ratio=1.16)
         # A dobradiça mais próxima avança com a haste no mergulho.
         frente_rebite = (
             (85.29 if side < 0 else 84.28)
@@ -1957,9 +2109,9 @@ def modelar():
 centros = {
     181: (213, 179, 4.66, 3.86, 1.91, 1),
     199: (213, 178, 5.45, 3.55, 2.85, 1),
-    315: (291.5, 175.4, 57.3, 1.03, -6.2, 0.923),
+    315: (291.5, 175.4, 56.72, 1.71, -6.71, 0.923),
     589: (259, 99, 30.19, -5.32, -15.97, 0.635),
-    703: (257, 145, 17.74, 11.04, -5.92, 0.818),
+    703: (257, 145, 16.35, 8.72, -6.63, 0.818),
 }
 
 
@@ -1988,7 +2140,19 @@ luz("Brilho susto", [-24, 710, -117], 0, 1.11, (1, 0.95, 0.93))
 luz("Recorte susto", [572, 586, -246], 0, 1.04, (1, 0.793, 0.34))
 luz("Janela alta", [-26, 639, -15], 0, 0.67, (1, 0.91, 0.91))
 luz("Recorte lateral", [539, 512, -278], 0, 0.78, (1, 0.819, 0.32))
+luz("Janela fecho", [-164, 552, -317], 0, 1.21, (0.84, 0.84, 1))
 luz_pose = {
+    703: {
+        "Janela fecho": 62,
+        "Contorno": 132,
+        "Janela": 91,
+        "Reflexo": 12,
+        "Topo": 12,
+        "Preenchimento": 41,
+        "Janela alta": 18,
+        "Principal susto": 27,
+        "Retorno": 25,
+    },
     199: {
         "Contorno": 43,
         "Janela": 94,
@@ -2061,22 +2225,22 @@ plans = {
         (213, 242, -20),
         5,
         [
-            ((169, 249, -17), (141, 299, 21), (186, 322, 72)),
-            ((259, 244, -26), (285, 277, 7), (254, 315, 59)),
+            ((169, 250, -17), (141, 298, 21), (187, 323, 72)),
+            ((259, 244, -26), (286, 282, 7), (254, 315, 59)),
         ],
         [
             ((187, 339, -52), (161, 389, 9), (148, 356, -85), 73, -84),
             ((241, 334, -64), (262, 332, 41), (255, 398, -32), 47, 0),
         ],
-        ((152, 347, 74), (256, 296, 47)),
+        ((152, 347, 74), (257, 295, 47)),
     ),
     315: (
         (234, 363, -36),
         (278, 251, -14),
         72,
         [
-            ((275, 267, 49), (357, 230, 79), (413, 162, 97)),
-            ((258, 262, -49), (196, 278, -81), (190, 314, -42)),
+            ((275, 270, 48), (356, 234, 79), (410, 164, 97)),
+            ((258, 262, -49), (202, 278, -81), (190, 315, -42)),
         ],
         [
             ((223, 367, -8), (168, 419, -17), (102, 478, -41), 84, -67),
@@ -2085,32 +2249,32 @@ plans = {
         ((442, 200, 96), (373, 114, 103)),
     ),
     589: (
-        (241, 211, -43),
+        (234, 203, -43),
         (249, 141, -15),
-        8,
+        14,
         [
             ((220, 145, -9), (189, 131, 9), (165, 84, 44)),
-            ((269, 159, -27), (310, 165, -34), (342, 156, 1)),
+            ((269, 159, -27), (309, 169, -34), (342, 152, 1)),
         ],
         [
-            ((224, 215, -33), (224, 244, -90), (209, 253, -172), -69, -33),
-            ((246, 216, -53), (234, 242, -123), (225, 264, -178), 46, -65),
+            ((218, 206, -33), (217, 241, -90), (193, 254, -172), -69, -33),
+            ((240, 206, -53), (234, 242, -123), (221, 265, -178), 46, -65),
         ],
         ((188, 58, 23), (134, 104, 54)),
     ),
     703: (
-        (252, 306, -3),
-        (257, 217, -5),
-        13,
+        (251, 303, -3),
+        (255, 214, -5),
+        11,
         [
-            ((216, 232, 5), (192, 263, 54), (241, 254, 88)),
-            ((293, 232, -13), (318, 261, 27), (298, 272, 72)),
+            ((217, 227, 5), (195, 256, 56), (249, 240, 94)),
+            ((294, 231, -13), (317, 260, 36), (303, 273, 80)),
         ],
         [
-            ((234, 302, 1), (223, 354, 1), (212, 411, 6), -8, 0),
-            ((271, 302, -10), (282, 353, -11), (281, 411, -17), 58, 0),
+            ((234, 302, 1), (222, 354, 1), (211, 412, 6), -7, 0),
+            ((271, 302, -10), (282, 353, -11), (282, 409, -17), 58, 0),
         ],
-        ((307, 287, 77), (219, 216, 98)),
+        ((309, 279, 77), (226, 215, 98)),
     ),
 }
 plans[181] = plans[199]
@@ -2144,6 +2308,14 @@ def anel(name, values, material, n=42, rug=0, depth=1):
         pontos[:, :, 2] += np.sin(a * 2 + 1.3) * G(y + 6, 24) * 1.58
         # Pregas oblíquas na base do tronco.
         vinco = G(y - 13 - 10 * np.sin(a), 5.4) - 0.69 * G(y - 20 - 10 * np.sin(a), 4.8)
+        if q == 315:
+            vinco += (
+                1.71 * G(y - 19 - 12 * np.sin(a + 0.83), 4.8)
+                - 1.01 * G(y - 27 - 12 * np.sin(a + 0.83), 5.8)
+                + 1.26 * G(y - 48 + 13 * np.cos(a), 5.3)
+            )
+        if q == 703:
+            vinco += 0.72 * G(y - 34 - 11 * np.cos(a), 5.1) - 0.68 * G(y - 42 - 8 * np.cos(a), 4.3)
         pontos[:, :, 2] += vinco * np.cos(a) * 1.9
         pontos[:, :, 0] += vinco * np.sin(a) * 1.2
     if name == "Pescoço":
@@ -2225,14 +2397,23 @@ def cotovelo(n, O, E, W):
                 )
             width = spline(frac * 4, list(enumerate(raios)))
             if q == 315 and n == "D":
-                width *= 1.067
+                width *= 1.027
+            if q in (181, 199):
+                width *= (
+                    0.915 + 0.064 * smooth(0.24, 0.89, 1 - frac)
+                    if not it
+                    else 0.915 + 0.052 * smooth(0.25, 0.91, frac)
+                )
+            if q == 703:
+                width *= 1.032 if not it else 1.06
             R = normalize(np.cross(normal, slope))
             world = center + width * (np.cos(theta[:, None]) * R + np.sin(theta[:, None]) * normal)
             rings.append((world - anchor) @ rotation)
         if it:
-            rings.extend(
-                [rings[-1] + [0, 9, 0], 0.5 * rings[-1] + [0, np.linalg.norm(W - E) / 2 + 13, 0]]
-            )
+            ponta = rings[-1].copy()
+            if n == "D" and q in (315, 703):
+                ponta[:, [0, 2]] *= 0.681
+            rings.extend([ponta + [0, 9, 0], 0.5 * ponta + [0, np.linalg.norm(W - E) / 2 + 13, 0]])
         else:
             grid(osso + n, rings, "Pêssego", True, flip=True)
             parte("Antebraço" + n, "Braço" + n, E, eixo(W - E))
@@ -2241,6 +2422,55 @@ def cotovelo(n, O, E, W):
 
 
 def mao(n, grip):
+    if q == 703 and n == "D":
+        # O pulso se apoia sob o marcador e os dedos passam pela frente da haste.
+        ball("PalmaD", [-14.4, -11.2, 9.17], [16.2, 13.31, 11.15], "Pêssego", n=32)
+        for j in range(4):
+            a = [3.6, -4.22, -11.45, -17.94][j]
+            b = [10.53, 5.69, 4.21, 1.26][j]
+            caminho = [
+                [-17, a - 2.4, 7.8],
+                [-14, a - 0.17, 13.82],
+                [-6, a + 1.7, 16.5],
+                [b - 4, a - 1.64, 14],
+                [b, a - (6.72 if not j else 3.42), [9.06, 7.27, 4.2, 2.73][j]],
+            ]
+            path = path3(caminho, 20)
+            rr = np.interp(
+                np.linspace(0, 1, 20), [0, 0.32, 0.51, 0.69, 0.9, 1], [6.21, 5.44, 4.6, 3.78, 3.56, 3.23]
+            ) * (0.912 if j == 3 else 1)
+            tube("DedoD" + str(j), path, rr, "Pêssego", axis=(0, 1, 0), n=14)
+            ball("PontaD" + str(j), path[-1], [rr[-1]] * 3, "Pêssego", n=14)
+        path = path3([[-19, -11, -1], [-16, -2, -8], [-12, 7, -12], [-6, 10, -9], [1, 8, -6]], 19)
+        tube("PolegarD", path, np.linspace(6.71, 4.41, 19), "Pêssego", axis=(0, 0, 1), n=16)
+        ball("PolpaD", path[-1], [4.52] * 3, "Pêssego", n=16)
+        return
+    if q == 315 and n == "D":
+        # No impacto, o eixo local acompanha o marcador. Os dedos fecham pela frente.
+        ball("PalmaD", [-11.85, -0.35, 8.72], [14.76, 16.3, 10.82], "Pêssego", n=32)
+        for j in range(4):
+            a = (1.5 - j) * 7.8
+            b = [9.61, 10.78, 10.17, 8.88][j]
+            caminho = [
+                [-14, a * 0.65, 11.2],
+                [-9, a * 0.91, 13.72],
+                [-4, a + 0.32, 14.53],
+                [3, a + 0.29, 12.81],
+                [b - 1, a - 0.71, 8.35],
+                [b, a - 1.91, 3.69],
+            ]
+            path = path3(caminho, 20)
+            rr = np.interp(
+                np.linspace(0, 1, 20),
+                [0, 0.22, 0.43, 0.68, 0.86, 1],
+                [5.73, 5.31, 4.61, 4.14, 3.93, 3.65],
+            ) * (0.935 if j == 3 else 1)
+            tube("DedoD" + str(j), path, rr, "Pêssego", axis=(0, 1, 0), n=14)
+            ball("PontaD" + str(j), path[-1], [rr[-1]] * 3, "Pêssego", n=14)
+        path = path3([[-18, 3, 3], [-15, 9, -4], [-10, 13, -10], [-3, 13, -13], [5, 11.8, -11]], 19)
+        tube("PolegarD", path, np.linspace(6.41, 4.03, 19), "Pêssego", axis=(0, 1, 0), n=16)
+        ball("PolpaD", path[-1], [4.12] * 3, "Pêssego", n=16)
+        return
     # O eixo Y da mão segue o marcador. Cada dedo abraça a empunhadura
     # com raio, alcance e afastamento distintos.
     if n == "E" and not grip and q in (315, 589):
@@ -2262,6 +2492,9 @@ def mao(n, grip):
                 ],
                 20,
             )
+            if q == 589:
+                path[:, 1] -= (2.67 + 1.65 * j) * smooth(0.21, 0.78, np.linspace(0, 1, 20))
+                path[:, 2] -= 3.71 * smooth(0.45, 0.94, np.linspace(0, 1, 20))
             rr = np.interp(
                 np.linspace(0, 1, 20), [0, 0.32, 0.52, 0.78, 1], [4.53, 4.02, 3.94, 3.65, 3.56]
             ) * (0.923 if j == 3 else 1)
@@ -2273,8 +2506,8 @@ def mao(n, grip):
                 [-8, 8, 0],
                 [-15, 5, 5],
                 [-16.4, -1.7, 8.2],
-                [-12.26, -6.18, 11],
-                [-6.3, -7.7, 12.43],
+                [-12.26, -7.18, 10],
+                [-6.3, -9.41, 11.43],
             ]
         path = path3(trajeto, 19)
         tube("PolegarE", path, np.linspace(6.4, 4.21, 19), "Pêssego", axis=(0, 1, 0), n=16)
@@ -2286,11 +2519,11 @@ def mao(n, grip):
             u = (j - 1.5) * 7.0
             path = path3(
                 [
-                    [u, 0, 1],
+                    [u * 0.88, 0, 1],
                     [u, 6, 4],
-                    [u, 12, 5],
-                    [u, 18 - abs(u) * 0.24, 4],
-                    [u, 22 - abs(u) * 0.35, 1],
+                    [u + 0.47, 12, 5],
+                    [u + 1.41, 18 - abs(u) * 0.24, 3],
+                    [u + 2.12, 22 - abs(u) * 0.35 - [0.7, 0, 0.43, 2.03][j], -0.53],
                 ],
                 20,
             )
@@ -2308,6 +2541,11 @@ def mao(n, grip):
             -1.91, 1.58 - ((0.36 if j == 0 else 0.115) if grip else [0.99, 0.65, 0.43, 0.22][j]), 20
         )
         rad = (12.5 if grip else 10.65) + [0.3, 0.7, 0.5, -0.38][j]
+        if n == "D" and q in (181, 199, 315):
+            rad -= [1.16, 1.27, 1.13, 0.53][j]
+        if q == 703:
+            y += [0.18, -0.11, -0.24, 0.39][j] * np.cos(ang)
+            ang += [0.17, 0.08, -0.08, -0.24][j] * smooth(-1.0, 1.0, ang)
         x = rad * np.cos(ang)
         z = rad * np.sin(ang)
         p = np.stack([x, y + 0.55 * np.sin(ang), z], -1)
@@ -2415,11 +2653,15 @@ def corpo():
         grasp = not (i and q in (315, 589))
         if i and q in (181, 199):
             grasp = False
-            M = P((258, 308, 62))
+            M = P((258, 313, 60))
         if grasp:
             M = p0 + np.dot(M - p0, vector) * vector
         j = E - M
         W = M + normalize(j) * 9
+        if q == 703 and not i:
+            W = M + np.array([-25, -11.7, 7.5])
+        if q == 315 and not i:
+            W = M + eixo(vector) @ np.array([-20.4, -2, 6.85])
         A = np.linalg.norm(E - O) * (1.239 if q == 315 and not i else 1)
         parte("Braço" + n, "Tronco", O, eixo(E - O))
         forma_rot(
@@ -2446,13 +2688,15 @@ def corpo():
             hand_axis = -hand_axis
         palm = eixo(hand_axis, (0, 0, 1)) @ rmat((-105 if q in (315, 703) else -97) if grasp else -102)
         if i and q in (181, 199):
-            palm = rmat(-1, 14, 141)
+            palm = rmat(-6, 3, 145)
+        if q == 315 and not i:
+            palm = eixo(vector, (0, 0, 1))
         if q == 703:
-            palm = eixo(hand_axis, (0, 0, 1)) @ rmat(-115 if i else -123)
+            palm = eixo(hand_axis, (0, 0, 1)) @ rmat(-61) if i else rmat()
         if i and q == 315:
-            palm = rmat(-13, 23, -2)
+            palm = rmat(-7, 23, 11)
         if i and q == 589:
-            palm = rmat(29, -27, 129)
+            palm = rmat(37, -26, 127)
         parte("Mão" + n, "Antebraço" + n, M, palm)
         mao(n, grasp)
     for i, (p, j, a, ang, tip) in enumerate(legs):
@@ -2648,7 +2892,7 @@ def studio():
         brilho.inputs["Emission Strength"].keyframe_insert("default_value", frame=f)
         brilho.inputs["Base Color"].default_value = rgba("c1c8ce" if num == 181 else "ffffff")
         brilho.inputs["Base Color"].keyframe_insert("default_value", frame=f)
-    for quadro in (199, 589):
+    for quadro in (199, 315, 589):
         pigmento_expressao("Osso", quadro)
     # A luz de preenchimento no esmalte segue o tom de cada coroa.
     arvore = mats["Osso"].node_tree
@@ -2661,7 +2905,7 @@ def studio():
     arvore.links.new(bsdf.inputs["Base Color"].links[0].from_socket, esmalte.inputs[2])
     arvore.links.new(esmalte.outputs[0], bsdf.inputs["Emission Color"])
     for material in ("Pele", "Esclera", "Castanho", "Pelos"):
-        for quadro in (181, 589):
+        for quadro in (181, 589, 703, 315):
             pigmento_expressao(material, quadro)
     s.frame_set(1)
     if os.getenv("SAVE", "1") != "0":

@@ -103,6 +103,11 @@ def bake(cena, gltf, data, quadros):
         if "Mergulho" in camadas:
             blocos["_TOM589"] = np.full((len(valores), 4), 255, dtype="u1")
             blocos["_TOM589"][:, :3] = pigmento(camadas, "Mergulho", len(valores))
+        for camada, atributo in (("Fecho", "_TOM703"), ("Impacto", "_TOM315")):
+            if camada in camadas:
+                bloco = np.full((len(valores), 4), 255, dtype="u1")
+                bloco[:, :3] = pigmento(camadas, camada, len(valores))
+                blocos[atributo] = bloco
         for atributo, bloco in blocos.items():
             gltf["bufferViews"].append(
                 {"buffer": 0, "byteLength": bloco.nbytes, "byteOffset": len(data), "target": 34962}

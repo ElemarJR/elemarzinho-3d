@@ -65,7 +65,9 @@ def validar(arquivo):
         atributos = m["primitives"][0]["attributes"]
         total = gltf["accessors"][atributos["POSITION"]]["count"]
         canais = []
-        blocos = ("_LUZ0", "_LUZ1", "_TOM589")
+        blocos = ["_LUZ0", "_LUZ1", "_TOM589", "_TOM315"]
+        if not m["name"].startswith("Dentes"):
+            blocos.append("_TOM703")
         for nome in blocos:
             a = gltf["accessors"][atributos[nome]]
             assert a["type"] == "VEC4" and a["componentType"] == 5121 and a["normalized"]
@@ -82,8 +84,9 @@ def validar(arquivo):
         if m["name"] == "Rosto":
             assert all(min(c) < max(c) for c in canais[:11])
             assert len(set(canais[:5])) == 5
+            assert len({canais[i] for i in (5, 8, 12, 16)}) == 4
         if m["name"].startswith(("Rosto", "Íris")):
-            for i in (5, 8):
+            for i in (5, 8, 12, 16):
                 assert sum(canais[i]) > sum(canais[i + 1]) > sum(canais[i + 2]) > 0, m["name"]
     # A cor efetiva das íris está nos vértices, multiplicada pelo material.
     iris = [no for no in nos if no.get("name", "").startswith("Íris ")]
