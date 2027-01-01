@@ -1,3 +1,4 @@
+import { ajustarCorpo } from './corpo-livre.mjs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { copyToDocument, prune, dedup, unpartition } from '@gltf-transform/functions';
@@ -6,20 +7,39 @@ const root = fileURLToPath(new URL('../fight/livre/', import.meta.url));
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(root + 'corpo.glb'),
   r = doc.getRoot();
-// O bordo dianteiro da gola acompanha a base do pescoço. Os ombros
-// descem gradualmente até a costura, preservando a pele e o esqueleto.
-const camisa = r.listMeshes().find((m) => m.getName() === 'camiseta');
-const pos = camisa.listPrimitives()[0].getAttribute('POSITION');
-for (let i = 0; i < pos.getCount(); i++) {
-  const [x, y, z] = pos.getElement(i, []);
-  if (y <= 1.07) continue;
-  const t = Math.min(1, (y - 1.07) / 0.13);
-  const gola = Math.exp(-((x / 0.091) ** 2 + ((z - 0.105) / 0.082) ** 2));
-  const ombro = Math.exp(-(((Math.abs(x) - 0.181) / 0.069) ** 2));
-  pos.setElement(i, [x, y + t * t * (3 - 2 * t) * (0.016 * gola - 0.011 * ombro), z]);
-}
+ajustarCorpo(doc);
 const h = await io.read(process.argv[2]);
-const cranio = doc.createNode('CabecaZero').setTranslation([0, 0.319, -0.005]).setScale([1.034, 1.034, 0.986]);
+// A dobra da pálpebra fica tangente à órbita. Suavizar também a normal
+// de cada expressão evita uma segunda linha de sombra ao cerrar os olhos.
+for (const m of h.getRoot().listMeshes()) {
+  if (!m.getName().startsWith('Pálpebra')) continue;
+  for (const p of m.listPrimitives()) {
+    const pos = p.getAttribute('POSITION'),
+      norm = p.getAttribute('NORMAL');
+    for (let i = 0; i < pos.getCount(); i++) {
+      const [x, y] = pos.getElement(i, []);
+      const origem = norm.getElement(i, []);
+      const normalizar = (v) => v.map((c) => c / Math.hypot(...v));
+      const apoio = normalizar([x * 2.07, y * 2.13, 1]);
+      const suavizar = (n) => normalizar(n.map((c, k) => 0.39 * c + 0.61 * apoio[k]));
+      const base = suavizar(origem);
+      for (const t of p.listTargets()) {
+        const delta = t.getAttribute('NORMAL');
+        if (!delta) continue;
+        const fim = suavizar(delta.getElement(i, []).map((c, k) => c + origem[k]));
+        delta.setElement(
+          i,
+          fim.map((c, k) => c - base[k]),
+        );
+      }
+      norm.setElement(i, base);
+    }
+  }
+}
+const cranio = doc
+  .createNode('CabecaZero')
+  .setTranslation([0, 0.319, -0.005])
+  .setScale([1.034, 1.034, 0.986]);
 const head = r.listNodes().find((n) => n.getName() === 'mixamorig:Head');
 head.addChild(cranio);
 const nodes = h.getRoot().listScenes()[0].listChildren();

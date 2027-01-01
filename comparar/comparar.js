@@ -6,13 +6,13 @@ const referencia = document.querySelector('#referencia');
 const faixa = document.querySelector('input');
 let angulo = '0';
 
-// Mesmo recorte da prancha F66. Centros na ficha de 1000 px de largura.
+// Mesmo recorte da prancha da Fight. Centros na ficha de 1000 px de largura.
 const centros = { 0: 144, 35: 381, 90: 614 };
 const escala = 82.9 / 120.1;
 
 function mostrar() {
   const ficha = origem.value === 'ficha';
-  atual.src = 'f95-' + angulo + '.png';
+  atual.src = 'f135-' + angulo + '.png';
   referencia.src = ficha ? '../modelo/fight/ficha.png' : origem.value + '-' + angulo + '.png';
   referencia.alt = origem.selectedOptions[0].textContent;
   referencia.classList.toggle('modelo', !ficha);

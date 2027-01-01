@@ -43,3 +43,57 @@ for (const a of r.listAnimations()) {
   }
 }
 console.log('Fight Zero · cabeça, olhos, armação e 22 movimentos verificados');
+const detalhes = {
+  camiseta: ['gola', 'costura'],
+  tenis_E: ['cadarço', 'ilhós'],
+  tenis_D: ['cadarço', 'ilhós'],
+  braco_E: [],
+  braco_D: [],
+};
+for (const [nome, materiais] of Object.entries(detalhes)) {
+  const no = nos.find((n) => n.getMesh()?.getName() === nome);
+  assert.ok(no?.getSkin(), nome);
+  const numeroJuntas = no.getSkin().listJoints().length;
+  const partes = no.getMesh().listPrimitives();
+  for (const mat of materiais)
+    assert.ok(
+      partes.some((p) => p.getMaterial().getName() === mat),
+      nome + ' ' + mat,
+    );
+  for (const p of partes) {
+    const pos = p.getAttribute('POSITION'),
+      juntas = p.getAttribute('JOINTS_0'),
+      pesos = p.getAttribute('WEIGHTS_0');
+    assert.ok(pos.getCount() > 0 && pos.getArray().every(Number.isFinite), nome);
+    assert.ok(
+      p
+        .getIndices()
+        .getArray()
+        .every((i) => i < pos.getCount()),
+      nome,
+    );
+    assert.equal(juntas.getCount(), pos.getCount());
+    assert.equal(pesos.getCount(), pos.getCount());
+    assert.ok(
+      juntas.getArray().every((j) => j < numeroJuntas),
+      nome,
+    );
+    for (let i = 0; i < pesos.getCount(); i++) {
+      const w = pesos.getElement(i, []);
+      assert.ok(
+        w.every((v) => v >= 0 && v <= 1) && Math.abs(w.reduce((a, b) => a + b, 0) - 1) < 0.0001,
+        nome + ' ' + i,
+      );
+    }
+  }
+}
+const parado = r.listAnimations().find((a) => a.getName() === 'Parado');
+for (const c of parado.listChannels()) {
+  const saida = c.getSampler().getOutput();
+  assert.ok(saida.getArray().every(Number.isFinite));
+  if (c.getTargetPath() === 'rotation') {
+    for (let i = 0; i < saida.getCount(); i++)
+      assert.ok(Math.abs(Math.hypot(...saida.getElement(i, [])) - 1) < 0.0001, c.getTargetNode().getName());
+  }
+}
+console.log('Fight livre · rotação em repouso, articulação das mãos, gola e calçados verificados');

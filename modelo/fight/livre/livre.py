@@ -11,7 +11,7 @@ import acabamento
 import gerar as z
 from gerar import G, smooth
 
-raio = 7.51
+raio = 7.09
 formas = {
     "repouso": (29.73, -47.7, 5.86, 0.39, 0.18),
     "sorriso": (34.7, -47.51, 14.67, 10.61, 0.87),
@@ -28,22 +28,23 @@ def centro(side):
 
 
 def olhar(side):
-    return (-side * 0.57, -2.24)
+    return (-side * 0.36, -1.62)
 
 
 def palpebra(t, side, sign):
-    a = np.maximum(0, 1 - (t / 0.859) ** 2)
+    a = np.maximum(0, 1 - (t / (0.847 - 0.068 * smooth(0.24, 0.9, side * t))) ** 2)
     h = {
         "sorriso": (6.61, -4.69),
         "esforco": (5.21, -4.56),
-        "susto": (11.52, -8.13),
-        "piscar": (-2.81, -2.65),
-    }.get(expressao, (9.44, -6.92))
+        "susto": (11.12, -7.76),
+    }.get(expressao, (9.54, -6.57))
+    if expressao == "piscar":
+        return -1.16 - 2.58 * a**0.84 + 0.55 * side * t + sign * 0.071
     canto = 0.29 * G(side * t + 0.56, 0.19) - 0.14 * G(side * t - 0.54, 0.16)
     return (
         -0.68
         + side * 0.49 * t
-        + h[sign < 0] * a**0.55
+        + h[sign < 0] * a ** (0.39 if sign > 0 else 0.31)
         + sign * canto * a
         + (0.21 * side * a if expressao in ("repouso", "piscar") else 0)
     )
@@ -54,7 +55,7 @@ def sobrancelha(t, side):
         "sorriso": (15.6, 6, 3.8),
         "susto": (28, 7, -7),
         "esforco": (8.38, 4.19, 14.67),
-    }.get(expressao, (18.51, 7.76, -1.79))
+    }.get(expressao, (18.51, 7.06, -1.54))
     return 11.4 + 34.1 * t, inicio + altura * np.sin(
         (t - 0.48 * t * (1 - t)) * np.pi
     ) ** 0.86 + declive * t
@@ -88,10 +89,10 @@ def pavilhao(side):
     fossa = G(r - 0.607, 0.169) * smooth(-0.61, 0.24, v) * smooth(0.89, 0.28, u)
     anti = G(anel - 1.43, 0.353) * smooth(0.39, -0.13, u) * smooth(-0.77, -0.21, v)
     altura = 10.42 * h + frente * (
-        4.35 * helice - 3.64 * fossa - 2.34 * concha + 1.72 * anti + 9.98 * trago + 2.92 * lobulo
+        4.51 * helice - 3.64 * fossa - 2.34 * concha + 1.72 * anti + 10.83 * trago + 2.92 * lobulo
     )
     x += 0.89 * altura
-    w += 0.463 * altura
+    w += 0.402 * altura
     x -= 4.52 * smooth(0.0, -0.64, h)
     # Arco superior da hélice e o contato da haste na têmpora.
     w += 3.31 * G(y + 9.86, 17.5) * G(u + 0.397, 0.874)
@@ -100,7 +101,7 @@ def pavilhao(side):
     x += 1.93 * G(v - 0.561, 0.297) * G(u + 0.691, 0.382)
     y += 1.16 * G(v - 0.763, 0.313) * G(u + 0.433, 0.361)
     # A concha abre para a frente. O trago fecha apenas o centro dela.
-    w -= 7.56 * trago * frente
+    w -= 6.91 * trago * frente
     x -= 2.01 * G(v + 0.267, 0.349) * G(u - 0.019, 0.356)
     w -= 2.06 * G(u - 0.275, 0.227) * G(v + 0.314, 0.204)
     x += 1.56 * G(u - 0.341, 0.273) * G(v + 0.237, 0.54)
@@ -187,11 +188,276 @@ def pavilhao(side):
     ]
     w -= 1.37 * G(v + 0.443, 0.215) * G(u - 0.361, 0.187)
     col += (G(v + 0.203, 0.31) * G(u - 0.512, 0.143) * frente)[..., None] * [0.076, 0.047, 0.023]
+    # Concha com término acima do lóbulo, sulco curvo sob o trago.
+    base = G(v + 0.41, 0.21) * G(u - 0.38, 0.29) * frente
+    w += 3.09 * base
+    x += 2.7 * base
+    y += 1.1 * base
+    col += base[..., None] * ([0.97, 0.371, 0.206] - col) * 0.87
+    fenda = G(v + 0.24 + 0.37 * (u - 0.29), 0.103) * G(u - 0.29, 0.16) * frente
+    col *= 1 - fenda[..., None] * [0.5, 0.69, 0.7]
+    x -= 1.53 * fenda
+    arco = G(r - 0.77, 0.104) * frente * smooth(0.34, -0.52, u) * smooth(-0.82, -0.44, v)
+    x += 1.6 * arco
+    w -= 2.15 * arco
+    col += arco[..., None] * [0.236, 0.114, 0.079]
+    col *= 1 - (frente * fossa)[..., None] * [0.15, 0.286, 0.352]
+    col += frente[..., None] * [0.067, 0.017, 0.001]
+    y -= 2.13 * smooth(0.21, 0.94, v)
+    w += 2.11 - 1.33 * G(u - 0.4, 0.41) * smooth(0, -0.71, v)
+    w -= 1.72 * G(v - 0.65, 0.42) * G(u + 0.56, 0.44)
+    x -= 2.57 * G(v + 0.123, 0.57) * G(u - 0.41, 0.35)
+    x += 0.38 * G(v + 0.7, 0.27) * G(u - 0.13, 0.34)
+    # Borda da concha até o trago e prolongamento do lóbulo.
+    x -= 1.93 * G(v + 0.12, 0.85) * smooth(0.2, -0.73, u)
+    w += 0.19 * G(v + 0.66, 0.31) * G(u - 0.28, 0.46)
+    w -= 1.32 * G(v + 0.17, 0.31) * G(u - 0.33, 0.28)
+    x += 2.11 * G(v + 0.04, 0.16) * G(u - 0.46, 0.135)
+    col *= 1 - (frente * G(v + 0.14, 0.28) * G(u - 0.17, 0.27))[..., None] * [0.27, 0.38, 0.44]
+    col += frente[..., None] * G(v + 0.75, 0.3)[..., None] * [0.066, 0.035, 0.031]
+    x += 1.26 * G(v + 0.6, 0.31) * G(u + 0.42, 0.34) * frente
+    x -= 3.25 * smooth(0.14, -0.83, h) * smooth(0.11, -0.79, v)
+    y -= 1.46 * G(v + 0.71, 0.39) * G(u - 0.11, 0.31)
+    col += frente[..., None] * G(v + 0.37, 0.39)[..., None] * [0.139, 0.028, 0.004]
+    col *= 1 - (G(v + 0.23, 0.132) * G(u - 0.265, 0.174) * frente)[..., None] * [0.39, 0.54, 0.58]
+    # A base da concha não acompanha a extremidade do lóbulo.
+    w -= 2.18 * G(v + 0.49, 0.18) * G(u - 0.62, 0.23)
+    x += 0.31 * G(v + 0.71, 0.22) * G(u - 0.25, 0.35)
+    w += 1.33 * G(v + 0.8, 0.26) * G(u - 0.22, 0.31)
+    y -= 1.37 * G(v + 0.71, 0.23) * G(u - 0.37, 0.32)
+    x += 1.33 * G(v + 0.01, 0.27) * G(u - 0.53, 0.18)
+    x -= 1.1 * G(v + 0.21, 0.13) * G(u - 0.28, 0.11)
+    col += (G(v + 0.69, 0.36) * frente)[..., None] * ([0.957, 0.331, 0.184] - col) * 0.77
+    # Recolher a raiz do trago, abrir a entrada e manter o lóbulo redondo.
+    alto = G(v - 0.11, 0.56)
+    ponta = G(u - 0.47, 0.27) * G(v + 0.06, 0.27) * frente
+    w -= 2.9 * alto * frente + 2.6 * ponta
+    x -= 1.36 * ponta
+    y += 1.5 * ponta
+    w -= 2.81 * G(u - 0.73, 0.26) * G(v + 0.54, 0.26)
+    w += 1.61 * G(u - 0.18, 0.36) * G(v + 0.74, 0.23)
+    sombra = G(u - 0.273, 0.183) * G(v + 0.213, 0.169) * frente
+    col *= 1 - sombra[..., None] * [0.51, 0.63, 0.69]
+    col *= 1 - (G(v + 0.45, 0.46) * frente)[..., None] * [0.123, 0.23, 0.29]
+    col += (G(r - 0.824, 0.088) * frente)[..., None] * [0.154, 0.068, 0.048]
+    # Apoio inferior arredondado, com um plano anterior distinto da concha.
+    suporte = smooth(-23, -42, y) * smooth(49, 63, x)
+    w -= suporte * (3.1 + 3.99 * G(y + 47, 6.91)) * smooth(-26, -5, w)
+    x += suporte * (3.48 * G(y + 37, 5.67) * G(w + 9, 8.9) - 1.69 * G(y + 46, 4.1))
+    x += 0.73 * G(y + 13, 12) * G(w + 37, 8) * frente
+    w -= 1.47 * G(y + 15, 18) * G(w + 42, 10)
+    col += suporte[..., None] * ([0.862, 0.306, 0.166] - col) * 0.64
+    base_concha = frente * G(v + 0.237, 0.169) * G(u - 0.22, 0.21)
+    col *= 1 - base_concha[..., None] * [0.27, 0.37, 0.35]
+    x -= 1.13 * base_concha
     pts = np.stack((side * x, y, w), -1)
-    for _ in range(29):
+    for _ in range(30):
         pts[1:-1] += 0.173 * (
             pts[:-2] + pts[2:] + np.roll(pts[1:-1], 1, 1) + np.roll(pts[1:-1], -1, 1) - 4 * pts[1:-1]
         )
+    # Regularizar a união inferior com a face em ambas as direções.
+    peso = smooth(-26, -39, pts[..., 1]) * smooth(-27, -12, pts[..., 2])
+    for _ in range(74):
+        pts[1:-1] += (
+            0.175
+            * peso[1:-1, ..., None]
+            * (
+                pts[:-2]
+                + pts[2:]
+                + np.roll(pts[1:-1], 1, 1)
+                + np.roll(pts[1:-1], -1, 1)
+                - 4 * pts[1:-1]
+            )
+        )
+    # Borda de retorno na junção com a bochecha.
+    lobo = G(pts[..., 1] + 40, 6.86) * G(pts[..., 2] + 13, 8) * frente
+    pts[..., 0] += side * 2.09 * lobo
+    col += lobo[..., None] * [0.166, 0.066, 0.016]
+    col *= 1 - (G(pts[..., 1] + 41, 3.42) * G(pts[..., 2] + 5, 4.21))[..., None] * [0.2, 0.29, 0.31]
+    col += (G(v + 0.23, 0.49) * G(u + 0.42, 0.36) * frente)[..., None] * [0.085, 0.016, 0.005]
+    col *= 1 - (G(anel - 0.92, 0.19) * G(v + 0.34, 0.15) * frente)[..., None] * [0.24, 0.33, 0.29]
+    # Dobra assimétrica da anti-hélice e base curva do trago.
+    xx, yy, ww = pts.transpose(2, 0, 1)
+    rastro = G(anel - 1.23, 0.27) * smooth(0.51, 0.15, u) * smooth(-0.68, -0.29, v) * frente
+    xx += side * 1.11 * rastro
+    ww += 0.16 * rastro
+    col += rastro[..., None] * [0.072, 0.034, 0.012]
+    col *= 1 - (frente * G(anel - 0.84, 0.231) * G(v - 0.07, 0.28))[..., None] * [0.29, 0.42, 0.47]
+    interno = frente * G(v + 0.08, 0.58) * G(u - 0.18, 0.38)
+    col += interno[..., None] * ([0.61, 0.151, 0.065] - col) * 0.27
+    xx += side * 0.41 * G(yy + 39, 5.15) * G(ww + 11, 6.82) * frente
+    xx -= side * 1.17 * G(yy + 26, 8.37) * G(ww + 8, 5.4) * frente
+    xx -= side * 3.81 * smooth(-0.07, -0.79, h) * smooth(-0.04, -0.71, v)
+    # Bordo inferior convexo visto de frente e de três quartos.
+    xx -= side * 1.55 * G(yy + 41, 5.83) * G(ww + 12, 6.81)
+    xx += side * 1.09 * G(yy + 41, 7.13) * G(ww + 23, 6.82)
+    yy -= 1.31 * G(yy + 44, 4.63) * G(ww + 17, 8.91)
+    col *= 1 - (G(yy + 24, 4.2) * G(ww + 16, 4.1) * frente)[..., None] * [0.39, 0.55, 0.56]
+    # Relevo da concha e recorte do lóbulo na união com o rosto.
+    dobra = G(ww + 14 + 0.39 * (yy + 19), 2.17) * G(yy + 20, 8.75) * frente
+    xx += side * 1.29 * dobra
+    col += dobra[..., None] * [0.239, 0.079, 0.033]
+    ww += 1.17 * frente * G(ww + 9, 4.57) * G(yy + 23, 4.41)
+    col *= 1 - (G(ww + 11, 3.01) * G(yy + 24, 3.3) * frente)[..., None] * [0.37, 0.49, 0.52]
+    xx -= side * 1.95 * G(yy + 37, 5.4) * G(ww + 7, 4.31)
+    ww -= 1.49 * G(yy + 39, 5.18) * G(ww + 8, 7.21)
+    yy -= 1.57 * G(yy + 42, 5.13) * G(ww + 18, 7.61)
+    xx -= side * 1.84 * smooth(-0.06, -0.71, h) * smooth(0.29, -0.64, v)
+    # O trago sobrepõe a concha. O lóbulo avança sob a incisura.
+    apoio = smooth(53, 64, side * xx)
+    trago = G(ww + 12.71, 4.78) * G(yy + 22.81, 5.14) * apoio
+    recorte = G(ww + 17.5, 4.62) * G(yy + 27.81, 3.6) * apoio
+    xx += side * (3.24 * trago - 0.87 * recorte)
+    col += trago[..., None] * ([0.959, 0.328, 0.169] - col) * 0.98
+    col *= 1 - recorte[..., None] * [0.48, 0.67, 0.65]
+    curva = G(yy + 38.6, 8.03) * G(ww + 12, 8.1) * apoio
+    xx += side * 0.85 * curva
+    ww += 2.23 * curva
+    yy += 1.39 * G(yy + 48, 4.7) * G(ww + 10, 5.2)
+    col += curva[..., None] * [0.139, 0.045, 0.038]
+    col *= 1 - (G(yy + 38, 7.23) * G(ww + 5, 3.47))[..., None] * [0.36, 0.48, 0.5]
+    # Arco de retorno do lóbulo, incluindo a sombra de contato.
+    arco = G(yy + 41.51, 8.53) * G(ww + 12.4, 9.34)
+    xx += side * 4.22 * arco * apoio
+    ww += 3.78 * arco * apoio
+    yy += 2.56 * G(yy + 48, 6.11) * G(ww + 8, 5.93)
+    col *= 1 - (G(yy + 44, 4.39) * G(ww + 8, 7.21))[..., None] * [0.29, 0.38, 0.41]
+    for _ in range(87):
+        pts[1:-1] += (
+            0.161
+            * smooth(-12, -36, yy[1:-1])[..., None]
+            * (
+                pts[2:]
+                + pts[:-2]
+                + np.roll(pts[1:-1], 1, 1)
+                + np.roll(pts[1:-1], -1, 1)
+                - 4 * pts[1:-1]
+            )
+        )
+    # Distribuir a borda inferior em arco ao redor do centro do lóbulo.
+    yy -= 2.67 * G(yy + 46, 8.2) * G(ww + 17, 11.32)
+    xx -= side * 1.98 * G(yy + 40.5, 6.37) * G(ww + 14, 8.6)
+    ww += 2.26 * G(yy + 39, 6.11) * G(ww + 13, 6.57)
+    col += (G(yy + 38, 7.33) * G(ww + 16, 9.8))[..., None] * ([0.92, 0.349, 0.254] - col) * 0.63
+    col += (G(yy + 26, 7.41) * G(ww + 19, 8.82))[..., None] * ([0.709, 0.217, 0.13] - col) * 0.51
+    col *= 1 - (G(yy + 28.31 + 0.33 * (ww + 16), 1.79) * G(ww + 16, 5.33))[..., None] * [
+        0.37,
+        0.48,
+        0.45,
+    ]
+    xx += side * 1.5 * G(ww + 13.4, 4.91) * G(yy + 23, 4.56) * apoio
+    col += (G(ww + 13.4, 4.20) * G(yy + 23, 4.56) * apoio)[..., None] * [0.158, 0.061, 0.044]
+    # Encaixe da cartilagem no rosto e retorno suave para a nuca.
+    cauda = smooth(-23, -41, yy)
+    xx -= side * cauda * (1.41 * G(ww + 32, 7.33) + 2.46 * smooth(-17, -5, ww))
+    yy += cauda * 3.01 * smooth(-17, -5, ww)
+    ww += 2.31 * G(yy + 40, 5.2) * G(ww + 13, 8.9) * apoio
+    col *= 1 - (G(ww + 5.7, 3.17) * G(yy + 38, 8.8))[..., None] * [0.42, 0.53, 0.54]
+    abertura = G(ww + 17.21, 4.13) * G(yy + 26.12, 5.38) * apoio
+    col += abertura[..., None] * ([0.47, 0.102, 0.054] - col) * 0.84
+    xx += side * 1.24 * G(ww + 15.83, 4.6) * G(yy + 23.45, 5.05) * apoio
+    # Uma calota contínua para o lóbulo. Os pontos do dorso também
+    # participam, para conservar o contorno durante o giro completo.
+    dx, dy, dw = side * xx - 63.8, yy + 36.5, ww + 16.5
+    dist = np.sqrt((dx / 11.76) ** 2 + (dy / 14.89) ** 2 + (dw / 14.89) ** 2)
+    unir = smooth(-25, -41, yy) * smooth(-37, -24, ww) * smooth(40, 49, side * xx)
+    fator = 1 + unir * (1.0 / np.maximum(0.67, dist) - 1.0) * 0.92
+    xx[:] = side * (63.8 + dx * fator)
+    yy[:] = -36.5 + dy * fator
+    ww[:] = -16.5 + dw * fator
+    col += unir[..., None] * ([0.891, 0.281, 0.169] - col) * 0.81
+    for _ in range(98):
+        pts[1:-1] += (
+            0.177
+            * unir[1:-1, ..., None]
+            * (
+                pts[:-2]
+                + pts[2:]
+                + np.roll(pts[1:-1], 1, 1)
+                + np.roll(pts[1:-1], -1, 1)
+                - 4 * pts[1:-1]
+            )
+        )
+    # Sombra curta no limite inferior do trago e separação do lóbulo.
+    sulco = G(ww + 14, 4.1) * G(yy + 29, 2.03) * apoio
+    col *= 1 - sulco[..., None] * [0.54, 0.69, 0.65]
+    xx += side * (0.71 * trago - 1.3 * sulco)
+    xx -= side * 1.54 * G(yy + 24, 13.4) * G(ww + 24, 7.36)
+    col += (G(yy + 39, 8.81) * G(ww + 12, 8.37))[..., None] * [0.119, 0.083, 0.063]
+    yy += 1.21 * smooth(-31, -43, yy) * smooth(-12, -4, ww)
+    # Bordo inferior com transição contínua para a cartilagem frontal.
+    ww += 0.91 * G(yy + 43, 5.3) * G(ww + 12, 6.22)
+    yy -= 1.89 * G(yy + 47, 6.71) * G(ww + 16, 10.5)
+    for _ in range(150):
+        pts[1:-1] += (
+            0.18
+            * smooth(-23, -33, yy[1:-1])[..., None]
+            * (
+                pts[:-2]
+                + pts[2:]
+                + np.roll(pts[1:-1], 1, 1)
+                + np.roll(pts[1:-1], -1, 1)
+                - 4 * pts[1:-1]
+            )
+        )
+    xx += side * 1.48 * G(yy + 40, 6.21) * G(ww + 13, 6.66) * apoio
+    col += (G(yy + 38, 7.91) * G(ww + 15, 9.3))[..., None] * [0.16, 0.069, 0.024]
+    col *= 1 - (G(yy + 28.5, 3.87) * G(ww + 16, 3.6))[..., None] * [0.39, 0.51, 0.46]
+    yy -= 3.87 * G(yy + 46, 9) * G(ww + 15, 16)
+    xx += side * 1.21 * G(yy + 41, 6.8) * G(ww + 15, 8.3)
+    # A base avança para a mandíbula, com contorno arredondado.
+    ww += 3.21 * G(yy + 41.9, 9.81) * G(ww + 13.76, 11.92)
+    xx -= side * 1.38 * G(yy + 38, 8.91) * G(ww + 17, 9.76) * apoio
+    xx += side * 0.84 * G(yy + 33, 7.6) * G(ww + 27, 9.33) * apoio
+    yy += 1.72 * G(yy + 43, 8.9) * smooth(-13, -4, ww)
+    col += (G(yy + 27, 6.21) * G(ww + 18, 5.56))[..., None] * ([0.481, 0.105, 0.046] - col) * 0.77
+    col += (G(yy + 22, 4.6) * G(ww + 12, 3.7))[..., None] * [0.189, 0.061, 0.031]
+    xx += side * 1.43 * G(yy + 40, 8.72) * G(ww + 24, 7.67) * apoio
+    for _ in range(33):
+        pts[1:-1] += (
+            0.17
+            * smooth(-25, -37, yy[1:-1])[..., None]
+            * (
+                pts[:-2]
+                + pts[2:]
+                + np.roll(pts[1:-1], 1, 1)
+                + np.roll(pts[1:-1], -1, 1)
+                - 4 * pts[1:-1]
+            )
+        )
+    # Separar a dobra interna do trago pelo sulco da concha.
+    xx -= side * 1.08 * G(yy + 22, 4.33) * G(ww + 13, 4.26) * apoio
+    xx -= side * 1.96 * G(yy + 42, 5.93) * G(ww + 5, 5.57)
+    xx += side * 1.33 * G(yy + 40, 7.18) * G(ww + 16, 7.32) * apoio
+    col *= 1 - (G(yy + 28, 2.39) * G(ww + 15, 4.16))[..., None] * [0.41, 0.54, 0.59]
+    # Aparar o ponto de encontro do trago, com entrada arredondada.
+    xx -= side * 1.93 * G(yy + 22, 3.96) * G(ww + 14, 3.7) * apoio
+    xx += side * 0.74 * G(yy + 20, 6.33) * G(ww + 15, 5.71) * apoio
+    xx += side * 1.13 * G(yy + 37, 8.39) * G(ww + 23, 8.26) * apoio
+    yy += 3.32 * smooth(-31, -44, yy) * smooth(-16, -4, ww)
+    xx -= side * 3.67 * smooth(-31, -42, yy) * smooth(-15, -4, ww)
+    ww += 1.82 * G(ww + 13, 5.76) * G(yy + 37, 6.36)
+    col += (G(yy + 26, 6.13) * G(ww + 18, 6.14))[..., None] * ([0.593, 0.135, 0.073] - col) * 0.8
+    col *= 1 - (G(yy + 30, 2.26) * G(ww + 14, 3.53))[..., None] * [0.27, 0.41, 0.37]
+    col += (G(yy + 21, 5.19) * G(ww + 11, 4.66))[..., None] * [0.179, 0.078, 0.051]
+    yy -= 1.26 * G(yy + 44, 8.3) * G(ww + 17, 10)
+    # Conservar a curvatura do bordo ao girar a cabeça.
+    for _ in range(50):
+        pts[1:-1] += (
+            0.17
+            * smooth(-24, -37, yy[1:-1])[..., None]
+            * (
+                pts[:-2]
+                + pts[2:]
+                + np.roll(pts[1:-1], 1, 1)
+                + np.roll(pts[1:-1], -1, 1)
+                - 4 * pts[1:-1]
+            )
+        )
+    yy -= 1.91 * G(yy + 46, 8.6) * G(ww + 16, 10.5)
+    ww += 1.67 * G(yy + 41, 7.11) * G(ww + 12, 9.14)
+    xx += side * 0.81 * G(yy + 41, 7.6) * G(ww + 17, 8.84) * apoio
+    col *= 1 - (G(yy + 45, 3.34) * G(ww + 9, 5.11))[..., None] * [0.17, 0.27, 0.26]
     z.grid("Orelha" + str(side), pts, "Pele", True, col=col, flip=side < 0)
 
 
@@ -203,7 +469,7 @@ def ajustar(name, pts, col, material):
         pts = pivot + (pts - pivot) * [0.887, 0.89, 1]
     elif name.startswith("Brilho"):
         pivot = pts.mean(axis=(0, 1))
-        pts = pivot + (pts - pivot) * [0.91, 0.86, 1] + [3.56, 0.08, 0.07]
+        pts = pivot + (pts - pivot) * [1.34, 1.26, 1] + [3.56, 0.08, 0.07]
     pts, col = modelar_peca(name, pts, col, material)
     x, y, w = pts.transpose(2, 0, 1)
     if not name.startswith(("Orelha", "Pescoco")):
@@ -227,8 +493,8 @@ def ajustar(name, pts, col, material):
                 w += 1.24 * maca
         if expressao == "susto":
             # Relaxar as linhas do sorriso além da boca aberta.
-            faixa = smooth(21, 33, abs(x)) * G(y + 47, 6.4) * smooth(12, 42, w)
-            for _ in range(65):
+            faixa = smooth(19.3, 28, abs(x)) * G(y + 47, 9.1) * smooth(12, 42, w)
+            for _ in range(120):
                 w += 0.19 * faixa * (np.roll(w, 1, 0) + np.roll(w, -1, 0) - 2 * w)
         if expressao in ("repouso", "piscar"):
             # O fundo da boca já está recolhido no repouso, para que a
@@ -279,24 +545,30 @@ def ajustar(name, pts, col, material):
         superficies[expressao] = pts, col
     elif name.startswith("Globo"):
         nasal = G(abs(x) - 13, 6)
-        col *= 1 - (G(y - 1.5, 6.32) + 0.69 * nasal)[..., None] * [0.24, 0.216, 0.177]
+        col *= 1 - (G(y - 1.5, 6.32) + 0.69 * nasal)[..., None] * [0.37, 0.346, 0.31]
         col *= [0.935, 0.965, 0.983]
     elif name.startswith("Sobrancelha"):
         pele, cor = superficies[expressao]
         t = np.linspace(0, 1, w.shape[1])[None, :]
         # A raiz dos fios afina antes do nariz e se alonga junto à têmpora.
         linha = y.mean(axis=0, keepdims=True)
-        y[:] = linha + (y - linha) * (0.37 + 0.62 * smooth(0, 0.31, t))
+        y[:] = linha + (y - linha) * (0.74 + 0.25 * smooth(0, 0.31, t))
         tom = np.stack([z.testa(pele, x, y, cor[..., k]) for k in range(3)], -1)
         mix = smooth(-0.022, 0.181, t) * smooth(1, 0.829, t)
         margem = np.sin(np.linspace(0, np.pi, len(w))[:, None])
         y += 0.31 * (1 - 2 * margem) * G(t - 0.17, 0.22)
-        y -= 2.31 * smooth(0.71, 1, t)
-        y += 1.74 * G(t - 0.73, 0.139)
-        y += 0.113 * np.sin(0.42 * x) - 1.57 - 0.63 * np.sign(x)
+        y += 0.61 * smooth(0.71, 1, t)
+        y += 1.07 * G(t - 0.69, 0.21)
+        y += 0.113 * np.sin(0.42 * x) - 1.57 - 0.21 * np.sign(x)
         # Apoiar a sobrancelha na testa após conformar o arco.
         base = z.testa(pele, x, y)
-        w[:] = base + 0.64 * margem**1.18 - 0.056
+        w[:] = (
+            base
+            + 0.82 * margem**1.19
+            - 0.102
+            + 0.13 * np.sin(91 * t + 1.1 * y)
+            + 0.09 * np.sin(167 * t - 0.22 * y)
+        )
         fibra = (
             (89 * t + 34 * t * t)
             + (1.81 - 0.91 * t) * y
@@ -311,13 +583,13 @@ def ajustar(name, pts, col, material):
         )
         # Variar o comprimento e a inclinação dos fios em grupos.
         fibra = np.sin(7 * t + 1.21 * y + 0.23 * x) + 0.43 * np.sin(33 * t + 0.72 * y)
-        fio = 0.47 * fio + 0.53 * (
+        fio = 0.32 * fio + 0.68 * (
             0.98
             + 0.18 * np.cos(55 * t + 1.29 * y + 0.89 * fibra)
             + 0.22 * np.sin(0.91 * x - 0.39 * y + 0.9 * fibra)
         )
-        cor_pelo = col * 0.09 + np.array([0.218, 0.077, 0.032]) * fio[..., None]
-        col[:] = tom + (margem**0.46 * (0.103 + 0.897 * mix))[..., None] * (cor_pelo - tom)
+        cor_pelo = col * 0.09 + np.array([0.207, 0.067, 0.031]) * fio[..., None]
+        col[:] = tom + (margem**0.35 * (0.225 + 0.775 * mix))[..., None] * (cor_pelo - tom)
     elif name.startswith("Pálpebra"):
         # Dissolver a margem externa na superfície já transformada do rosto.
         pele, cor = superficies[expressao]
@@ -335,12 +607,12 @@ def ajustar(name, pts, col, material):
         w -= smooth(24, 36, i) * 0.36
         if name.startswith("Pálpebra-1"):
             w -= 0.87 * G(i - 14, 6.1) * smooth(16, 34, abs(j - 45))
-            w += 0.49 * G(i - 9, 6.28) * G(j - 45, 25)
+            w += 0.19 * G(i - 9, 7.13) * G(j - 45, 31)
         pigmento = np.stack([z.testa(pele, x, y, cor[..., k]) for k in range(3)], -1)
-        col += smooth(3, 14, i)[..., None] * (pigmento - col)
+        col += smooth(2, 10, i)[..., None] * (pigmento - col)
         if name.startswith("Pálpebra-1"):
             col *= 1 - (G(i - 11, 6.82) * G(j - 45, 29))[..., None] * [0.012, 0.037, 0.026]
-            w += 0.37 * G(i - 13, 6.1) * G(j - 45, 24)
+            w += 0.12 * G(i - 13, 6.1) * G(j - 45, 29)
             w -= smooth(11, 22, i) * 0.38
             # A maçã sobe com o sorriso. Encurtar a dobra à medida que a
             # margem inferior avança, preservando o contato com a córnea.
@@ -349,9 +621,32 @@ def ajustar(name, pts, col, material):
                 w -= 2.56 * smooth(18, 32, abs(j - 45)) * smooth(1, 7, i)
                 apoio = base + 3.54 * G(j - 45, 19.33) * G(i - 5, 9.1) - 0.36
                 w += smooth(6, 16, i) * smooth(25, 19, i) * (apoio - w)
+        if name.startswith("Pálpebra-1") and expressao == "susto":
+            w += 0.25 * G(i - 12, 8.36) * G(j - 45, 31)
+        if expressao == "susto" or (expressao == "piscar" and name.startswith("Pálpebra-1")):
+            apoio = smooth(14, 27, i)
+            w += 0.53 * apoio * (base - 0.22 - w)
+        if name.startswith("Pálpebra1") and expressao == "piscar":
+            w += 1.77 * G(i - 14, 8.3) * G(j - 45, 26)
         if name.startswith("Pálpebra1"):
             w += 0.21 * G(i - 10, 5) * G(abs(x) - 33, 7)
         col *= 1 - (G(np.abs(x) - 12.44, 2.92) * G(y + 7, 6.4))[..., None] * [0.39, 0.51, 0.48]
+        # Transição tangente da dobra para a superfície orbital.
+        transicao = smooth(10, 25, i) * smooth(36, 26, i) + smooth(21, 36, abs(j - 45)) * smooth(
+            4, 12, i
+        )
+        if name.startswith("Pálpebra-1"):
+            w -= 0.14 * smooth(13, 22, i) * np.minimum(1, transicao) * np.maximum(0, w - base)
+        # Fazer o retorno da dobra tangenciar a órbita.
+        faixa = smooth(13, 26, i) * smooth(15, 20, abs(x))
+        if name.startswith("Pálpebra-1"):
+            w += faixa * 0.81 * (base - 0.06 - w)
+        else:
+            w += faixa * 0.31 * (base - 0.06 - w)
+    # Manter a superfície de apoio local das pálpebras independente
+    # da transformação final, compartilhada por todas as peças.
+    pts = pts.copy()
+    acabamento.projetar(name, *pts.transpose(2, 0, 1), col, expressao)
     return pts, col
 
 
@@ -367,11 +662,23 @@ def modelar_peca(name, pts, col, material):
             w += 19.75
         elif expressao in ("repouso", "piscar"):
             # As arcadas permanecem próximas da face interna dos lábios.
-            w += 15.1
-            y += -7.4 if topo else 4.8
+            w += 14.51 + 3.48 * G(abs(x) - 14, 7.3)
+            y += -9.74 if topo else 5.97
         elif expressao == "fala":
             y += -3.6 if topo else 5.1
             w += 18.24
+        # Alinhar os incisivos na transição entre arcadas. O peso das
+        # chaves desloca a borda de contato junto com os cantos da boca.
+        if expressao == "sorriso":
+            y -= 2.91 * G(x, 18) + 0.84
+            w -= smooth(18, 28, np.abs(x)) * 2.23
+            w += 1.61 * G(abs(x) - 14, 6.7)
+        if expressao == "esforco":
+            y += 2.11 * G(x, 12) - 0.0012 * x * x
+        if expressao in ("repouso", "piscar"):
+            sulco = G(np.sin(x * 0.389), 0.147)
+            col *= 1 - sulco[..., None] * [0.119, 0.128, 0.133]
+            col *= np.array([0.894, 0.847, 0.794]) if topo else np.array([0.69, 0.625, 0.581])
         if expressao == "esforco":
             y += 1.01
             w -= 0.49
@@ -485,7 +792,7 @@ def modelar_peca(name, pts, col, material):
             w -= 0.65 * G(y + 14, 6.3) * G(x, 8) * smooth(62, 78, w)
             # Costurar o fim da comissura às duas metades da bochecha.
             for dim in (w, y, x):
-                for _ in range(29):
+                for _ in range(16):
                     dim[44:89] += (
                         0.221
                         * G(np.arange(44, 89)[:, None] - 65.5, 14)
@@ -667,7 +974,7 @@ def modelar_peca(name, pts, col, material):
     # O arco das pálpebras percorre uma corda na interpolação linear.
     # Recolher a córnea junto com a íris evita que o reflexo atravesse a pele.
     if expressao == "piscar" and name.startswith(("Globo", "Brilho", "Pupila", "Íris")):
-        w -= 4.44
+        w -= 6.17
     if expressao in ("sorriso", "esforco") and name.startswith(("Globo", "Brilho", "Pupila", "Íris")):
         w -= 2.83
     acabamento.rosto(name, x, y, w, col, material, expressao)
@@ -707,9 +1014,9 @@ def exportar():
     # Variação gradual do apoio sob o maxilar, com a nuca em curva.
     rows = [
         (-127, 23, 1, 0.27),
-        (-104, 23.5, 3, 0.63),
-        (-96, 23.1, 3.4, 0.58),
-        (-92, 23.44, 3.8, 0.43),
+        (-104, 24.1, 3, 0.63),
+        (-96, 25.3, 3.4, 0.58),
+        (-92, 25.5, 3.8, 0.43),
         (-86, 25.35, 4.6, 0.31),
         (-80, 27.5, 3.94, 0.318),
         (-75, 29.16, 3.14, 0.362),
@@ -726,7 +1033,7 @@ def exportar():
     # Curva posterior tangente ao occipital. Interpolar a nuca até a gola
     # sem deslocar a borda anterior, já ajustada ao maxilar.
     nuca = smooth(0, -1, np.cos(t))[None, :]
-    perfil = np.array([-27.4, -26.2, -25.8, -25.9, -26.72, -28.93, -31.68, -35.62, -41.18, -44.61])
+    perfil = np.array([-15.2, -16.5, -20.9, -23.1, -25.71, -28.93, -31.68, -35.62, -41.18, -44.61])
     pts[..., 2] += nuca * (perfil - pts[:, 32, 2])[:, None]
     cor = np.broadcast_to(np.array(z.rgba("ce8668")[:3]), pts.shape).copy()
     cor *= np.array([tom for _, _, _, tom in rows])[:, None, None]
@@ -779,20 +1086,20 @@ def integrar_nuca():
         raio = np.hypot(x, w)
         peso = (
             smooth(22, 35, raio)
-            * smooth(53, 40, raio)
+            * smooth(62, 43, raio)
             * smooth(-48, -66, y)
-            * smooth(-96, -83, y)
+            * smooth(-99, -87, y)
             * smooth(15, -4, w)
         )
         tinta = malha.color_attributes["Cor"].data
         rgba = np.empty(len(tinta) * 4, dtype="f")
         tinta.foreach_get("color", rgba)
         rgb = rgba.reshape(-1, 4)[:, :3]
-        tom = (0.23 + 0.296 * smooth(-91, -59, y)) * (1 - 0.23 * smooth(-28, 8, w))
+        tom = (0.371 + 0.21 * smooth(-91, -59, y)) * (1 - 0.23 * smooth(-28, 8, w))
         rgb += peso[:, None] * (tom[:, None] * [1, 0.364, 0.214] - rgb)
         tinta.foreach_set("color", rgba)
         n = np.array([v.normal[:] for v in malha.vertices])
-        inclinacao = 0.16 + 0.71 * smooth(-84, -58, y)
+        inclinacao = 0.21 + 0.53 * smooth(-84, -58, y)
         alvo = np.column_stack([x, -w, -inclinacao * raio])
         alvo /= np.maximum(0.0001, np.linalg.norm(alvo, axis=1))[:, None]
         n += peso[:, None] * (alvo - n)
@@ -826,9 +1133,16 @@ def difusa():
             livre = G(y + 13.6, 10.25) * G(abs(x) - 27, 19) * smooth(29, 57, w)
             f = (f * (1 - 0.94 * livre))[:, None]
         if o.name.startswith("Orelha"):
-            f = 0.34
-        if o.name.startswith("Pálpebra-1"):
+            f = 0.27
+        if o.name.startswith("Pálpebra"):
             f = 0
+            # A mesma cor acompanha a pele na abertura e no piscar.
+            pigmento = a.reshape(-1, 91, 4)
+            i, j = np.indices(pigmento.shape[:2])
+            borda = smooth(1, 10, i) * smooth(36, 25, i)
+            pigmento[..., :3] += borda[..., None] * ([0.801, 0.294, 0.181] - pigmento[..., :3]) * 0.71
+            pigmento[..., :3] += smooth(29, 45, np.abs(j - 45))[..., None] * [0.079, 0.037, 0.022]
+            pigmento[..., :3] *= 1 - (G(i - 2, 2.4) * G(j - 45, 35))[..., None] * [0.078, 0.128, 0.14]
         a.reshape((-1, 4))[:, :3] *= np.clip(1 - f + v * f, 0.26, 1.42)
         c.data.foreach_set("color", a)
 

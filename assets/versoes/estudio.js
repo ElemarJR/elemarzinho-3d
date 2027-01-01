@@ -83,7 +83,7 @@ for (const b of seletores)
 async function carregar(fight) {
   const [g, arma] = await Promise.all([
     gltf.loadAsync(
-      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil95' : 'modelo/elemarzinho_leve.glb',
+      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil135' : 'modelo/elemarzinho_leve.glb',
     ),
     gltf.loadAsync(fight ? 'modelo/fight/marcador.glb' : 'modelo/marcador.glb'),
   ]);
@@ -93,10 +93,11 @@ async function carregar(fight) {
     fill = new T.DirectionalLight(0xffe3d7, 1.31),
     rim = new T.DirectionalLight(0xa6cfff, 2.1);
   if (fight) {
-    luz.intensity = 1.51;
+    luz.intensity = 1.39;
     fill.intensity = 0.6;
-    rim.intensity = 2.07;
-    luz.color.setHex(0xfff4ea);
+    rim.intensity = 2.26;
+    rim.color.setHex(0xdfdcff);
+    luz.color.setHex(0xfff8f5);
     fill.color.setHex(0xdbe3ff);
     cena.add(new T.HemisphereLight(0xf4f6ff, 0xffecf1, 0.78));
   }
@@ -106,7 +107,7 @@ async function carregar(fight) {
     fill.position.set(-3.1, 1.77, 3.58);
   }
   if (!fight) fill.position.set(-4, 2, -1);
-  rim.position.set(fight ? -3.1 : 2, 3, -3);
+  rim.position.set(fight ? -3.7 : 2, 3, -3);
   luz.castShadow = true;
   luz.shadow.mapSize.set(1536, 1536);
   Object.assign(luz.shadow.camera, { left: -1.25, right: 1.25, top: 2.3, bottom: -0.69, near: 0.2, far: 12 });
@@ -129,25 +130,25 @@ async function carregar(fight) {
         if (o.material.name === 'Esclera') o.material.roughness = 0.32;
         if (o.material.name === 'Castanho') o.material.roughness = 0.29;
         if (o.material.name === 'Aço') {
-          o.material.color.setHex(0xb8bbc1);
-          o.material.roughness = 0.43;
+          o.material.color.setHex(0xdedfe2);
+          o.material.roughness = 0.34;
         }
         if (o.material.name === 'Armação') {
           o.material.color.setHex(0x0a0a0d);
-          o.material.roughness = 0.234;
+          o.material.roughness = 0.222;
           // Faixa de reflexão da janela de cima sobre o acetato polido.
           o.material.onBeforeCompile = (shader) => {
             shader.fragmentShader = shader.fragmentShader.replace(
               '#include <opaque_fragment>',
               `vec3 reflexo = reflect(-normalize(vViewPosition),normal);
                float janela = exp(-pow(abs((reflexo.y-.63)/.225),2.)) * smoothstep(-.42,.41,reflexo.z);
-               outgoingLight += vec3(.148,.169,.19)*janela + vec3(.014,.018,.026)*pow(1.-max(0.,dot(normal,normalize(vViewPosition))),2.);
+               outgoingLight += vec3(.138,.151,.176)*janela + vec3(.073,.079,.086)*exp(-pow(abs((reflexo.y+.72)/.13),2.))*smoothstep(-.33,.54,reflexo.z) + vec3(.014,.018,.026)*pow(1.-max(0.,dot(normal,normalize(vViewPosition))),2.);
                #include <opaque_fragment>`,
             );
           };
         }
         if (o.material.name === 'Pele') {
-          o.material.roughness = 0.554;
+          o.material.roughness = 0.54;
           // Textura fina ancorada à superfície em repouso, sem deslizar ao girar.
           o.material.onBeforeCompile = (shader) => {
             shader.vertexShader =
@@ -159,28 +160,49 @@ async function carregar(fight) {
             shader.fragmentShader =
               `
               varying vec3 peleLocal;
+              float gauss(float x) {return exp(-x*x);}
               float grao(vec3 p){
                 p=fract(p*vec3(.1031,.1030,.0973));
                 p+=dot(p,p.yxz+33.33);
                 return fract((p.x+p.y)*p.z);
               }
             ` +
-              shader.fragmentShader.replace(
-                '#include <color_fragment>',
-                `
+              shader.fragmentShader
+                .replace(
+                  '#include <color_fragment>',
+                  `
               #include <color_fragment>
+              // Vincos em coordenadas locais de repouso, sob luz rasante.
+              vec3 p=peleLocal/.004044;
+              float a=abs(p.x);
+              float frente=smoothstep(16.,47.,p.z);
+              float t=p.y-36.52+2.35*gauss(a/15.)-2.38*gauss((a-31.)/14.)+.012*pow(max(a-29.,0.),2.);
+              float testa=frente*(1.-smoothstep(39.,55.,a));
+              float sulco=gauss(t/.48)+gauss((t-8.16)/.49);
+              float bordaLuz=gauss((t+.78)/.73)+gauss((t-7.38)/.75);
+              diffuseColor.rgb*=1.+testa*(.069*bordaLuz-.146*sulco);
+              float orbita=frente*gauss((a-27.)/21.)*gauss((p.y+3.)/12.);
+              diffuseColor.rgb*=1.-orbita*vec3(.063,.119,.127);
+              float asa=smoothstep(64.,77.,p.z)*gauss((a-11.8)/3.8)*gauss((p.y+33.41-.35*(a-12.))/.77);
+              diffuseColor.rgb*=1.-asa*vec3(.21,.31,.28);
               float poro=grao(floor(peleLocal*695.0))-.5;
               float pele=poro*.51 + .36*(grao(floor(peleLocal*259.0))-.5)
                          + .31*(grao(floor(peleLocal*134.0))-.5);
-              diffuseColor.rgb*=vec3(.963,1.026,1.059)+pele*vec3(.108,.143,.172)*(.72+.54*grao(floor(peleLocal*39.)));
+              diffuseColor.rgb*=vec3(.923,1.003,1.034)+pele*vec3(.108,.143,.172)*(.43+.98*grao(floor(peleLocal*35.)));
             `,
-              ).replace(
-                '#include <opaque_fragment>',
-                `// Difusão quente em ângulos rasantes da pele.
+                )
+                .replace(
+                  '#include <opaque_fragment>',
+                  `// Difusão quente em ângulos rasantes da pele.
                  float borda = 1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-                 outgoingLight += diffuseColor.rgb * vec3(.19,.105,.065) * borda * borda;
+                 float orelha=smoothstep(.24,.29,abs(peleLocal.x))*(1.-smoothstep(-.02,.04,peleLocal.z));
+                 outgoingLight=mix(outgoingLight, outgoingLight*vec3(.95,.897,.88)+vec3(.021,.0,.0),orelha);
+                 outgoingLight.b = min(outgoingLight.b,mix(outgoingLight.b,outgoingLight.g*.67,orelha));
+                 outgoingLight += diffuseColor.rgb * vec3(.137,.078,.05) * borda * borda;
+                 float lateral=pow(borda,2.25)*smoothstep(.37,.89,-normal.x);
+                 outgoingLight+=lateral*vec3(.061,.059,.067)*smoothstep(.014,.072,abs(peleLocal.x))*smoothstep(.0,.084,peleLocal.z);
                  #include <opaque_fragment>`,
-              );
+                );
           };
         }
         o.castShadow = false;
@@ -307,7 +329,7 @@ async function trocar(fonte) {
     controles.disabled = est;
     controle('baixarPose').href = est
       ? 'modelo/fight/zero/Elemarzinho-Zero.glb'
-      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil95';
+      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil135';
 
     dados.forEach((d) => d.pose());
     tempo = 0;
