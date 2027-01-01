@@ -124,8 +124,14 @@ function mostrarCabeca() {
 }
 const ordem = [199, 315, 181, 589, 703];
 const selecao = { value: new T.Vector4() };
+const reflexos = new Set();
 function sync() {
   scene.environment = ambientes[pose] ?? base;
+  for (const material of reflexos) {
+    material.color.setHex(pose === 181 ? 0xc1c8ce : 0xffffff);
+    material.emissive.setRGB(1, 1, 1);
+    material.emissiveIntensity = pose === 181 ? 0.23 : 0.8;
+  }
   janela.intensity = pose === 181 ? 0.65 : pose === 199 ? 0.72 : pose === 589 ? 0.98 : 1.206;
   const indice = ordem.indexOf(pose);
   selecao.value.set(...[0, 1, 2, 3].map((i) => Number(indice === i)));
@@ -177,6 +183,7 @@ new GLTFLoader().load(
     mixer = new T.AnimationMixer(g.scene);
     g.scene.traverse((o) => {
       if (o.isMesh) {
+        if (o.material.name === 'Luz') reflexos.add(o.material);
         // Oclusão gravada nos vértices no Blender. A luz continua acompanhando a vista.
         if (o.geometry.hasAttribute('_luz0') && o.geometry.hasAttribute('_luz1')) {
           o.material = o.material.clone();
@@ -219,7 +226,7 @@ new GLTFLoader().load(
                   '#include <color_vertex>',
                   [
                     '#include <color_vertex>',
-                    'vColor.rgb=mix(vColor.rgb,_luz1.yzw,selecaoLuz.z);',
+                    ...(dentes ? [] : ['vColor.rgb=mix(vColor.rgb,_luz1.yzw,selecaoLuz.z);']),
                     'vColor.rgb=mix(vColor.rgb,_tom589.rgb,selecaoLuz.w);',
                   ].join('\n'),
                 );
@@ -241,15 +248,16 @@ new GLTFLoader().load(
                 '#include <emissivemap_fragment>',
                 `
     #include <emissivemap_fragment>
-    totalEmissiveRadiance=mix(totalEmissiveRadiance,diffuseColor.rgb*.074,selecaoLuz.x);
+    totalEmissiveRadiance=mix(totalEmissiveRadiance,diffuseColor.rgb*.074,selecaoLuz.x+selecaoLuz.w);
    `,
               );
             if (dentes)
               shader.fragmentShader = shader.fragmentShader.replace(
                 '#include <opaque_fragment>',
                 `
-    // Luz rebatida na junção das arcadas do sorriso.
-    outgoingLight += selecaoLuz.x*((.108+.187*(1.-visibilidade))*diffuseColor.rgb-.27*outgoingLight);
+    // Luz rebatida entre as arcadas.
+    outgoingLight += selecaoLuz.w*((.22+.205*(1.-visibilidade))*diffuseColor.rgb-.305*outgoingLight);
+    outgoingLight += selecaoLuz.x*((.194+.17*(1.-visibilidade))*diffuseColor.rgb-.372*outgoingLight);
     #include <opaque_fragment>
    `,
               );
@@ -262,7 +270,7 @@ new GLTFLoader().load(
     outgoingLight += selecaoLuz.x*(protegido*(.135*diffuseColor.rgb-.32*reflectedLight.indirectSpecular)-.045*outgoingLight-.22*reflectedLight.indirectSpecular-.53*reflectedLight.directSpecular);
     // Comprimir suavemente as altas luzes do rosto.
     outgoingLight *= 1.-.155*selecaoLuz.x*smoothstep(.34,1.28,outgoingLight.r);
-    outgoingLight += selecaoLuz.z*protegido*(.179*diffuseColor.rgb-.50*reflectedLight.indirectSpecular);
+    outgoingLight += selecaoLuz.z*protegido*(.128*diffuseColor.rgb-.54*reflectedLight.indirectSpecular);
     #include <opaque_fragment>
    `,
               );

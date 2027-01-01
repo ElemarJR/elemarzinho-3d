@@ -32,7 +32,7 @@ def validar(arquivo):
     nos = gltf["nodes"]
     # Os primeiros quatro canais trazem a oclusão de 199, 315, 181 e 589.
     # O quinto valor cobre 703. O restante guarda as cores das arcadas
-    # no sorriso ou as do rosto no susto e no mergulho.
+    # no sorriso e no mergulho ou as do rosto no susto e no mergulho.
     for m in malhas:
         if not m["name"].startswith(
             ("Rosto", "Dentes", "Pálpebra", "Orelha", "Sobrancelha", "Globo", "Íris")
@@ -41,9 +41,7 @@ def validar(arquivo):
         atributos = m["primitives"][0]["attributes"]
         total = gltf["accessors"][atributos["POSITION"]]["count"]
         canais = []
-        blocos = ("_LUZ0", "_LUZ1")
-        if not m["name"].startswith("Dentes"):
-            blocos += ("_TOM589",)
+        blocos = ("_LUZ0", "_LUZ1", "_TOM589")
         for nome in blocos:
             a = gltf["accessors"][atributos[nome]]
             assert a["type"] == "VEC4" and a["componentType"] == 5121 and a["normalized"]
@@ -53,8 +51,9 @@ def validar(arquivo):
             inicio = bloco["byteOffset"]
             canais.extend(bytes(dados[inicio + i : inicio + 4 * total : 4]) for i in range(4))
         if m["name"].startswith("Dentes"):
-            # As duas fileiras recebem tons próprios no quadro 199.
-            assert all(min(c) < max(c) for c in canais[5:8]), m["name"]
+            # As duas arcadas têm gradientes independentes no sorriso e no mergulho.
+            assert all(min(c) < max(c) for c in canais[5:11]), m["name"]
+            assert canais[5:8] != canais[8:11], m["name"]
             assert sum(canais[5]) > sum(canais[6]) > sum(canais[7]) > 0
         if m["name"] == "Rosto":
             assert all(min(c) < max(c) for c in canais[:11])

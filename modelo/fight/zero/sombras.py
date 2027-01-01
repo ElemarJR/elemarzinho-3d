@@ -100,6 +100,7 @@ def bake(cena, gltf, data, quadros):
             blocos["_LUZ1"][:, 1:] = pigmento(camadas, "Sorriso", len(valores))
         elif "Susto" in camadas:
             blocos["_LUZ1"][:, 1:] = pigmento(camadas, "Susto", len(valores))
+        if "Mergulho" in camadas:
             blocos["_TOM589"] = np.full((len(valores), 4), 255, dtype="u1")
             blocos["_TOM589"][:, :3] = pigmento(camadas, "Mergulho", len(valores))
         for atributo, bloco in blocos.items():
