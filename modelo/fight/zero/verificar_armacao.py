@@ -1,9 +1,10 @@
-"""Confere as superfícies dos dois aros e da ponte contra a malha animada do rosto."""
+"""Confere a armação, os rebites e o acabamento do nariz em cada expressão."""
 
 import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 
@@ -25,7 +26,25 @@ def verificar(arquivo):
             parte = superficie(cena.objects[nome], grafo)
             colisao = parte.overlap(face)
             assert not colisao, f"Quadro {quadro}, {nome} cruza o rosto em {len(colisao)} pares de faces"
-        print(f"Quadro {quadro} sem interseção dos dois aros e da ponte com o rosto.")
+        rig = next(o for o in cena.objects if o.type == "ARMATURE")
+        frente = (rig.matrix_world @ rig.pose.bones["Cabeca"].matrix).to_3x3() @ Vector((0, -1, 0))
+        frente.normalize()
+        for lado in ("-1", "1"):
+            nome = f"Rebite{lado}"
+            haste = superficie(cena.objects[f"Haste{lado}"], grafo)
+            rebite = superficie(cena.objects[nome], grafo)
+            assert haste.overlap(rebite), f"Quadro {quadro}, {nome} sem contato com a superfície da haste"
+            # Um ponto frontal do rebite precisa ficar exposto acima da dobradiça.
+            obj = cena.objects[nome].evaluated_get(grafo)
+            topo = max((obj.matrix_world @ v.co for v in obj.data.vertices), key=frente.dot)
+            assert haste.ray_cast(topo, frente)[0] is None, (
+                f"Quadro {quadro}, {nome} encoberto pela haste"
+            )
+            # Nessas duas poses a própria pele forma o sulco da asa.
+            if quadro in (199, 589):
+                narina = superficie(cena.objects[f"Narina{lado}"], grafo)
+                assert not narina.overlap(face), f"Quadro {quadro}, Narina{lado} atravessa o rosto"
+        print(f"Quadro {quadro} verificado com a armação e os rebites nas posições da pose.")
 
 
 if __name__ == "__main__":

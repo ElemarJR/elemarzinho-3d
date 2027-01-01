@@ -1,4 +1,4 @@
-"""Confere a visibilidade dos dentes em cinco ângulos da cabeça no Blender."""
+"""Confere a visibilidade dos dentes em 35 ângulos da cabeça no Blender."""
 
 import sys
 from math import cos, radians, sin
@@ -48,7 +48,7 @@ def conferir(arquivo):
         )
         for nome in ("Dentes-1", "Dentes1"):
             dentes = pontos(nome)
-            for angulo in (0, -45, 45, -75, 75):
+            for angulo in range(-85, 86, 5):
                 direcao = Vector((sin(radians(angulo)), cos(radians(angulo)), 0))
                 visiveis = 0
                 for indice, v in enumerate(dentes):
@@ -72,7 +72,7 @@ def conferir(arquivo):
                             )
                 if not angulo or quadro in (181, 703):
                     assert (visiveis > 0) == (quadro in (199, 315, 589)), (quadro, nome, angulo, visiveis)
-        print(f"Quadro {quadro} verificado em cinco ângulos.")
+        print(f"Quadro {quadro} verificado em 35 ângulos.")
 
 
 if __name__ == "__main__":

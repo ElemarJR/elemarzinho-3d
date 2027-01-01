@@ -20,7 +20,7 @@ orbit.enablePan = true;
 render.shadowMap.enabled = true;
 render.shadowMap.type = T.PCFShadowMap;
 render.shadowMap.autoUpdate = false;
-// Reconstruir no ambiente de reflexão os sete discos de luz do gerador.
+// Reconstruir no ambiente de reflexão os discos de luz do gerador.
 // As posições estão em unidades do desenho e os diâmetros em metros.
 function estudio(quadro) {
   const susto = quadro === 181,
@@ -44,18 +44,20 @@ function estudio(quadro) {
     disco(-197, 564, 607, 32, 2.16, 1, 0.89, 0.84);
     disco(540, 185, 365, 14, 2.4, 1, 0.89, 0.85);
     disco(-516, 166, 584, 74, 2.26, 1, 0.874, 0.76);
-    disco(-24, 710, -117, 61, 0.99, 1, 0.95, 0.93);
-    disco(572, 586, -246, 154, 0.97, 1, 0.793, 0.34);
+    disco(-24, 710, -117, 33, 0.99, 1, 0.95, 0.93);
+    disco(572, 586, -246, 179, 0.97, 1, 0.793, 0.34);
     disco(-96, 690, 334, 19, 1.71, 1, 0.937, 0.965);
     disco(615, -47, -211, 24, 3.28, 0.97, 0.89, 0.9);
   } else {
-    disco(-140, 10, 700, mergulho ? 52 : sorriso ? 45 : 39, 3.1, 1, 0.943, 0.91);
+    disco(-140, 10, 700, mergulho ? 56 : sorriso ? 51 : 39, 3.1, 1, 0.943, 0.91);
     disco(-197, 564, 607, sorriso || mergulho ? 51 : 62, 2.16, 1, 0.89, 0.84);
-    disco(540, 185, 365, mergulho ? 41 : sorriso ? 13 : 21, 2.4, 1, 0.89, 0.85);
-    disco(474, 687, -24, mergulho ? 140 : sorriso ? 211 : 179, 1.59, 1, 0.824, 0.572);
+    disco(540, 185, 365, mergulho ? 33 : sorriso ? 11 : 21, 2.4, 1, 0.89, 0.85);
+    disco(474, 687, -24, mergulho ? 113 : sorriso ? 134 : 179, 1.59, 1, 0.824, 0.572);
     disco(-96, 690, 334, 37, 1.56, 1, 0.937, 0.965);
     disco(615, -47, -211, 37, 3.28, 0.97, 0.89, 0.9);
   }
+  if (susto || sorriso || mergulho) disco(-26, 639, -15, susto ? 30 : sorriso ? 25 : 17, 0.67, 1, 0.91, 0.91);
+  if (sorriso) disco(539, 512, -278, 86, 0.78, 1, 0.819, 0.32);
   disco(-560, 300, -480, susto ? 50 : sorriso ? 46 : mergulho ? 64 : 94, 2.65, 0.68, 0.75, 1);
   const pmrem = new T.PMREMGenerator(render);
   const mapa = pmrem.fromScene(ambiente, 0, 0.1, 15).texture;

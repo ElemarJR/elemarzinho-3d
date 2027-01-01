@@ -4,11 +4,21 @@ Modelo independente com cinco poses reconstruídas a partir dos quadros do víde
 
 [Comparação dos rostos](rostos.png) · [Corpo inteiro](poses.png) · [Giro no navegador](giro.png) · [Cena do Blender](Elemarzinho-Zero.blend) · [Modelo 3D](Elemarzinho-Zero.glb)
 
+## Expressão e contorno do rosto
+
+[Vídeo e duas revisões do Blender](ampla.png) · [Mergulho em quatro ângulos](perfis589.png)
+
+A comparação mantém o enquadramento de cada quadro. No susto, observe a abertura da boca e a transição da mandíbula para o queixo. No sorriso, acompanhe as pálpebras inferiores e as bochechas. No mergulho, veja a forma da lente próxima e o encaixe do queixo quando a cabeça gira. As quatro vistas de inspeção usam a mesma pose do modelo. O vídeo mostra apenas o ângulo da primeira prancha.
+
 ## Nariz e dentes no sorriso e no mergulho
+
+[Vídeo, Blender e navegador](visao.png) · [Curvas dos sorrisos](arcadas.png) · [Incisivos de perfil](incisivos.png) · [Perfis no Blender e no navegador](perfis199.png)
+
+No quadro 199, a altura dos incisivos varia ao longo da arcada. O recuo no centro mantém a borda dos dentes dentro da abertura dos lábios. As vistas a 80° e 85° dos dois lados mostram essa relação. Para comparar a iluminação, a cabeça gira com a câmera fixa nos dois renderizadores. No quadro 589, o canto próximo à câmera sobe com a bochecha e a fileira inferior fica menos exposta.
 
 [Detalhes dos quadros 199 e 589](alvos.png) · [Sorriso de frente e dos dois lados](lados.png)
 
-A primeira prancha mostra o vídeo à esquerda, a revisão `c877ad3` no centro e a atual à direita. Na segunda, as duas linhas usam a mesma iluminação do Blender. Compare onde termina a dobra junto à narina, a distância dos incisivos ao lábio e a altura do encontro das duas arcadas. Os ângulos de −57° e +54° são vistas de inspeção da malha.
+A primeira prancha mostra o vídeo à esquerda, a revisão `22db48b` no centro e a atual à direita. Na segunda, as duas linhas mostram a mesma rotação, cada uma sob a iluminação da respectiva revisão. Compare onde termina a dobra junto à narina, a distância dos incisivos ao lábio e a altura do encontro das duas arcadas. Os ângulos de −57° e +54° são vistas de inspeção da malha.
 
 No mergulho, a sombra começa sob a asa e acompanha a base arredondada da ponta. A baixa resolução do vídeo limita a leitura das bordas de cada dente e da narina.
 
@@ -44,7 +54,7 @@ As bordas das pálpebras se curvam até a superfície dos olhos. Para conferir o
 
 ## Cabeça e mandíbula
 
-O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`c877ad3`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
+O [comparativo de perfil e frontal](perfil.png) mostra o vídeo, a revisão anterior (`22db48b`) e a malha atual. O enquadramento mantém a escala de cada pose na imagem de referência. O volume posterior do crânio, a testa, a região sob o lóbulo e a base da mandíbula têm curvas próprias. A arcada inferior recua sob os lábios. As sobrancelhas acompanham a superfície da testa em cada expressão.
 
 A [verificação da mandíbula](controle.png) usa os quadros [315](../../../fight/quadros/315.png) e [319](referencia-319.png) do vídeo. A segunda linha conserva a cabeça de impacto com uma aproximação da posição do braço e do marcador quatro quadros depois. Essa configuração serve apenas para inspeção. O arquivo 3D contém os cinco clipes da tabela. As [vistas sem o braço](rotacao.png) mostram o mesmo impacto no Blender com a câmera em quatro posições.
 
@@ -82,8 +92,8 @@ Para reproduzir a segunda linha da verificação, use uma cópia do gerador com 
 
 Execute `python3 verificar.py` para validar a estrutura do GLB, a cor das duas íris, os ossos, os clipes e a expressão facial de cada quadro. Para validar uma nova geração, use `python3 verificar.py saida/Elemarzinho-Zero.glb`.
 
-Com o mesmo ambiente Python usado na geração, execute `python3 verificar_arcadas.py` ou `python3 verificar_arcadas.py saida/Elemarzinho-Zero.blend`. O teste projeta raios em direção aos vértices das duas arcadas nas cinco poses. Verifica a vista frontal e os dois lados a 45° e 75°. Em cada vista, compara a projeção dos vértices visíveis com a abertura delimitada pelas bordas dos lábios e exige que os dentes fiquem ocultos no susto e no fecho. A verificação depende da ordem dos anéis e das 256 colunas da malha do rosto.
+Com o mesmo ambiente Python usado na geração, execute `python3 verificar_arcadas.py` ou `python3 verificar_arcadas.py saida/Elemarzinho-Zero.blend`. O teste projeta raios em direção aos vértices das duas arcadas nas cinco poses. Verifica 35 ângulos de −85° a 85°, em passos de 5°. Em cada vista, compara a projeção dos vértices visíveis com a abertura delimitada pelas bordas dos lábios e exige que os dentes fiquem ocultos no susto e no fecho. A verificação depende da ordem dos anéis e das 256 colunas da malha do rosto.
 
-Execute `python3 verificar_armacao.py` ou `python3 verificar_armacao.py saida/Elemarzinho-Zero.blend` para detectar interseções entre a superfície do rosto e os dois aros e a ponte dos óculos. O teste usa as malhas deformadas nas cinco poses e verifica cada peça separadamente. As hastes e o contato com as orelhas precisam de inspeção visual.
+Execute `python3 verificar_armacao.py` ou `python3 verificar_armacao.py saida/Elemarzinho-Zero.blend` para detectar interseções entre a superfície do rosto e os dois aros e a ponte dos óculos. O teste usa as malhas deformadas nas cinco poses e verifica cada peça separadamente. O teste também verifica se cada rebite frontal toca a haste e permanece exposto. No sorriso e no mergulho, verifica se as peças das narinas atravessam a pele. O contato das hastes com as orelhas requer inspeção visual.
 
-O modelo anterior continua disponível no histórico do Git em `c877ad3`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.
+O modelo anterior continua disponível no histórico do Git em `22db48b`. Os arquivos desta pasta são independentes dos modelos carregados pelo site público e pelo jogo.
