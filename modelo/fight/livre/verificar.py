@@ -35,6 +35,21 @@ def verificar_proporcoes():
     macas = largura(rosto, -25)
     mandibula = largura(rosto, -70)
     assert 0.71 < mandibula / macas < 0.77, (mandibula, macas)
+    # Manter o mesmo tamanho aparente nas duas pupilas e a fonte de luz
+    # no mesmo quadrante das duas íris, mesmo com a rotação dos globos.
+    proporcoes = []
+    for lado in ("1", "-1"):
+        pupila = pontos("Pupila" + lado)
+        iris = pontos("Íris castanha" + lado)
+        brilho = pontos("Brilho" + lado)
+        diametro = np.ptp(iris[:, 0])
+        proporcoes.append(np.ptp(pupila[:, 0]) / diametro)
+        centro = (pupila.max(axis=0) + pupila.min(axis=0)) / 2
+        reflexo = (brilho.max(axis=0) + brilho.min(axis=0)) / 2
+        dx, _, dy = (reflexo - centro) / diametro
+        assert 0.02 < dx < 0.22 and 0.09 < dy < 0.29, (lado, dx, dy)
+    assert all(0.43 < p < 0.51 for p in proporcoes), proporcoes
+    assert abs(proporcoes[0] - proporcoes[1]) < 0.02
     direita = pontos("Orelha1")
     esquerda = pontos("Orelha-1")
     np.testing.assert_allclose(direita, esquerda * [-1, 1, 1], atol=1e-4)
@@ -45,6 +60,7 @@ def verificar_proporcoes():
 
 for e in livre.formas:
     livre.modelar(e)
+livre.preparar_repouso()
 verificar_proporcoes()
 for i in ["1", "-1"]:
     verificar_superficie("Orelha" + i)
@@ -77,6 +93,8 @@ for e in livre.formas:
                 for parte in ("Íris castanha", "Pupila", "Brilho"):
                     contatos = tampa.overlap(bvh(parte + lado))
                     assert all(i < 6 * 90 for i, _ in contatos), (e, fator, nome_tampa, parte)
+        if fator in (0, 0.5, 1):
+            verificar_superficie("Rosto")
         pele = bvh("Rosto")
         for nome, obj in armacao.items():
             assert not pele.overlap(obj), (nome, e, fator)

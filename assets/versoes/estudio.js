@@ -83,7 +83,7 @@ for (const b of seletores)
 async function carregar(fight) {
   const [g, arma] = await Promise.all([
     gltf.loadAsync(
-      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil66' : 'modelo/elemarzinho_leve.glb',
+      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil95' : 'modelo/elemarzinho_leve.glb',
     ),
     gltf.loadAsync(fight ? 'modelo/fight/marcador.glb' : 'modelo/marcador.glb'),
   ]);
@@ -93,27 +93,27 @@ async function carregar(fight) {
     fill = new T.DirectionalLight(0xffe3d7, 1.31),
     rim = new T.DirectionalLight(0xa6cfff, 2.1);
   if (fight) {
-    luz.intensity = 1.67;
-    fill.intensity = 0.61;
-    rim.intensity = 1.17;
-    luz.color.setHex(0xfff5ff);
-    fill.color.setHex(0xf5f5ff);
+    luz.intensity = 1.51;
+    fill.intensity = 0.6;
+    rim.intensity = 2.07;
+    luz.color.setHex(0xfff4ea);
+    fill.color.setHex(0xdbe3ff);
     cena.add(new T.HemisphereLight(0xf4f6ff, 0xffecf1, 0.78));
   }
   luz.position.set(-3.15, 3.68, 4.02);
   if (fight) {
-    luz.position.set(-1.77, 5.5, 6);
-    fill.position.set(3.2, 1.44, 3.38);
+    luz.position.set(4.13, 4.59, 6.89);
+    fill.position.set(-3.1, 1.77, 3.58);
   }
   if (!fight) fill.position.set(-4, 2, -1);
-  rim.position.set(2, 3, -3);
+  rim.position.set(fight ? -3.1 : 2, 3, -3);
   luz.castShadow = true;
   luz.shadow.mapSize.set(1536, 1536);
   Object.assign(luz.shadow.camera, { left: -1.25, right: 1.25, top: 2.3, bottom: -0.69, near: 0.2, far: 12 });
   luz.shadow.camera.updateProjectionMatrix();
   luz.shadow.normalBias = 0.0031;
   luz.shadow.bias = -0.00019;
-  cena.add(g.scene, luz, fill, rim, new T.AmbientLight(0xffffff, fight ? 1.2 : 1.395));
+  cena.add(g.scene, luz, fill, rim, new T.AmbientLight(0xffffff, fight ? 1.28 : 1.395));
   const faces = [];
   g.scene.traverse((o) => {
     if (o.isBone && /RightHand$/.test(o.name)) o.add(arma.scene);
@@ -124,24 +124,30 @@ async function carregar(fight) {
     o.castShadow = o.material.name !== 'oculos_lente';
     if (!o.castShadow) Object.assign(o.material, { transparent: true, opacity: 0.065, depthWrite: false });
     if (fight) {
-      if (o.material.name === 'Osso') o.material.emissive.setRGB(0.091, 0.075, 0.068);
+      if (o.material.name === 'Osso') o.material.emissive.setRGB(0.053, 0.042, 0.034);
       if (o.parent.name === 'CabecaZero') {
+        if (o.material.name === 'Esclera') o.material.roughness = 0.32;
+        if (o.material.name === 'Castanho') o.material.roughness = 0.29;
+        if (o.material.name === 'Aço') {
+          o.material.color.setHex(0xb8bbc1);
+          o.material.roughness = 0.43;
+        }
         if (o.material.name === 'Armação') {
-          o.material.color.setHex(0x141619);
-          o.material.roughness = 0.27;
+          o.material.color.setHex(0x0a0a0d);
+          o.material.roughness = 0.234;
           // Faixa de reflexão da janela de cima sobre o acetato polido.
           o.material.onBeforeCompile = (shader) => {
             shader.fragmentShader = shader.fragmentShader.replace(
               '#include <opaque_fragment>',
               `vec3 reflexo = reflect(-normalize(vViewPosition),normal);
-               float janela = exp(-pow(abs((reflexo.y-.68)/.19),2.)) * smoothstep(-.42,.41,reflexo.z);
-               outgoingLight += vec3(.075,.084,.097)*janela;
+               float janela = exp(-pow(abs((reflexo.y-.63)/.225),2.)) * smoothstep(-.42,.41,reflexo.z);
+               outgoingLight += vec3(.148,.169,.19)*janela + vec3(.014,.018,.026)*pow(1.-max(0.,dot(normal,normalize(vViewPosition))),2.);
                #include <opaque_fragment>`,
             );
           };
         }
         if (o.material.name === 'Pele') {
-          o.material.roughness = 0.545;
+          o.material.roughness = 0.554;
           // Textura fina ancorada à superfície em repouso, sem deslizar ao girar.
           o.material.onBeforeCompile = (shader) => {
             shader.vertexShader =
@@ -163,9 +169,17 @@ async function carregar(fight) {
                 '#include <color_fragment>',
                 `
               #include <color_fragment>
-              float pele=grao(floor(peleLocal*730.0))-.5;
-              diffuseColor.rgb*=vec3(1.0,1.012,1.027)+pele*vec3(.064,.091,.107);
+              float poro=grao(floor(peleLocal*695.0))-.5;
+              float pele=poro*.51 + .36*(grao(floor(peleLocal*259.0))-.5)
+                         + .31*(grao(floor(peleLocal*134.0))-.5);
+              diffuseColor.rgb*=vec3(.963,1.026,1.059)+pele*vec3(.108,.143,.172)*(.72+.54*grao(floor(peleLocal*39.)));
             `,
+              ).replace(
+                '#include <opaque_fragment>',
+                `// Difusão quente em ângulos rasantes da pele.
+                 float borda = 1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+                 outgoingLight += diffuseColor.rgb * vec3(.19,.105,.065) * borda * borda;
+                 #include <opaque_fragment>`,
               );
           };
         }
@@ -211,7 +225,7 @@ async function carregar(fight) {
     cena,
     pose,
     quadro,
-    centro: () => head.localToWorld(new T.Vector3(0, fight ? 0.295 : 0.225, 0)),
+    centro: () => head.localToWorld(new T.Vector3(0, fight ? 0.307 : 0.225, 0)),
     altura: fight ? 1.91 : 1.73,
     duracao: () => acao.getClip().duration,
     revisao: g.scene.userData.revisao,
@@ -293,7 +307,7 @@ async function trocar(fonte) {
     controles.disabled = est;
     controle('baixarPose').href = est
       ? 'modelo/fight/zero/Elemarzinho-Zero.glb'
-      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil66';
+      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil95';
 
     dados.forEach((d) => d.pose());
     tempo = 0;
@@ -359,6 +373,10 @@ function pintar(agora) {
   const w = Math.floor(tela.clientWidth / quantos),
     h = tela.clientHeight;
   if (!w || !h) return;
+  // Suavizar silhuetas no detalhe em telas de baixa densidade.
+  const detalhe = rosto && modo === 'fight' && !estudio && w * h <= 760000;
+  const densidade = Math.min(2, Math.max(devicePixelRatio, detalhe ? 1.5 : 1));
+  if (renderer.getPixelRatio() !== densidade) renderer.setPixelRatio(densidade);
   if (
     tela.width !== Math.floor(quantos * w * renderer.getPixelRatio()) ||
     tela.height !== Math.floor(h * renderer.getPixelRatio())

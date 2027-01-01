@@ -4,10 +4,36 @@
 
 O estúdio tem dois modos de visualização da Fight atual.
 
-- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. O corpo, o esqueleto e as curvas de movimento foram preservados da Fight animada. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
+- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F95 mantém o esqueleto e as curvas de movimento da Fight animada e ajusta a gola e os ombros durante a montagem. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
 - **Poses** usa a [escultura para os cinco quadros](zero/Elemarzinho-Zero.glb) com suas expressões, câmeras e correções específicas para o vídeo. [Instruções de reprodução](zero/README.md).
 
 ![Ficha Fight e capturas do navegador em três ângulos](livre/vistas.png)
+
+## Revisão F95 do rosto livre
+
+A [issue 9](https://github.com/ElemarJR/elemarzinho-3d/issues/9) registra os 224 pontos de comparação com a [ficha Fight](ficha.png). No [comparador por toque](https://elemarjr.github.io/elemarzinho-3d/comparar/), escolha a ficha ou a captura da versão anterior à esquerda. F66 e F95 identificam revisões da malha.
+
+| Itens | O que foi conferido | Evidência |
+| --- | --- | --- |
+| 1–32 | Contorno do crânio, relevo das duas rugas, implantação e direção dos pelos | [Frente e três quartos](../../comparar/rosto95.png) |
+| 33–66 | Pupilas, reflexos, abertura dos olhos e contato das pálpebras com as bochechas | [Rosto ampliado](../../comparar/repouso95.png) |
+| 67–87 | Curvatura e espessura dos aros, ponte, encaixe das hastes e rebites | [Três vistas](livre/vistas.png) |
+| 88–115 | Curva do nariz, asas e sombra acima dos lábios | [Antes e depois](../../comparar/rosto95.png) |
+| 116–147 | Linha dos lábios, cantos do sorriso e movimento das maçãs do rosto | [Transição em cinco etapas](../../comparar/sorriso95.png) |
+| 148–173 | Hélice, concha, trago e lóbulo | [Detalhes das orelhas](../../comparar/orelhas95.png) |
+| 174–195 | Mandíbula, queixo, continuidade da nuca, gola e ombros | [Giro](../../comparar/giro95.png) e [corpo](../../comparar/corpo95.png) |
+| 196–224 | Luz com as expressões zeradas, textura da pele, olhar e assimetria do sorriso | [Expressões](../../comparar/expressoes95.png) |
+
+As larguras abaixo são distâncias entre as bordas aparentes em recortes frontais de 480 × 480 px. A linha é medida em pixels a partir do topo. Pequenas variações de borda dependem da suavização da imagem.
+
+| Linha | Região | Ficha | F66 | F95 |
+| --- | --- | ---: | ---: | ---: |
+| 120 | Testa | 271 | 275 | 270 |
+| 270 | Orelhas | 381 | 380 | 381 |
+| 400 | Mandíbula | 207 | 205 | 205 |
+| 450 | Ombros | 182 | 228 | 177 |
+
+A revisão visual comparou a F95 com a ficha e a F66. Restam diferenças no relevo interno da orelha, na projeção do nariz e na parte da haste visível através da abertura do aro distante. A dobra inferior dos olhos fica mais marcada no susto.
 
 ## Gerar a Fight animada
 
@@ -26,4 +52,4 @@ shasum -a 256 -c modelo/fight/original.sha256
 
 O módulo `livre/acabamento.py` define a curva do sorriso, a dobra interna das orelhas, as pálpebras e a armação da cabeça livre. Durante a montagem, os anéis que formam a boca se movem sem deslocar a base do nariz. O estúdio simula o reflexo da janela sobre o acetato ao girar a cabeça.
 
-O verificador do Blender testa o encaixe das hastes, rebites e dobradiças, as folgas da armação e a posição dos dentes em repouso, susto e piscada. Durante a piscada, a íris, a pupila e o reflexo só podem tocar a superfície interna da pálpebra superior. O teste de montagem verifica o vínculo da cabeça, as íris e os canais de animação.
+O verificador do Blender testa o encaixe das hastes, rebites e dobradiças, as folgas da armação e a posição dos dentes em repouso, susto e piscada. Durante a piscada, a íris, a pupila e o reflexo só podem tocar a superfície interna da pálpebra superior. O verificador também mede a proporção entre pupila e íris, o quadrante dos reflexos e os cruzamentos da superfície do rosto no início, no meio e no fim de cada expressão. O teste de montagem verifica o vínculo da cabeça, as íris e os canais de animação.
