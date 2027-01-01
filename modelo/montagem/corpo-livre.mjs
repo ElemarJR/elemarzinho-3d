@@ -21,8 +21,8 @@ function repouso(r) {
   const clipe = r.listAnimations().find((a) => a.getName() === 'Parado');
   const ajustes = {
     Foot: [0.003, 0.062, 0],
-    Arm: [0.015, 0, 0.229],
-    ForeArm: [0.269, 0, 0.044],
+    Arm: [0.015, 0, 0.268],
+    ForeArm: [0.269, 0, -0.036],
     Hand: [-0.128, 0.097, -0.169],
     HandIndex1: [-0.041, 0, 0.059],
     HandMiddle1: [-0.032, 0, 0.082],
@@ -83,34 +83,69 @@ export function ajustarCorpo(doc) {
     const nome = m.getName();
     const p = m.listPrimitives()[0];
     const pos = p.getAttribute('POSITION');
+    const juntasBraco = new Set();
+    if (nome === 'camiseta') {
+      const pele = r
+        .listNodes()
+        .find((n) => n.getMesh() === m)
+        .getSkin();
+      pele.listJoints().forEach((j, k) => {
+        if (/(Left|Right)(Fore)?Arm$/.test(j.getName())) juntasBraco.add(k);
+      });
+    }
     for (let i = 0; i < pos.getCount(); i++) {
       let [x, y, z] = pos.getElement(i, []);
       const a = Math.abs(x),
         lado = Math.sign(x);
       if (nome === 'camiseta') {
-        const manga = transicao(0.162, 0.229, a) * transicao(0.872, 0.954, y);
+        // A cava e o tronco se sobrepõem em X. Usar a influência do braço
+        // para identificar a manga também na face interna, junto à axila.
+        const indices = p.getAttribute('JOINTS_0').getElement(i, []);
+        const pesos = p.getAttribute('WEIGHTS_0').getElement(i, []);
+        const braco = indices.reduce((v, j, k) => v + (juntasBraco.has(j) ? pesos[k] : 0), 0);
+        const manga = transicao(0.04, 0.94, braco);
         const tronco = 1 - manga;
         const fundo = transicao(0.93, 0.64, y);
-        const costura = transicao(0.91, 1.012, y) * transicao(1.114, 0.998, y) * manga;
+        const barra = transicao(1.057, 0.947, y) * manga;
+        const ombro = sino(y - 1.105, 0.084) * manga;
+        const borda = transicao(0.949, 0.929, y - 0.205 * (a - 0.24));
         x *= 1 + 0.194 * tronco * transicao(1.18, 0.88, y) + 0.022 * transicao(0.89, 1.14, y);
-        x += lado * 0.005 * costura;
+        x +=
+          lado *
+          (0.002 * ombro -
+            0.005 * barra +
+            0.022 * tronco * sino(y - 0.96, 0.078) * transicao(0.125, 0.164, a));
+        y +=
+          fundo * (0.007 - 0.084 * z) +
+          0.001 * ombro +
+          0.006 * sino(a - 0.163, 0.061) * sino(y - 1.14, 0.064);
+        y += barra * (0.902 + 0.383 * (a - 0.24) - y) * 0.76;
         z += 0.032 * sino(y - 0.8, 0.17) * transicao(0, 0.14, z) * tronco;
-        z += 0.01 * costura * Math.sign(z);
-        y += fundo * (0.007 - 0.084 * z);
-        y -= 0.013 * manga * transicao(1.13, 1.01, y);
-        const dobra = transicao(1.056, 0.982, y) * manga;
-        y += dobra * (0.912 + 0.241 * (a - 0.24) - y) * 0.91;
-        y -= 0.017 * dobra + 0.009 * transicao(0.166, 0.204, a) * sino(y - 0.929, 0.065);
-        x += lado * 0.011 * dobra;
-        y += 0.002 * dobra * transicao(0.212, 0.277, a);
-        z += 0.012 * dobra * Math.tanh(z * 23);
+        z += (0.007 * ombro + 0.001 * barra) * Math.tanh(z * 23);
         z += 0.012 * transicao(0, 0.14, z) * sino(y - 0.82, 0.22);
-        z -= 0.016 * transicao(0, -0.11, z) * sino(y - 0.913, 0.24);
+        z -= 0.031 * transicao(0, -0.11, z) * sino(y - 0.913, 0.24);
+        const interna = transicao(0.225, 0.166, a);
+        y += 0.005 * interna * barra;
+        x += lado * 0.009 * barra * transicao(0.207, 0.3, a) * transicao(1.01, 0.91, y);
+        z += 0.003 * barra * borda * Math.tanh(32 * z);
+        y += barra * (0.024 * transicao(0.006, -0.078, z) + 0.001 * transicao(0.009, 0.061, z));
+        z += barra * 0.005;
+        z *= 1 - 0.065 * barra * transicao(0.003, -0.06, z);
+        // Unir a curva da clavícula e a cabeça do braço também durante o aceno.
+        y += (0.014 * sino(a - 0.188, 0.037) - 0.007 * sino(a - 0.25, 0.033)) * transicao(1.105, 1.17, y);
+        // Virar a borda inferior da manga para dentro. O retorno se mantém
+        // junto ao braço quando o cotovelo flexiona no aceno.
+        const retorno = borda * barra;
+        z *= 1 - 0.057 * retorno;
+        x -= lado * 0.094 * (a - 0.239) * retorno;
+        y += 0.009 * retorno * transicao(0.217, 0.169, a);
         const gola = sino(x, 0.103) * sino(z - 0.105, 0.088);
         y +=
           transicao(1.062, 1.2, y) *
           (0.022 * gola - 0.001 * sino(a - 0.18, 0.069) - 0.016 * transicao(0.02, -0.09, z));
       } else if (nome.startsWith('braco')) {
+        const biceps = transicao(0.815, 0.92, y);
+        x += lado * (0.003 - 0.037 * (a - 0.236)) * biceps;
         const mao = transicao(0.718, 0.584, y);
         z += mao * (z - 0.068) * 0.243;
         x += mao * lado * (a - 0.276) * 0.106;
@@ -159,6 +194,48 @@ export function ajustarCorpo(doc) {
           g.vizinhos.add(h);
           h.vizinhos.add(g);
         }
+      if (nome === 'camiseta') {
+        // Distribuir o giro pela copa da manga, inclusive através das costuras UV.
+        const juntas = p.getAttribute('JOINTS_0');
+        const pesos = p.getAttribute('WEIGHTS_0');
+        const ossos = r
+          .listNodes()
+          .find((n) => n.getMesh() === m)
+          .getSkin()
+          .listJoints();
+        for (const g of grupos.values()) {
+          const i = g.indices[0];
+          const [x, y] = pos.getElement(i, []);
+          const t = 0.96 * transicao(1.01, 1.107, y) * transicao(0.084, 0.146, Math.abs(x));
+          if (!t) continue;
+          const lado = x > 0 ? 'Left' : 'Right';
+          const id = (nome) => ossos.findIndex((j) => j.getName().endsWith(lado + nome));
+          const soma = new Map();
+          const antes = pesos.getElement(i, []);
+          juntas.getElement(i, []).forEach((j, k) => soma.set(j, (soma.get(j) || 0) + antes[k] * (1 - t)));
+          const fracao = transicao(0.113, 0.267, Math.abs(x));
+          for (const [j, peso] of [
+            [id('Arm'), fracao],
+            [id('Shoulder'), 1 - fracao],
+          ]) {
+            if (j < 0) throw Error('Junta do ombro ausente');
+            soma.set(j, (soma.get(j) || 0) + peso * t);
+          }
+          const lista = [...soma].sort((a, b) => b[1] - a[1]).slice(0, 4);
+          const total = lista.reduce((v, l) => v + l[1], 0);
+          while (lista.length < 4) lista.push([0, 0]);
+          for (const k of g.indices) {
+            juntas.setElement(
+              k,
+              lista.map(([j]) => j),
+            );
+            pesos.setElement(
+              k,
+              lista.map(([, w]) => w / total),
+            );
+          }
+        }
+      }
       if (nome.startsWith('braco')) {
         // Corrigir pesos isolados nos dedos. Respeitar cortes UV e
         // as quatro influências por vértice do esqueleto glTF.
@@ -208,7 +285,7 @@ export function ajustarCorpo(doc) {
             ? 0.31 * transicao(0.66, 0.543, y)
             : nome === 'calca'
               ? 0.69 * sino(y - 0.32, 0.19)
-              : 0.35 * transicao(0.74, 0.96, y) + 0.46 * sino(y - 0.925, 0.032);
+              : 0.35 * transicao(0.74, 0.96, y) + 0.36 * sino(y - 0.91, 0.046) + 0.31 * sino(y - 1.08, 0.07);
           const centro = new Vector3(),
             n = new Vector3();
           for (const h of g.vizinhos) {
@@ -240,7 +317,7 @@ export function ajustarCorpo(doc) {
         );
       }
     }
-    if (nome === 'braco_D' || nome === 'braco_E') mat.setBaseColorFactor([0.98, 0.985, 0.985, 1]);
+    if (nome === 'braco_D' || nome === 'braco_E') mat.setBaseColorFactor([0.864, 1, 1, 1]);
     if (nome.startsWith('tenis')) mat.setBaseColorFactor([0.79, 0.76, 0.74, 1]);
     const fator = { camiseta: 1.58, jeans: 1.81 }[mat.getName()];
     if (fator)

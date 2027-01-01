@@ -1,7 +1,7 @@
 """Ajustes locais da Fight livre em coordenadas da cabeça."""
 
 import numpy as np
-from gerar import C, G, U, ball, grid, path3, smooth, spline, stage, tube
+from gerar import C, G, U, ball, grid, smooth, spline, stage
 
 
 def rosto(name, x, y, w, col, material, estado):
@@ -412,17 +412,9 @@ def perfil(name, x, y, w, col):
     if name.startswith("Narina"):
         # O tom da abertura é integrado à própria superfície da asa.
         w -= 6.4
-    if name.startswith("Aro"):
-        recuo = 0
-    elif name.startswith(("Dobradiça", "Rebite", "Haste", "Ponte")):
-        recuo = 1.73 + 7.15 * smooth(9, 54, a)
-        if name.startswith(("Haste", "Rebite lateral")):
-            frente = smooth(16, 72, w)
     w -= frente * recuo
     if name.startswith(("Pálpebra", "Globo", "Íris", "Pupila", "Brilho")):
         w += (1.82 - 0.114 * (a - 23)) * G(y + 5, 23) * smooth(5, 15, a)
-    if name.startswith(("Aro", "Rebite", "Haste", "Dobradiça", "Ponte")):
-        y -= 1.55 * smooth(30, 66, w)
 
     if name == "Rosto":
         # Suporte da bochecha. As asas formam uma curva visível de lado.
@@ -613,105 +605,118 @@ def perfil(name, x, y, w, col):
     y += (0.022 - 0.017 * G(y + 43, 17)) * w * smooth(-28, 52, w)
 
 
-def acetato(nome, caminho, raio, eixo, espessura, fechado=False):
-    """Seção de acetato abaulada nas arestas e plana no centro."""
+def curva(inicio, *trechos, n=20):
+    """Béziers cúbicas com tangentes compartilhadas nas junções."""
+    u = np.linspace(0, 1, n, endpoint=False)[:, None]
+    a = np.array(inicio)
+    partes = []
+    for b, c, d in trechos:
+        partes.append((1 - u) ** 3 * a + 3 * (1 - u) ** 2 * u * b + 3 * (1 - u) * u**2 * c + u**3 * d)
+        a = np.array(d)
+    return np.vstack([*partes, a])
+
+
+def acetato(nome, caminho, largura, espessura, eixo, fechado=False):
+    """Varre uma seção chanfrada de dimensões independentes pelo eixo da peça."""
 
     def unitario(v):
         return v / np.linalg.norm(v, axis=1, keepdims=True)
 
-    tangente = np.roll(caminho, -1, 0) - np.roll(caminho, 1, 0)
-    if not fechado:
-        tangente[0] = caminho[1] - caminho[0]
-        tangente[-1] = caminho[-1] - caminho[-2]
+    tangente = (
+        np.roll(caminho, -1, 0) - np.roll(caminho, 1, 0) if fechado else np.gradient(caminho, axis=0)
+    )
     lateral = unitario(np.cross(eixo, tangente))
     normal = unitario(np.cross(tangente, lateral))
     t = np.arange(32) * np.pi / 16
 
     def secao(a):
-        return np.sign(a) * np.abs(a) ** 0.54
+        return np.sign(a) * np.abs(a) ** 0.48
 
-    perfil = lateral[:, None] * secao(np.cos(t))[None, :, None]
-    perfil += normal[:, None] * secao(np.sin(t))[None, :, None] * espessura
-    grid(nome, caminho[:, None] + perfil * raio[:, None, None], "Armação", True, fechado)
+    p = (
+        caminho[:, None]
+        + lateral[:, None]
+        * (secao(np.cos(t))[None, :] * np.asarray(largura).reshape(-1, 1))[:, :, None]
+    )
+    p += (
+        normal[:, None]
+        * (secao(np.sin(t))[None, :] * np.asarray(espessura).reshape(-1, 1))[:, :, None]
+    )
+    if not fechado:
+        # Fechar e arredondar as pontas com anéis transversais.
+        def tampa(i, s):
+            t = np.linspace(0.2, np.pi / 2 - 0.001, 8)[:, None, None]
+            return (
+                caminho[i]
+                + np.cos(t) * (p[i] - caminho[i])
+                + s * np.sin(t) * unitario(tangente)[i] * 1.05
+            )
+
+        p = np.concatenate([tampa(0, -1)[::-1], p, tampa(-1, 1)])
+    grid(nome, p, "Armação", True, fechado)
 
 
 def oculos():
-    # Frente em coordenadas locais. Os dois aros têm um perfil
-    # mais espesso no alto e se afinam junto às maçãs.
-    t = np.linspace(0, 2 * np.pi, 144, endpoint=False)
-    u = np.sign(np.cos(t)) * np.abs(np.cos(t)) ** 0.63
-    v = np.sign(np.sin(t)) * np.abs(np.sin(t)) ** 0.69
-    for side in (-1, 1):
-        x = 31.99 + 24.11 * u * (1 + 0.157 * v) + 0.53 * v
-        y = -7.23 + 18.21 * v + 0.81 * u
-        y -= 0.44 * smooth(-0.39, -1, v) * G(u, 0.57)
-        x -= 0.76 * smooth(0.45, 1, u) * smooth(0.61, -0.27, v)
-        # Plano curvo da armação. O canto externo está na linha da
-        # dobradiça e a parte interna acompanha a lateral do nariz.
-        w = 78.19 - 4.56 * u + 2.18 * v
-        w += 2.46 * G(x - 14, 6) * G(y + 21, 5.7) + 1.11 * G(x - 9, 4) * G(y + 16, 4.6)
-        r = (
-            2.33
-            + 1.34 * smooth(-0.46, 0.91, v)
-            + 0.47 * G(x - 8, 7)
-            + 0.58 * smooth(43, 58, x) * smooth(0.23, 0.8, v)
-        )
-        acetato("Aro" + str(side), np.stack((side * x, y, w), -1), r, (0, 0, 1), 1.06, True)
-        path = path3(
-            [
-                (side * x, y, w)
-                for x, y, w in [
-                    (53, 7.53, 83.44),
-                    (56.7, 7.87, 81.15),
-                    (59.88, 9.37, 63),
-                    (64.1, 7.36, 38),
-                    (68.93, 4.6, 11),
-                    (68.89, 2.74, -12),
-                    (68.42, 1.12, -26),
-                    (70.51, -2.23, -35.61),
-                    (69.87, -13.03, -48.86),
-                ]
-            ],
-            72,
-        )
-        r = spline(
-            np.linspace(0, 1, len(path)),
-            [(0, 4.28), (0.19, 3.42), (0.53, 4.58), (0.82, 2.98), (0.96, 2.56), (1, 1.49)],
-        )
+    """Frente rígida, espelhada no plano sagital da cabeça livre."""
+    # Arco superior e fundo contínuo medidos na armação Original em repouso.
+    aro = curva(
+        (29, 11.25),
+        ((45, 11.25), (54.8, 10.35), (54.3, 2.35)),
+        ((53.7, -7.25), (51.8, -16.6), (48.6, -20.15)),
+        ((45.4, -23.70), (39.5, -25.75), (32.1, -25.75)),
+        ((24.7, -25.75), (17.5, -24.1), (13.51, -17.29)),
+        ((8.32, -10.48), (5.34, -4.4), (5.34, 1.45)),
+        ((5.34, 9.18), (16.6, 11.25), (29, 11.25)),
+        n=26,
+    )[:-1]
+    x, y = aro.T
+    x += 3.49 * smooth(31, 55, x)
+    y -= 0.76 * smooth(31, 56, x) * smooth(0, 10, y)
+    z = 81.2 - 0.089 * (x - 8) - 0.00339 * (x - 8) ** 2 - 0.115 * (y + 16)
+    for lado in [-1, 1]:
+        sufixo = str(lado)
         acetato(
-            "Haste" + str(side),
-            path,
-            r,
+            "Aro" + sufixo,
+            np.stack([lado * x, y, z], axis=-1),
+            2.39 + 0.43 * smooth(-17, 10, y) - 0.13 * G(x - 8, 6),
+            2.18,
+            (0, 0, 1),
+            True,
+        )
+        # A raiz fica atrás do canto externo. A haste só dobra depois do apoio.
+        haste = curva(
+            (56.23, 5.74, 65.4),
+            ((60.41, 5.74, 65.4), (60.6, 5.86, 62), (61.4, 5.93, 57)),
+            ((64.46, 5.11, 38), (68.41, 3.13, 12), (68.13, 2.38, -12)),
+            ((68.13, 1.97, -21), (69, 1.87, -27), (69, 0.51, -32)),
+            ((69, -1.66, -40), (68, -8, -45), (67, -14, -48)),
+        )
+        haste[:, 0] *= lado
+        w = haste[:, 2]
+        acetato(
+            "Haste" + sufixo,
+            haste,
+            1.17 + 3.43 * smooth(-32, 0, w) - 1.17 * G(w - 20, 24),
+            1.15 + 0.38 * smooth(-21, 22, w),
             (1, 0, 0),
-            (0.5 + 0.91 * smooth(-20, -43, path[:, 2]))[:, None, None],
         )
-        # Dobradiça frontal de acetato. O pino prende a haste sob a aba.
-        phi, teta = np.meshgrid(
-            np.linspace(0, 2 * np.pi, 40, endpoint=False), np.linspace(-1.57, 1.57, 24)
+        p = curva(
+            (lado * 55.71, 5.67, 66.2),
+            ((lado * 61, 5.67, 66.2), (lado * 60.57, 5.9, 62), (lado * 61.4, 5.93, 57)),
         )
-
-        def curva(t):
-            return np.sign(t) * np.abs(t) ** 0.48
-
-        uu, vv = curva(np.cos(phi)) * curva(np.cos(teta)), curva(np.sin(teta))
-        frente = curva(np.sin(phi)) * curva(np.cos(teta))
-        p = np.stack(
-            (
-                side * (55.29 + 5.02 * uu),
-                6.39 + 4.51 * vv - 0.68 * uu,
-                80.45 + 5.33 * frente - 1.13 * uu,
-            ),
-            -1,
-        )
-        grid("Dobradiça" + str(side), p, "Armação", True, flip=side > 0)
-        ball("Rebite" + str(side), [side * 54.51, 6.81, 87.28], [1.66, 1.56, 2.44], "Aço", n=18)
+        acetato("Dobradiça" + sufixo, p, 1.89, 4.68, (0, 1, 0))
+        ball("Rebite" + sufixo, [lado * 56.75, 5.62, 67.606], [1.54, 1.54, 1.21], "Aço", n=24)
         ball(
-            "Rebite lateral" + str(side), [side * 63.61, 9.08, 54.87], [1.1, 1.01, 1.18], "Aço", n=14
+            "Rebite lateral" + sufixo,
+            [lado * 64.40, 5.55, 47.35],
+            [0.22, 1.27, 1.27],
+            "Aço",
+            R=np.array([[0.989, 0, -0.149 * lado], [0, 1, 0], [0.149 * lado, 0, 0.989]]),
+            n=18,
         )
-    ponte = path3(
-        [(-13, 7.96, 84.2), (-8, 5.68, 85.42), (0, 4.55, 86.1), (8, 5.68, 85.42), (13, 7.96, 84.2)]
-    )
-    tube("Ponte", ponte, 4.71 - 0.72 * (ponte[:, 0] / 12) ** 2, "Armação", n=18)
+    x = np.linspace(-4.78, 4.78, 55)
+    y = 4.15 + 0.019 * x * x
+    z = 77.51 + 0.017 * x * x
+    acetato("Ponte", np.stack((x, y, z), -1), 3.94 + 0.01 * x * x, 2.61 + 0.28 * G(x, 6), (0, 0, 1))
 
 
 def projetar(nome, x, y, w, col, estado):
@@ -769,9 +774,6 @@ def projetar(nome, x, y, w, col, estado):
         x += np.sign(x) * smooth(11, 31, a) * 0.91 * G(y - 32, 12)
     if nome.startswith(("Globo", "Íris", "Pupila", "Brilho", "Pálpebra", "Rosto", "Sobrancelha")):
         w += 2.38 * G(y + 5, 12) * G(a - 26, 16) * face
-    if nome.startswith(("Aro", "Dobradiça", "Rebite", "Haste", "Ponte")):
-        w += face * (1.6 * smooth(-11, 8, y) - 0.43 * smooth(-9, -25, y))
-        y += 0.39 * face
 
     if nome == "Rosto":
         # Encurtar a transição ao lóbulo nasal e suavizar a base.
@@ -820,10 +822,6 @@ def projetar(nome, x, y, w, col, estado):
     if nome.startswith(("Globo", "Íris", "Brilho", "Pupila")) and estado == "susto":
         w -= 0.61 * smooth(-6, -13, y)
 
-    if nome.startswith(("Dobradiça", "Rebite", "Haste")):
-        w += 2.01 * smooth(23, 61, w)
-        y += 0.84 * smooth(18, 57, w)
-        x -= np.sign(x) * 2.14 * smooth(37, 60, w) * smooth(54, 63, a)
     if nome == "Rosto":
         w -= 5.32 * G(a - 14, 4.87) * G(y + 22.4, 5.18) * face
         # Apoio posterior sem degrau abaixo das orelhas.
@@ -1153,11 +1151,6 @@ def projetar(nome, x, y, w, col, estado):
     if nome.startswith(("Globo", "Pálpebra", "Íris", "Pupila", "Brilho")):
         w -= 0.93 * G(a - 35, 8.63) * G(y + 11, 7.52)
 
-    if nome.startswith(("Aro", "Dobradiça", "Rebite", "Haste")):
-        # Fechar o ângulo junto às têmporas sem inclinar a ponte.
-        lateral = smooth(35, 55, a) * smooth(51, 72, w)
-        x -= np.sign(x) * 1.28 * lateral
-        w -= 2.01 * lateral
     if nome == "Rosto":
         col *= 1 - (G(a - 34, 8.3) * G(y + 43, 3.42) * face)[..., None] * [0.13, 0.19, 0.21]
         col += (G(y + 44, 4.68) * G(a - 24, 8.47) * face)[..., None] * [0.086, 0.039, 0.018]
@@ -1336,10 +1329,6 @@ def projetar(nome, x, y, w, col, estado):
                 )
             w -= 1.78 * G(a - 20, 9.63) * G(y + 46, 6.62) * face
 
-    if nome.startswith("Haste"):
-        # A ponta recua gradualmente sobre o pavilhão.
-        x -= np.sign(x) * 1.21 * smooth(14, -19, w) * smooth(-49, -37, w)
-        y += 0.93 * G(w + 24, 12)
     if nome == "Rosto":
         x -= np.sign(x) * 3.11 * G(y + 66, 12.39) * smooth(13, -23, w) * smooth(22, 37, a)
         t = smooth(-4, -15, y) * smooth(-35, -22, y) * G(a - 53, 9.83) * smooth(23, 48, w)
@@ -1373,16 +1362,6 @@ def projetar(nome, x, y, w, col, estado):
         w -= 2.31 * smooth(-11, -19, y)
     if nome.startswith("Globo") and estado == "susto":
         w -= 6.58 * smooth(-12, -16.8, y)
-
-    if nome.startswith("Haste"):
-        y += 2.11 * G(w - 49, 17.34)
-        y += 0.12 * (10 - y) * G(w - 54, 17.55)
-
-    if nome.startswith("Aro"):
-        x -= np.sign(x) * 1.08 * G(a - 54, 5.21) * G(y + 12, 11.31)
-
-    if nome.startswith("Haste"):
-        y += 0.08 * (9.81 - y) * G(w - 48, 13.3)
 
     if nome == "Rosto":
         w -= 1.42 * G(a - 38, 7.8) * G(y + 11, 8.73) * face

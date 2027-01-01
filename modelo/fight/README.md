@@ -4,10 +4,21 @@
 
 O estúdio tem dois modos de visualização da Fight atual.
 
-- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F177 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
+- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F191 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
 - **Poses** usa a [escultura para os cinco quadros](zero/Elemarzinho-Zero.glb) com suas expressões, câmeras e correções específicas para o vídeo. [Instruções de reprodução](zero/README.md).
 
 ![Ficha Fight e capturas do navegador em três ângulos](livre/vistas.png)
+
+## Revisão F191 da Fight livre
+
+A [issue 11](https://github.com/ElemarJR/elemarzinho-3d/issues/11) reúne 60 ajustes da F177. No [comparador](https://elemarjr.github.io/elemarzinho-3d/comparar/?v=f191), escolha a ficha ou a F177 e mova a divisória. Para conferir o encaixe em movimento, abra o modelo livre e selecione Acenar ou Andar.
+
+| Região | Comparação | Como foi construída |
+| --- | --- | --- |
+| Armação | [Original e novas curvas](../../comparar/original191.png) · [Peças isoladas](../../comparar/oculos191.png) | Aros espelhados com a base arredondada inspirada no Original. Ponte, hastes e pinos acompanham a cabeça sem deformação facial. |
+| Orelhas | [Raiz e cavidade](../../comparar/orelhas191.png) | A implantação usa a superfície da têmpora para combinar normais e pigmentação. |
+| Pele | [Testes de luz](../../comparar/luz191.png) | A luz de preenchimento, a cor local e a reflexão da mandíbula foram ajustadas no estúdio do navegador. As imagens com luz branca ou sem efeito de pele servem para diagnóstico. |
+| Braços | [Quatro ângulos](../../comparar/bracos191.png) · [Movimento](../../comparar/movimento191.png) | A influência dos ossos do braço identifica a manga também na axila. A rotação se distribui entre a clavícula e o braço. |
 
 ## Revisão F177 da Fight livre
 

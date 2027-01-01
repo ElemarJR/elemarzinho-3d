@@ -83,7 +83,7 @@ for (const b of seletores)
 async function carregar(fight) {
   const [g, arma] = await Promise.all([
     gltf.loadAsync(
-      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil177' : 'modelo/elemarzinho_leve.glb',
+      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil191' : 'modelo/elemarzinho_leve.glb',
     ),
     gltf.loadAsync(fight ? 'modelo/fight/marcador.glb' : 'modelo/marcador.glb'),
   ]);
@@ -93,13 +93,13 @@ async function carregar(fight) {
     fill = new T.DirectionalLight(0xffe3d7, 1.31),
     rim = new T.DirectionalLight(0xa6cfff, 2.1);
   if (fight) {
-    luz.intensity = 1.39;
-    fill.intensity = 0.6;
+    luz.intensity = 1.29;
+    fill.intensity = 0.64;
     rim.intensity = 2.26;
     rim.color.setHex(0xdfdcff);
-    luz.color.setHex(0xfff8f5);
-    fill.color.setHex(0xdbe3ff);
-    cena.add(new T.HemisphereLight(0xf4f6ff, 0xffecf1, 0.78));
+    luz.color.setHex(0xfff8f8);
+    fill.color.setHex(0xe2eaff);
+    cena.add(new T.HemisphereLight(0xf4f6ff, 0xffefe5, 0.87));
   }
   luz.position.set(-3.15, 3.68, 4.02);
   if (fight) {
@@ -176,7 +176,7 @@ async function carregar(fight) {
           };
         }
         if (o.material.name === 'Pele') {
-          o.material.roughness = 0.54;
+          o.material.roughness = 0.66;
           // Textura fina ancorada à superfície em repouso, sem deslizar ao girar.
           o.material.onBeforeCompile = (shader) => {
             shader.uniforms.surpresa = surpresa;
@@ -212,17 +212,26 @@ async function carregar(fight) {
               float bordaLuz=gauss((t+.78)/.73)+gauss((t-7.38)/.75);
               diffuseColor.rgb*=1.+testa*(.069*bordaLuz-.146*sulco);
               float orbita=frente*(1.-smoothstep(21.,30.,abs(a-27.)))*smoothstep(-19.,-6.,p.y)*(1.-smoothstep(9.,18.,p.y));
-              diffuseColor.rgb*=1.-orbita*vec3(.443,.548,.584);
+              diffuseColor.rgb*=1.-orbita*vec3(.366,.488,.532);
               // A abertura do olho estica a dobra da pálpebra inferior.
               float inferior=frente*surpresa*gauss((a-26.)/12.);
               float altura=p.y-.026*(a-26.)*(a-26.);
               diffuseColor.rgb*=1.+inferior*(.28*gauss((altura+18.56)/2.)-.22*gauss((altura+14.1)/1.8));
               float asa=smoothstep(64.,77.,p.z)*gauss((a-11.8)/4.4)*gauss((p.y+33.41-.35*(a-12.))/.77);
               diffuseColor.rgb*=1.-asa*vec3(.21,.31,.28);
+              // Luz refletida pela pele sob a mandíbula e sobre a têmpora.
+              float mandibula=smoothstep(-41.,-79.,p.y)*smoothstep(-103.,-80.,p.y);
+              float malar=frente*gauss((p.y+33.)/15.)*gauss((a-35.)/18.);
+              float testaAlta=smoothstep(23.,54.,p.y);
+              diffuseColor.rgb*=1.+mandibula*vec3(.52,.49,.47)+malar*vec3(.068,-.065,-.126)
+                                   +testaAlta*vec3(-.034,.067,.103);
+              float queixo=gauss((p.y+68.5)/7.)*gauss(p.x/19.)*frente;
+              float labio=gauss((p.y+57.)/5.7)*gauss(p.x/20.)*frente;
+              diffuseColor.rgb*=1.-queixo*vec3(.353,.363,.337)+labio*vec3(.162,.105,.081);
               float poro=grao(floor(peleLocal*695.0))-.5;
               float pele=poro*.51 + .36*(grao(floor(peleLocal*259.0))-.5)
                          + .31*(grao(floor(peleLocal*134.0))-.5);
-              diffuseColor.rgb*=vec3(.864,.979,1.038)+pele*vec3(.084,.105,.13)*(.43+.98*grao(floor(peleLocal*35.)));
+              diffuseColor.rgb*=vec3(.835,.982,1.017)+pele*vec3(.084,.105,.13)*(.43+.98*grao(floor(peleLocal*35.)));
             `,
                 )
                 .replace(
@@ -230,11 +239,11 @@ async function carregar(fight) {
                   `// Difusão quente em ângulos rasantes da pele.
                  float borda = 1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.);
                  float orelha=smoothstep(.24,.29,abs(peleLocal.x))*(1.-smoothstep(-.02,.04,peleLocal.z));
-                 outgoingLight=mix(outgoingLight, outgoingLight*vec3(.95,.897,.88)+vec3(.021,.0,.0),orelha);
+                 outgoingLight=mix(outgoingLight, outgoingLight*vec3(.98,.904,.897)+vec3(.021,.0,.0),orelha);
                  outgoingLight.b = min(outgoingLight.b,mix(outgoingLight.b,outgoingLight.g*.67,orelha));
-                 outgoingLight += diffuseColor.rgb * vec3(.137,.078,.05) * borda * borda;
+                 outgoingLight += diffuseColor.rgb * vec3(.081,.071,.055) * borda * borda;
                  float lateral=pow(borda,2.25)*smoothstep(.37,.89,-normal.x);
-                 outgoingLight+=lateral*vec3(.061,.059,.067)*smoothstep(.014,.072,abs(peleLocal.x))*smoothstep(.0,.084,peleLocal.z);
+                 outgoingLight+=lateral*vec3(.037,.031,.032)*smoothstep(.014,.072,abs(peleLocal.x))*smoothstep(.0,.084,peleLocal.z);
                  #include <opaque_fragment>`,
                 );
           };
@@ -369,7 +378,7 @@ async function trocar(fonte) {
     controles.disabled = est;
     controle('baixarPose').href = est
       ? 'modelo/fight/zero/Elemarzinho-Zero.glb'
-      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil177';
+      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil191';
 
     dados.forEach((d) => d.pose());
     tempo = 0;

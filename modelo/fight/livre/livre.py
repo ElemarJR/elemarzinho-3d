@@ -569,10 +569,44 @@ def pavilhao(side):
         ..., None
     ] * [0.27, 0.37, 0.4]
     xx += side * 0.96 * G(ww + 26, 8.12) * G(yy + 36, 6.83) * apoio
+    # A borda anterior se abre em leque para encontrar a têmpora e o trago.
+    raiz = smooth(-23, -6, ww) * smooth(-46, -31, yy)
+    ww += 3.6 * raiz * smooth(71, 53, side * xx)
+    xx += side * raiz * (2.97 * G(yy + 21, 13) - 1.34 * G(yy + 12, 5))
+    ww += raiz * (1.81 * G(yy + 12, 5) - 1.85 * G(yy + 25, 6))
+    # Arredondar o lóbulo junto ao maxilar e prolongar a hélice posterior.
+    base = smooth(-23, -43, yy)
+    yy += base * (0.56 + 0.36 * G(ww + 15, 7))
+    ww += base * (0.11 * (ww + 19) + 0.77)
+    xx -= side * base * (1.08 + 2.51 * smooth(-23, -8, ww))
+    ww += 0.76 * smooth(-22, -40, ww) * G(yy + 26, 15)
+    xx -= side * 1.45 * G(ww + 34, 8) * G(yy + 11, 9)
+    col += raiz[..., None] * 0.58 * ([0.73, 0.25, 0.153] - col)
+
+    # Trago e recorte da cavidade anterior.
+    fossa = G(ww + 18.78, 5.85) * G(yy + 24.58, 8.2) * smooth(56, 65, side * xx)
+    xx -= side * 2.31 * fossa
+    col *= 1 - fossa[..., None] * [0.24, 0.39, 0.36]
+    xx += side * 0.87 * G(ww + 11.62, 5.68) * G(yy + 23.2, 5.2)
+    xx -= side * 1.1 * G(ww + 9.72, 4.62) * G(yy + 14.8, 4.14)
+
+    curva = G(ww + 16.1, 7.1) * G(yy + 29.1, 5.08) * smooth(57, 66, side * xx)
+    xx -= side * 1.23 * curva
+    col *= 1 - curva[..., None] * [0.29, 0.41, 0.43]
+    xx -= side * 1.45 * G(yy + 18.9, 11) * G(ww + 5.67, 5.82)
+    yy += 1.17 * G(ww + 28, 10) * G(yy + 3, 9)
+
+    canal = G(ww + 16.71, 4.21) * G(yy + 28.32, 5.3) * smooth(53, 62, side * xx)
+    col *= 1 - canal[..., None] * [0.46, 0.58, 0.55]
+    col += G(ww + 11.61, 4.63)[..., None] * G(yy + 23.5, 6.14)[..., None] * [0.127, 0.06, 0.032]
+    xx += side * 0.43 * G(ww + 10.63, 6.21) * G(yy + 23, 6.71)
     z.grid("Orelha" + str(side), pts, "Pele", True, col=col, flip=side < 0)
 
 
 def ajustar(name, pts, col, material):
+    # O acetato e os pinos já estão na posição final. Nunca aplicar as projeções da face.
+    if material in ("Armação", "Aço"):
+        return pts, col
     # A pupila acompanha a rotação do globo. O reflexo da janela
     # incide no quadrante superior direito de ambas as córneas.
     if name.startswith("Pupila"):
@@ -766,6 +800,20 @@ def ajustar(name, pts, col, material):
     # da transformação final, compartilhada por todas as peças.
     pts = pts.copy()
     acabamento.projetar(name, *pts.transpose(2, 0, 1), col, expressao)
+    if expressao in ("repouso", "fala"):
+        x, y, w = pts.transpose(2, 0, 1)
+        # Acompanhar a curva do globo até o contato com a pálpebra inferior.
+        if name.startswith(("Globo", "Íris", "Pupila", "Brilho")):
+            w += smooth(-7, -12, y) * G(abs(x) - 26, 10) * 0.08
+            if name.startswith("Globo"):
+                w += smooth(-6, -12, y) * smooth(30, 36, abs(x)) * G(abs(x) - 36, 3.9) * 0.71
+        if name.startswith("Pálpebra-1"):
+            i = np.indices(y.shape)[0]
+            w -= G(i - 11, 6.54) * G(abs(x) - 26, 13) * 2.55
+            y += G(i - 6, 5.71) * G(abs(x) - 26, 10) * 1.03
+        if name.startswith("Pálpebra1"):
+            i = np.indices(y.shape)[0]
+            w -= smooth(16, 36, i) * 2.23
     return pts, col
 
 
@@ -802,7 +850,7 @@ def modelar_peca(name, pts, col, material):
             y += 1.01
             w -= 0.49
         return pts, col
-    if name.startswith("Orelha") or material in ("Armação", "Aço"):
+    if name.startswith("Orelha"):
         return pts, col
     else:
         # Largura da calota e apoio da mandíbula.
@@ -1198,6 +1246,7 @@ def exportar():
     z.grid("Pescoco", pts, "Pele", True, col=cor)
     difusa()
     integrar_nuca()
+    integrar_encaixes()
     z.bpy.ops.export_scene.gltf(
         filepath=str(z.dest / "cabeca.glb"),
         export_format="GLB",
@@ -1228,6 +1277,59 @@ def luz():
             }.get(o.name, 0)
             o.data.color = (1, 0.97, 0.97)
     s.world.color = (0.371, 0.347, 0.398)
+
+
+def integrar_encaixes():
+    """Usar o perfil real da têmpora como plano de implantação da cartilagem."""
+    from mathutils.bvhtree import BVHTree
+
+    rosto = z.allmesh["Rosto"].data
+    arvore = BVHTree.FromPolygons(
+        [v.co[:] for v in rosto.vertices], [p.vertices[:] for p in rosto.polygons]
+    )
+    pele = rosto.color_attributes["Cor"].data
+    tons = np.empty((len(pele), 4), dtype="f")
+    pele.foreach_get("color", tons.ravel())
+    for lado in (1, -1):
+        malha = z.allmesh["Orelha" + str(lado)].data
+        normal = np.array([v.normal[:] for v in malha.vertices])
+        tom = malha.color_attributes["Cor"].data
+        cor = np.empty((len(tom), 4), dtype="f")
+        tom.foreach_get("color", cor.ravel())
+        for k, v in enumerate(malha.vertices):
+            x, w, y = np.array(v.co[:]) / z.U
+            w = -w
+            if w < -29:
+                continue
+            ponto, n, indice, _ = arvore.ray_cast(
+                (lado * 110 * z.U, -w * z.U, y * z.U), (-lado, 0, 0)
+            )
+            if ponto is None:
+                continue
+            altura = lado * (x - ponto.x / z.U)
+            apoio = smooth(-25, -9, w) * smooth(-47, -36, y)
+            f = apoio * smooth(8.4, 0, altura)
+            normal[k] += f * (np.array(n) - normal[k])
+            cor[k, :3] += f * (tons[list(rosto.polygons[indice].vertices), :3].mean(0) - cor[k, :3])
+        tom.foreach_set("color", cor.ravel())
+        malha.normals_split_custom_set_from_vertices(normal.tolist())
+
+    # A parte de cima da pálpebra atravessa a órbita ao se fechar.
+    # Igualar os tons na zona de contato para a luz atravessar a emenda.
+    for lado in (1, -1):
+        malha = z.allmesh["Pálpebra1" + str(lado)].data
+        tom = malha.color_attributes["Cor"].data
+        cor = np.empty((len(tom), 4), dtype="f")
+        tom.foreach_get("color", cor.ravel())
+        for k, v in enumerate(malha.vertices):
+            if k // 91 < 11:
+                continue
+            ponto, n, indice, dist = arvore.find_nearest(v.co)
+            if ponto is None:
+                continue
+            f = smooth(11, 20, k // 91) * smooth(6, 0, dist / z.U)
+            cor[k, :3] += f * (tons[list(rosto.polygons[indice].vertices), :3].mean(0) - cor[k, :3])
+        tom.foreach_set("color", cor.ravel())
 
 
 def integrar_nuca():

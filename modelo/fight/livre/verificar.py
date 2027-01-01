@@ -4,6 +4,7 @@ import livre
 import numpy as np
 from livre import z
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 
 def bvh(nome):
@@ -73,10 +74,36 @@ def verificar_proporcoes():
     assert 0.37 < np.ptp(direita[:, 2]) / macas < 0.42
 
 
+def verificar_armacao():
+    # As expressões não podem criar chaves de forma na armação.
+    for p in ("Aro", "Dobradiça", "Haste", "Rebite", "Rebite lateral"):
+        lados = []
+        for lado in ("1", "-1"):
+            objeto = z.allmesh[p + lado]
+            assert objeto.data.shape_keys is None, objeto.name
+            pontos = np.array([v.co[:] for v in objeto.data.vertices])
+            lados.append(pontos)
+        # A seção transversal do lado espelhado pode ser percorrida ao contrário.
+
+        kd = KDTree(len(lados[0]))
+        for i, v in enumerate(lados[0]):
+            kd.insert(v, i)
+        kd.balance()
+        desvio = max(kd.find(v)[2] for v in lados[1] * [-1, 1, 1])
+        assert desvio < 1e-5, (p, desvio)
+    assert z.allmesh["Ponte"].data.shape_keys is None
+    # O encaixe nasal tem folga pequena e não penetra a face.
+    pele = bvh("Rosto")
+    distancia = min(pele.find_nearest(v.co)[3] for v in z.allmesh["Ponte"].data.vertices)
+    assert 0 < distancia < 3.5 * z.U, distancia / z.U
+    print("armação rígida e simétrica, folga da ponte", distancia / z.U)
+
+
 for e in livre.formas:
     livre.modelar(e)
 livre.preparar_repouso()
 verificar_proporcoes()
+verificar_armacao()
 for i in ["1", "-1"]:
     verificar_superficie("Orelha" + i)
     for a, b in [
