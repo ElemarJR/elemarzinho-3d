@@ -1,0 +1,85 @@
+@font-face {
+  font-family: Jakarta;
+  src: url(../assets/fontes/plus-jakarta-sans.woff2);
+  font-weight: 100 800;
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at top right, #112957, transparent 55%), #050b22;
+  color: #f9fbff;
+  color-scheme: dark;
+  font: 500 16px/1.4 Jakarta, system-ui, sans-serif;
+}
+main { width: min(100% - 32px, 570px); margin: auto; padding: 18px 0 36px; }
+header, .legenda, nav a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+header { font-size: 14px; color: #b6c8ed; }
+a { text-decoration: none; color: #67f6ee; font-weight: 700; }
+h1 { font-size: clamp(24px, 6vw, 32px); margin: 18px 0 14px; letter-spacing: -.04em; }
+.opcoes { display: flex; gap: 4px; padding: 4px; background: #102044; border-radius: 16px; }
+button, select {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+button { flex: 1; font-size: 14px; padding: 0; background: transparent; border: 0; }
+button:nth-child(2) { flex: 1.45; }
+button[aria-pressed=true] { background: #285fff; font-weight: 800; }
+.legenda { margin: 12px 0; }
+select { padding: 0 8px; border: 1px solid #415883; background: #102044; max-width: 66%; }
+strong { font-size: 14px; color: #67f6ee; }
+.quadro {
+  --corte: 50%;
+  position: relative;
+  overflow: hidden;
+  background: #edeff8;
+  border-radius: 18px;
+  aspect-ratio: 1;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.quadro img, #esquerda, .linha, input { position: absolute; }
+.quadro img { pointer-events: none; }
+.modelo { width: 126%; top: -13%; left: -13%; }
+#esquerda {
+  inset: 0;
+  background: white;
+  clip-path: inset(0 calc(100% - var(--corte)) 0 0);
+}
+.linha { top: 0; bottom: 0; left: var(--corte); width: 2px; background: #285fff; }
+.linha span {
+  position: absolute;
+  top: 83%;
+  left: 1px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: #285fff;
+  border: 2px solid white;
+  border-radius: 50%;
+  font: bold 24px system-ui;
+  box-shadow: 0 2px 8px #142a5d44;
+}
+input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y pinch-zoom;
+}
+.quadro:focus-within { outline: 2px solid #67f6ee; outline-offset: 3px; }
+p { margin: 12px 0; font-size: 14px; color: #b6c8ed; }
+h2 { font-size: 18px; margin: 22px 0 8px; }
+nav a { border-top: 1px solid #ffffff29; min-height: 48px; }
+.prancha { width: 100%; }

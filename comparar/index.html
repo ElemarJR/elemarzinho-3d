@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#050b22" />
+    <title>Elemarzinho · Comparar o rosto da Fight</title>
+    <link rel="stylesheet" href="comparar.css" />
+    <script defer src="comparar.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="../?modelo=fight&amp;vista=rosto#dupla">‹ &nbsp; Elemarzinho 3D</a>
+        <span>Fight livre · F66</span>
+      </header>
+      <h1>Comparar o rosto</h1>
+      <div id="interativo" hidden>
+        <div class="opcoes" role="group" aria-label="Ângulo do rosto">
+          <button data-angulo="0" aria-pressed="true">Frente</button>
+          <button data-angulo="35" aria-pressed="false">Três quartos</button>
+          <button data-angulo="90" aria-pressed="false">Perfil</button>
+        </div>
+        <div class="legenda">
+          <select aria-label="Comparar à esquerda">
+            <option value="ficha">Ficha Fight</option>
+            <option value="f45">Fight anterior · F45</option>
+          </select>
+          <strong>Fight · F66</strong>
+        </div>
+        <div class="quadro">
+          <img id="atual" class="modelo" alt="Fight F66" />
+          <div id="esquerda"><img id="referencia" alt="Ficha Fight" /></div>
+          <div class="linha" aria-hidden="true"><span>↔</span></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Divisão entre as imagens" />
+        </div>
+        <p>Deslize sobre o rosto para comparar. Toque no nome à esquerda para trocar a referência.</p>
+      </div>
+      <h2>Imagens para ampliar</h2>
+      <nav aria-label="Comparativos em imagem">
+        <a href="referencia.png">Referência · rosto de frente <span>↗</span></a>
+        <a href="repouso.png">Fight em repouso · rosto <span>↗</span></a>
+        <a href="corpo.png">Fight em repouso · corpo inteiro <span>↗</span></a>
+        <a href="../modelo/fight/ficha.png">Ficha original da Fight · quatro vistas <span>↗</span></a>
+        <a href="rosto.png">Frente e três quartos <span>↗</span></a>
+        <a href="orelhas.png">Detalhes das orelhas <span>↗</span></a>
+        <a href="giro.png">Giro em 12 ângulos <span>↗</span></a>
+      </nav>
+      <noscript><img class="prancha" src="rosto.png" alt="Ficha Fight, Fight anterior e Fight F66" /></noscript>
+    </main>
+  </body>
+</html>
