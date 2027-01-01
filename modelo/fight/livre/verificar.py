@@ -14,9 +14,18 @@ def bvh(nome):
 for e in livre.formas:
     livre.modelar(e)
 for i in ["1", "-1"]:
-    for a, b in [("Rebite", "Haste"), ("Haste", "Aro"), ("Haste", "Orelha")]:
+    for a, b in [
+        ("Rebite", "Haste"),
+        ("Rebite", "Dobradiça"),
+        ("Rebite lateral", "Haste"),
+        ("Dobradiça", "Aro"),
+        ("Dobradiça", "Haste"),
+        ("Haste", "Aro"),
+        ("Haste", "Orelha"),
+    ]:
         assert bvh(a + i).overlap(bvh(b + i)), (a, b, i)
-pecas = ["Aro1", "Aro-1", "Ponte", "Haste1", "Haste-1"]
+    assert bvh("Ponte").overlap(bvh("Aro" + i)), i
+pecas = ["Dobradiça1", "Dobradiça-1", "Aro1", "Aro-1", "Ponte", "Haste1", "Haste-1"]
 armacao = {p: bvh(p) for p in pecas}
 for e in livre.formas:
     for fator in [0] if e == "repouso" else [i / 12 for i in range(1, 13)]:
@@ -25,9 +34,24 @@ for e in livre.formas:
                 for k in list(o.data.shape_keys.key_blocks)[1:]:
                     k.value = fator if k.name == e else 0
         z.bpy.context.view_layer.update()
+        if e == "piscar":
+            for lado in ("1", "-1"):
+                nome_tampa = "Pálpebra1" + lado
+                tampa = bvh(nome_tampa)
+                # Só as seis fileiras na face interna da margem podem tocar o olho.
+                # Cada fileira de 91 vértices contém 90 quadriláteros.
+                for parte in ("Íris castanha", "Pupila", "Brilho"):
+                    contatos = tampa.overlap(bvh(parte + lado))
+                    assert all(i < 6 * 90 for i, _ in contatos), (e, fator, nome_tampa, parte)
         pele = bvh("Rosto")
         for nome, obj in armacao.items():
             assert not pele.overlap(obj), (nome, e, fator)
+        if fator in (0, 0.5, 1):
+            for lado in ("1", "-1"):
+                for nome in ("Pálpebra1", "Pálpebra-1", "Globo", "Íris castanha", "Sobrancelha"):
+                    parte = bvh(nome + lado)
+                    for p in ("Aro" + lado, "Ponte", "Dobradiça" + lado):
+                        assert not parte.overlap(armacao[p]), (p, nome + lado, e, fator)
         if e in ("repouso", "piscar", "susto"):
             for n in ("Dentes1", "Dentes-1"):
                 assert not pele.overlap(bvh(n)), (n, e, fator)

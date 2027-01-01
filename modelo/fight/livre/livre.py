@@ -7,38 +7,39 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "zero"))
+import acabamento
 import gerar as z
 from gerar import G, smooth
 
-raio = 7.94
+raio = 7.46
 formas = {
-    "repouso": (30.32, -47.7, 6.27, 0.47, 0.18),
+    "repouso": (30.32, -47.7, 6.27, 0.49, 0.18),
     "sorriso": (34.7, -47.51, 14.67, 10.61, 0.87),
-    "susto": (15.6, -47.61, -0.44, 7.12, 0),
+    "susto": (20.96, -48.21, 1.21, 8.64, 0.09),
     "esforco": (29.91, -46.61, -4.71, 7.02, 0.12),
     "fala": (22.97, -47.31, 6.34, 13.3, 0.22),
-    "piscar": (30.32, -47.7, 6.27, 0.47, 0.18),
+    "piscar": (30.32, -47.7, 6.27, 0.49, 0.18),
 }
 expressao = "repouso"
 
 
 def centro(side):
-    return np.array([25.61 * side, -3.34, 59.46])
+    return np.array([25.26 * side, -4.51, 58.23])
 
 
 def olhar(side):
-    return (-side * 1.81, -1.28)
+    return (-side * 1.41, -1.74)
 
 
 def palpebra(t, side, sign):
-    a = np.maximum(0, 1 - (t / 0.742) ** 2)
+    a = np.maximum(0, 1 - (t / 0.69) ** 2)
     h = {
         "sorriso": (6.61, -3.62),
         "esforco": (5.21, -4.56),
         "susto": (11.52, -8.13),
         "piscar": (-2.81, -2.65),
-    }.get(expressao, (7.96, -7.61))
-    return -1 + side * 0.58 * t + h[sign < 0] * a**0.61
+    }.get(expressao, (9.04, -7.54))
+    return -1 + side * 0.58 * t + h[sign < 0] * a**0.47
 
 
 def sobrancelha(t, side):
@@ -46,7 +47,7 @@ def sobrancelha(t, side):
         "sorriso": (10, 5.5, 8),
         "susto": (28, 7, -7),
         "esforco": (8.38, 4.19, 14.67),
-    }.get(expressao, (19.12, 7.15, -2.75))
+    }.get(expressao, (19.09, 7.39, -1.11))
     return 11.6 + 35 * t, inicio + altura * np.sin(t * np.pi) ** 0.84 + declive * t
 
 
@@ -260,44 +261,10 @@ def ajustar(name, pts, col, material):
             w -= 0.49
         return pts, col
     if name.startswith("Orelha"):
+        acabamento.orelha(x, y, w, col)
         return pts, col
     elif material in ("Armação", "Aço"):
-        x *= 1.038
-        y[:] = 1.158 * y - 3.08
-        w -= (
-            18.78 * smooth(45, -24, w)
-            + 5.27 * smooth(19, 72, w)
-            + 5.84 * smooth(16, 48, np.abs(x)) * smooth(32, 73, w)
-        )
-        w += 1.79 * G(y + 4, 12) * smooth(22, 42, np.abs(x)) * smooth(44, 60, w)
-        w += 4.7 * G(y + 13, 10) * G(x, 14)
-        x += np.sign(x) * 1.38 * G(y + 16, 11) * G(x, 19)
-        y += 5.23 * smooth(65, 7, w)
-        # Curvatura de apoio nas duas asas do nariz e folga sobre as maçãs.
-        if name.startswith("Aro"):
-            a = np.abs(x)
-            apoio = G(y + 22, 13) * smooth(26, 9, a)
-            x += np.sign(x) * 1.66 * apoio
-            y += 1.09 * apoio
-            w += 1.28 * G(a - 13, 7) * G(y + 24, 7)
-            w += (
-                1.38 * G(a - 14, 6) * G(y + 25, 6)
-                + 1.81 * apoio
-                + 3.38 * G(a - 35, 9) * G(y - 11, 8)
-                + 1.21 * G(a - 41, 9) * G(y + 22, 7)
-            )
-        if name.startswith("Haste"):
-            x -= np.sign(x) * 0.18 * smooth(-33, -46, w)
-            y -= 1.21 * smooth(-33, -46, w)
-            x += np.sign(x) * (6.08 * G(w + 27, 22) + 4.26 * G(w - 8, 22))
-            x += np.sign(x) * (2.02 * G(w + 12, 26) + 1.62 * G(w - 26, 17))
-            y -= 13.26 * smooth(-10, -44, w)
-            y += 1.98 * G(w + 27, 12)
-            x -= np.sign(x) * 4.6 * smooth(-9, -34, w)
-            w += 0.62 * smooth(-28, -44, w)
-        # Menos curvatura nas laterais da armação libera a vista de perfil.
-        w += 13.69 * smooth(23, 49, np.abs(x)) * smooth(16, 66, w)
-
+        return pts, col
     else:
         # Largura da calota e apoio da mandíbula.
         a = np.abs(x)
@@ -587,7 +554,8 @@ def ajustar(name, pts, col, material):
     # O arco das pálpebras percorre uma corda na interpolação linear.
     # Recolher a córnea junto com a íris evita que o reflexo atravesse a pele.
     if expressao == "piscar" and name.startswith(("Globo", "Brilho", "Pupila", "Íris")):
-        w -= 2.24
+        w -= 4.08
+    acabamento.rosto(name, x, y, w, col, material, expressao)
     return pts, col
 
 

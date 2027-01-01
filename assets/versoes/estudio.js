@@ -83,7 +83,7 @@ for (const b of seletores)
 async function carregar(fight) {
   const [g, arma] = await Promise.all([
     gltf.loadAsync(
-      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=livre33' : 'modelo/elemarzinho_leve.glb',
+      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=frontal21' : 'modelo/elemarzinho_leve.glb',
     ),
     gltf.loadAsync(fight ? 'modelo/fight/marcador.glb' : 'modelo/marcador.glb'),
   ]);
@@ -93,12 +93,12 @@ async function carregar(fight) {
     fill = new T.DirectionalLight(0xffe3d7, 1.31),
     rim = new T.DirectionalLight(0xa6cfff, 2.1);
   if (fight) {
-    luz.intensity = 1.87;
+    luz.intensity = 1.67;
     fill.intensity = 0.61;
     rim.intensity = 1.17;
-    luz.color.setHex(0xfff8f5);
-    fill.color.setHex(0xffefdf);
-    cena.add(new T.HemisphereLight(0xfffcfa, 0xf7d6d5, 0.78));
+    luz.color.setHex(0xfff5ff);
+    fill.color.setHex(0xf5f5ff);
+    cena.add(new T.HemisphereLight(0xf4f6ff, 0xffecf1, 0.78));
   }
   luz.position.set(-3.15, 3.68, 4.02);
   if (fight) {
@@ -126,9 +126,22 @@ async function carregar(fight) {
     if (fight) {
       if (o.material.name === 'Osso') o.material.emissive.setRGB(0.091, 0.075, 0.068);
       if (o.parent.name === 'CabecaZero') {
-        if (o.material.name === 'Armação') o.material.color.setHex(0x15161a);
+        if (o.material.name === 'Armação') {
+          o.material.color.setHex(0x141619);
+          o.material.roughness = 0.27;
+          // Faixa de reflexão da janela de cima sobre o acetato polido.
+          o.material.onBeforeCompile = (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <opaque_fragment>',
+              `vec3 reflexo = reflect(-normalize(vViewPosition),normal);
+               float janela = exp(-pow(abs((reflexo.y-.68)/.19),2.)) * smoothstep(-.42,.41,reflexo.z);
+               outgoingLight += vec3(.075,.084,.097)*janela;
+               #include <opaque_fragment>`,
+            );
+          };
+        }
         if (o.material.name === 'Pele') {
-          o.material.roughness = 0.49;
+          o.material.roughness = 0.545;
           // Textura fina ancorada à superfície em repouso, sem deslizar ao girar.
           o.material.onBeforeCompile = (shader) => {
             shader.vertexShader =
@@ -151,7 +164,7 @@ async function carregar(fight) {
                 `
               #include <color_fragment>
               float pele=grao(floor(peleLocal*730.0))-.5;
-              diffuseColor.rgb*=vec3(1.,.995,.977)+pele*vec3(.064,.091,.107);
+              diffuseColor.rgb*=vec3(1.0,1.012,1.027)+pele*vec3(.064,.091,.107);
             `,
               );
           };
@@ -280,7 +293,7 @@ async function trocar(fonte) {
     controles.disabled = est;
     controle('baixarPose').href = est
       ? 'modelo/fight/zero/Elemarzinho-Zero.glb'
-      : 'modelo/fight/livre/Elemarzinho-Fight.glb';
+      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=frontal21';
 
     dados.forEach((d) => d.pose());
     tempo = 0;

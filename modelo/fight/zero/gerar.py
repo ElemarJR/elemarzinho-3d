@@ -2119,7 +2119,10 @@ def modelar():
         else:
             orelha(side)
         olho(side, pele)
-    oculos()
+    if livre:
+        livre.acabamento.oculos()
+    else:
+        oculos()
 
 
 centros = {

@@ -7,7 +7,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(root + 'corpo.glb'),
   r = doc.getRoot();
 const h = await io.read(process.argv[2]);
-const cranio = doc.createNode('CabecaZero').setTranslation([0, 0.307, -0.005]).setScale([1.034, 1.034, 1.034]);
+const cranio = doc.createNode('CabecaZero').setTranslation([0, 0.307, -0.005]).setScale([1.034, 1.034, 0.986]);
 const head = r.listNodes().find((n) => n.getName() === 'mixamorig:Head');
 head.addChild(cranio);
 const nodes = h.getRoot().listScenes()[0].listChildren();

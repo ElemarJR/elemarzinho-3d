@@ -24,4 +24,6 @@ npm --prefix modelo/montagem test
 shasum -a 256 -c modelo/fight/original.sha256
 ```
 
-O verificador do Blender testa o apoio das hastes, as folgas do aro e da ponte em transições das expressões e a posição dos dentes em repouso, susto e piscada. O teste de montagem verifica o vínculo da cabeça, as íris e os canais de animação.
+O módulo `livre/acabamento.py` define a curva do sorriso, a dobra interna das orelhas, as pálpebras e a armação da cabeça livre. Durante a montagem, os anéis que formam a boca se movem sem deslocar a base do nariz. O estúdio simula o reflexo da janela sobre o acetato ao girar a cabeça.
+
+O verificador do Blender testa o encaixe das hastes, rebites e dobradiças, as folgas da armação e a posição dos dentes em repouso, susto e piscada. Durante a piscada, a íris, a pupila e o reflexo só podem tocar a superfície interna da pálpebra superior. O teste de montagem verifica o vínculo da cabeça, as íris e os canais de animação.
