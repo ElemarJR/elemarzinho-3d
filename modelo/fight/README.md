@@ -4,10 +4,18 @@
 
 O estúdio tem dois modos de visualização da Fight atual.
 
-- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F191 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
+- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F212 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
 - **Poses** usa a [escultura para os cinco quadros](zero/Elemarzinho-Zero.glb) com suas expressões, câmeras e correções específicas para o vídeo. [Instruções de reprodução](zero/README.md).
 
 ![Ficha Fight e capturas do navegador em três ângulos](livre/vistas.png)
+
+## Revisão F212 da Fight livre
+
+O módulo `livre/frontal.py` ajusta as superfícies depois da projeção da cabeça. A [issue 12](https://github.com/ElemarJR/elemarzinho-3d/issues/12) acompanha 48 itens da [frontal em repouso](../../comparar/rosto212.png). O [comparador](../../comparar/) abre com a ficha Fight à esquerda e a F212 à direita. Selecione F191 para comparar com a versão anterior.
+
+- [Olhos e sobrancelhas](../../comparar/olhar212.png) — os arcos das pálpebras compartilham os cantos e as sobrancelhas acompanham a superfície da testa. As íris permanecem castanhas.
+- [Nariz e sorriso](../../comparar/sorriso212.png) — a sombra das narinas acompanha as asas. A cor do sorriso segue o ponto de contato dos lábios no repouso e na piscada.
+- [Giro livre](../../comparar/giro212.png) e [expressões](../../comparar/expressoes212.png) — capturas do GLB no navegador.
 
 ## Revisão F191 da Fight livre
 

@@ -24,7 +24,8 @@ for (const m of h.getRoot().listMeshes()) {
     for (let i = 0; i < pos.getCount(); i++) {
       const [x, y, z] = pos.getElement(i, []);
       // Unir o acabamento da pele à volta das pálpebras na malha em repouso.
-      const u = Math.abs(x) / 0.00404 - 26,
+      const distancia = Math.abs(x) / 0.00404,
+        u = distancia - 26,
         v = y / 0.00404;
       const orbita =
         transicao(25, 16, Math.abs(u)) *
@@ -38,18 +39,31 @@ for (const m of h.getRoot().listMeshes()) {
         transicao(53, 29, Math.abs(x) / 0.004);
       if (!palpebra && orbita === 0 && maca === 0) continue;
       const covinha =
-        Math.exp(-(((Math.abs(u) - 7) / 7) ** 2 + ((v + 42) / 5.61) ** 2)) * transicao(0.14, 0.235, z);
+        Math.exp(-(((Math.abs(u) - 7) / 7) ** 2 + ((v + 45.69) / 5.61) ** 2)) * transicao(0.14, 0.235, z);
+      // Dissolver a sombra do lábio inferior antes de chegar à covinha.
+      const labio =
+        transicao(0.22, 0.28, z) *
+        Math.exp(-(((v + 56.75 - 0.009 * distancia ** 2) / 3.47) ** 2)) *
+        transicao(22, 5, distancia);
       const borda =
-        orbita * Math.max(transicao(8, 11, Math.abs(u)), transicao(-13, -17, v), transicao(5, 11, v));
+        orbita *
+        Math.max(
+          palpebra ? transicao(10.7, 13, Math.abs(u)) : transicao(8, 11, Math.abs(u)),
+          transicao(-14, -18, v),
+          transicao(3.4 - 0.036 * u * u, 7.4 - 0.032 * u * u, v),
+        );
+      // Aproximar a cor das duas superfícies onde a pálpebra encontra a testa.
+      const contato = transicao(3.7 - 0.037 * u * u, 7.9 - 0.034 * u * u, v);
+      const tom = [0.775 - 0.097 * contato, 0.295 - 0.048 * contato, 0.181 - 0.028 * contato];
       const cores = p.getAttribute('COLOR_0'),
         cor = cores.getElement(i, []);
-      const dobra = Math.exp(-(((v + 18.56 - 0.027 * u * u) / 1.88) ** 2)) * transicao(15, 7, Math.abs(u));
-      const luz = Math.exp(-(((v + 14.1 - 0.025 * u * u) / 1.41) ** 2)) * transicao(15, 7, Math.abs(u));
+      const dobra = Math.exp(-(((v + 19.54 - 0.039 * u * u) / 1.56) ** 2)) * transicao(15, 7, Math.abs(u));
+      const luz = Math.exp(-(((v + 13.19 - 0.023 * u * u) / 0.84) ** 2)) * transicao(15, 7, Math.abs(u));
       cores.setElement(
         i,
         cor.map(
           (c, k) =>
-            (c + 0.91 * borda * ([0.775, 0.295, 0.181][k] - c)) * (1 + orbita * (0.32 * luz - 0.24 * dobra)),
+            (c + 0.995 * borda * (tom[k] - c)) * (1 + orbita * (0.38 * luz - 0.26 * dobra)),
         ),
       );
       const origem = norm.getElement(i, []);
@@ -63,7 +77,7 @@ for (const m of h.getRoot().listMeshes()) {
               (apoio[k] - c) *
                 (palpebra
                   ? 0.61 + 0.36 * orbita
-                  : Math.min(0.96, 0.96 * orbita + 0.56 * maca + 0.39 * covinha)),
+                  : Math.min(0.96, 0.96 * orbita + 0.56 * maca + 0.79 * covinha + 0.39 * labio)),
           ),
         );
       const base = suavizar(origem);

@@ -66,6 +66,21 @@ def verificar_proporcoes():
         assert 0.02 < dx < 0.22 and 0.09 < dy < 0.29, (lado, dx, dy)
     assert all(0.43 < p < 0.51 for p in proporcoes), proporcoes
     assert abs(proporcoes[0] - proporcoes[1]) < 0.02
+    # A abertura frontal deve fechar os dois arcos nos mesmos cantos.
+    # As colunas 15 e 75 são os extremos, e a fileira 6 é a borda externa.
+    for lado in ("1", "-1"):
+        cima, baixo = [
+            pontos(nome + lado).reshape(-1, 91, 3)[6] for nome in ("Pálpebra1", "Pálpebra-1")
+        ]
+        for j in (15, 75):
+            np.testing.assert_allclose(cima[j, [0, 2]], baixo[j, [0, 2]], atol=1e-4)
+        assert np.all(cima[16:75, 2] > baixo[16:75, 2]), lado
+        arco = pontos("Sobrancelha" + lado).reshape(21, -1, 3)[10]
+        pico = np.argmax(arco[:, 2])
+        assert 0.54 < pico / (len(arco) - 1) < 0.77
+        assert arco[pico, 2] - arco[-1, 2] > 8
+        assert arco[0, 2] > arco[-1, 2]
+
     direita = pontos("Orelha1")
     esquerda = pontos("Orelha-1")
     np.testing.assert_allclose(direita, esquerda * [-1, 1, 1], atol=1e-4)

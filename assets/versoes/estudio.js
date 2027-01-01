@@ -83,7 +83,7 @@ for (const b of seletores)
 async function carregar(fight) {
   const [g, arma] = await Promise.all([
     gltf.loadAsync(
-      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil191' : 'modelo/elemarzinho_leve.glb',
+      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil212' : 'modelo/elemarzinho_leve.glb',
     ),
     gltf.loadAsync(fight ? 'modelo/fight/marcador.glb' : 'modelo/marcador.glb'),
   ]);
@@ -212,13 +212,13 @@ async function carregar(fight) {
               float bordaLuz=gauss((t+.78)/.73)+gauss((t-7.38)/.75);
               diffuseColor.rgb*=1.+testa*(.069*bordaLuz-.146*sulco);
               float orbita=frente*(1.-smoothstep(21.,30.,abs(a-27.)))*smoothstep(-19.,-6.,p.y)*(1.-smoothstep(9.,18.,p.y));
-              diffuseColor.rgb*=1.-orbita*vec3(.366,.488,.532);
+              diffuseColor.rgb*=1.-orbita*vec3(.296,.455,.49);
               // A abertura do olho estica a dobra da pálpebra inferior.
               float inferior=frente*surpresa*gauss((a-26.)/12.);
               float altura=p.y-.026*(a-26.)*(a-26.);
               diffuseColor.rgb*=1.+inferior*(.28*gauss((altura+18.56)/2.)-.22*gauss((altura+14.1)/1.8));
-              float asa=smoothstep(64.,77.,p.z)*gauss((a-11.8)/4.4)*gauss((p.y+33.41-.35*(a-12.))/.77);
-              diffuseColor.rgb*=1.-asa*vec3(.21,.31,.28);
+              float asa=smoothstep(64.,77.,p.z)*gauss((a-9.5)/3.7)*gauss((p.y+35.97-.39*(a-9.)+.084*(a-9.)*(a-9.))/.77);
+              diffuseColor.rgb*=1.-asa*vec3(.5,.58,.55);
               // Luz refletida pela pele sob a mandíbula e sobre a têmpora.
               float mandibula=smoothstep(-41.,-79.,p.y)*smoothstep(-103.,-80.,p.y);
               float malar=frente*gauss((p.y+33.)/15.)*gauss((a-35.)/18.);
@@ -226,8 +226,8 @@ async function carregar(fight) {
               diffuseColor.rgb*=1.+mandibula*vec3(.52,.49,.47)+malar*vec3(.068,-.065,-.126)
                                    +testaAlta*vec3(-.034,.067,.103);
               float queixo=gauss((p.y+68.5)/7.)*gauss(p.x/19.)*frente;
-              float labio=gauss((p.y+57.)/5.7)*gauss(p.x/20.)*frente;
-              diffuseColor.rgb*=1.-queixo*vec3(.353,.363,.337)+labio*vec3(.162,.105,.081);
+              float labio=gauss((p.y+55.45-.004*p.x*p.x)/2.02)*gauss(p.x/11.84)*frente;
+              diffuseColor.rgb*=1.-queixo*vec3(.353,.363,.337)+labio*vec3(.278,.031,.071);
               float poro=grao(floor(peleLocal*695.0))-.5;
               float pele=poro*.51 + .36*(grao(floor(peleLocal*259.0))-.5)
                          + .31*(grao(floor(peleLocal*134.0))-.5);
@@ -378,7 +378,7 @@ async function trocar(fonte) {
     controles.disabled = est;
     controle('baixarPose').href = est
       ? 'modelo/fight/zero/Elemarzinho-Zero.glb'
-      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil191';
+      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil212';
 
     dados.forEach((d) => d.pose());
     tempo = 0;

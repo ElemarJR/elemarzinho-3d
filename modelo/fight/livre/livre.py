@@ -8,6 +8,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "zero"))
 import acabamento
+import frontal
 import gerar as z
 from gerar import G, smooth
 
@@ -692,49 +693,6 @@ def ajustar(name, pts, col, material):
         nasal = G(abs(x) - 13, 6)
         col *= 1 - (G(y - 1.5, 6.32) + 0.69 * nasal)[..., None] * [0.37, 0.346, 0.31]
         col *= [0.935, 0.965, 0.983]
-    elif name.startswith("Sobrancelha"):
-        pele, cor = superficies[expressao]
-        t = np.linspace(0, 1, w.shape[1])[None, :]
-        # A raiz dos fios afina antes do nariz e se alonga junto à têmpora.
-        linha = y.mean(axis=0, keepdims=True)
-        y[:] = linha + (y - linha) * (0.74 + 0.25 * smooth(0, 0.31, t))
-        tom = np.stack([z.testa(pele, x, y, cor[..., k]) for k in range(3)], -1)
-        mix = smooth(-0.022, 0.181, t) * smooth(1, 0.829, t)
-        margem = np.sin(np.linspace(0, np.pi, len(w))[:, None])
-        y += 0.31 * (1 - 2 * margem) * G(t - 0.17, 0.22)
-        y += 0.61 * smooth(0.71, 1, t)
-        y += 1.07 * G(t - 0.69, 0.21)
-        y += 0.113 * np.sin(0.42 * x) - 1.57 - 0.21 * np.sign(x)
-        # Apoiar a sobrancelha na testa após conformar o arco.
-        base = z.testa(pele, x, y)
-        w[:] = (
-            base
-            + 0.82 * margem**1.19
-            - 0.102
-            + 0.13 * np.sin(91 * t + 1.1 * y)
-            + 0.09 * np.sin(167 * t - 0.22 * y)
-        )
-        fibra = (
-            (89 * t + 34 * t * t)
-            + (1.81 - 0.91 * t) * y
-            + 1.47 * np.sin(17 * t + 0.31 * y)
-            + 0.67 * np.sin(31 * t)
-        )
-        fio = (
-            0.94
-            + 0.19 * np.cos(fibra)
-            + 0.15 * np.cos(0.41 * fibra + 0.72 * x + 0.53 * y)
-            + 0.12 * np.sin(0.18 * x * x + 0.83 * y)
-        )
-        # Variar o comprimento e a inclinação dos fios em grupos.
-        fibra = np.sin(7 * t + 1.21 * y + 0.23 * x) + 0.43 * np.sin(33 * t + 0.72 * y)
-        fio = 0.32 * fio + 0.68 * (
-            0.98
-            + 0.18 * np.cos(55 * t + 1.29 * y + 0.89 * fibra)
-            + 0.22 * np.sin(0.91 * x - 0.39 * y + 0.9 * fibra)
-        )
-        cor_pelo = col * 0.09 + np.array([0.207, 0.067, 0.031]) * fio[..., None]
-        col[:] = tom + (margem**0.35 * (0.225 + 0.775 * mix))[..., None] * (cor_pelo - tom)
     elif name.startswith("Pálpebra"):
         # Dissolver a margem externa na superfície já transformada do rosto.
         pele, cor = superficies[expressao]
@@ -814,10 +772,21 @@ def ajustar(name, pts, col, material):
         if name.startswith("Pálpebra1"):
             i = np.indices(y.shape)[0]
             w -= smooth(16, 36, i) * 2.23
+    x, y, w = pts.transpose(2, 0, 1)
+    if name == "Rosto":
+        frontal.face(x, y, w, col, expressao)
+        testa = smooth(42, 60, w) * G(y - 18.9, 9.1) * smooth(49, 35, abs(x))
+        col += 0.79 * testa[..., None] * ([0.78, 0.298, 0.177] - col)
+        testas[expressao] = pts
+    elif name.startswith("Sobrancelha"):
+        frontal.pelos(x, y, w, col, testas[expressao], expressao)
+    elif name.startswith(("Globo", "Íris", "Pupila", "Brilho", "Pálpebra")):
+        frontal.olhos(name, x, y, w, col, expressao)
     return pts, col
 
 
 superficies = {}
+testas = {}
 
 
 def modelar_peca(name, pts, col, material):
@@ -1046,21 +1015,6 @@ def modelar_peca(name, pts, col, material):
             # As extremidades internas desaparecem dentro da órbita, antes do nariz.
             w -= 6.75 * smooth(20, 10, a) * smooth(-4, -14, y)
             w -= 1.7 * smooth(29, 39, abs(j - 45)) * smooth(6, 19, i)
-        if name.startswith("Sobrancelha"):
-            w += 0.48
-            # Fibras que acompanham a inclinação do arco.
-            cor_fio = G(y - 23.7, 6) * smooth(11, 21, a) * smooth(46, 31, a)
-            col *= (
-                1
-                + (
-                    0.24
-                    * cor_fio
-                    * np.sin(
-                        3.74 * a + 1.86 * y + 0.21 * np.sin(a * 5.36) + 0.18 * y * np.sin(a * 0.91)
-                    )
-                )[..., None]
-            )
-            col += 0.145 * (np.array(z.rgba("cf8c5f")[:3]) - col)
         if material == "Pele" and col is not None and name != "Pescoco":
             cor = np.array(z.rgba("f3ae8b")[:3])
             col = 0.47 * col + 0.53 * cor
@@ -1399,10 +1353,12 @@ def difusa():
             pigmento[..., :3] += smooth(29, 45, np.abs(j - 45))[..., None] * [0.079, 0.037, 0.022]
             pigmento[..., :3] *= 1 - (G(i - 2, 2.4) * G(j - 45, 35))[..., None] * [0.078, 0.128, 0.14]
             if o.name.startswith("Pálpebra1"):
-                pigmento[..., :3] *= 1 - (G(i - 5, 4.52) * G(j - 45, 38))[..., None] * [
-                    0.51,
-                    0.63,
-                    0.69,
+                pigmento[..., :3] *= 1 - (G(i - 6, 2.42) * smooth(33, 22, abs(j - 45)))[
+                    ..., None
+                ] * [
+                    0.914,
+                    0.977,
+                    0.982,
                 ]
             else:
                 pigmento[..., :3] *= 1 - (G(i - 17, 4.51) * G(j - 45, 38))[..., None] * [
