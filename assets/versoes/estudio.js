@@ -405,7 +405,7 @@ async function trocar(fonte) {
     if (seq !== solicitacao) return;
     dados = [base, fight];
     estudio = est;
-    controle('versao3d').textContent = est ? 'Fight · Zero' : 'Fight · Livre';
+    controle('versao3d').textContent = est ? 'Fight · Vídeo' : 'Fight · Livre';
     mostrar(modo);
     controle('lab').href = 'modelo/fight/zero/#' + foto;
     if (!est) delete painel.dataset.quadro;

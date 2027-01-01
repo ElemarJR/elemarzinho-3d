@@ -1,4 +1,4 @@
-[![Elemarzinho em 3D: careca, de óculos pretos e camiseta cinza, acenando na página do projeto](docs/home.jpg)](https://elemarjr.github.io/elemarzinho-3d/)
+[![Elemarzinho em 3D com o Original acenando e a Fight em guarda](docs/home.jpg)](https://elemarjr.github.io/elemarzinho-3d/)
 
 # Elemarzinho em 3D
 
@@ -17,7 +17,7 @@ Ele é um dos lutadores do [eximia FIGHT](https://elemarjr.github.io/eximia-figh
 A [comparação interativa](https://elemarjr.github.io/elemarzinho-3d/#dupla) coloca Original e Fight na mesma pose. Gire a câmera, pause o movimento e aproxime o rosto para conferir a expressão.
 
 - **Original** segue a ficha inicial. Os caminhos dos arquivos originais continuam disponíveis.
-- **[Fight](modelo/fight/)** tem proporções próprias. Em **Animar**, explore a cabeça livre com olhos castanhos, expressões e 22 movimentos. Em **Poses**, veja os cinco quadros de estudo do vídeo. Veja a [ficha Fight](modelo/fight/ficha.png) e a [comparação em três ângulos](modelo/fight/livre/vistas.png).
+- **[Fight](modelo/fight/)** tem proporções próprias. Em **Animar**, explore a cabeça livre com olhos castanhos, expressões e 22 movimentos. Em **Poses do vídeo**, veja os cinco quadros de estudo do vídeo. Veja a [ficha Fight](modelo/fight/ficha.png) e a [comparação em três ângulos](modelo/fight/livre/vistas.png).
 
 ## O modelo Original
 

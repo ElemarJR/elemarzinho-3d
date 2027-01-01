@@ -9,7 +9,7 @@ function menu(v) {
 $('.mob').onclick = () => menu(!$('#menu').classList.contains('open'));
 $$('nav a').forEach((a) => (a.onclick = () => menu(false)));
 const poses = $$('.strip button');
-let index = 2;
+let index = poses.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
 function mostrar(i) {
   index = (i + poses.length) % poses.length;
   let b = poses[index],
@@ -24,7 +24,7 @@ function mostrar(i) {
 poses.forEach((b, i) => (b.onclick = () => mostrar(i)));
 $('#next').onclick = () => mostrar(index + 1);
 $('#prev').onclick = () => mostrar(index - 1);
-mostrar(4);
+mostrar(index);
 $('#large').onclick = () => {
   $('dialog img').alt = $('#big').alt;
   $('dialog img').src = $('#big').src;
@@ -51,6 +51,8 @@ document.addEventListener('keydown', (e) => {
 });
 for (const b of $$('[data-open]'))
   b.onclick = () => {
+    if (b.dataset.open !== 'original' && $('.scene').dataset.fonte === 'estudio')
+      $('button[data-fonte="arena"]').click();
     $('[data-modelo="' + b.dataset.open + '"]').click();
     $('#dupla').scrollIntoView();
   };

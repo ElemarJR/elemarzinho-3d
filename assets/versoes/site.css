@@ -1003,10 +1003,10 @@ article + article .port:before {
   display: none;
 }
 .port img {
-  width: 52%;
+  width: 48%;
   position: absolute;
-  right: 0;
-  top: 4%;
+  right: 3%;
+  top: -5%;
   z-index: -1;
 }
 .resources article > a {
@@ -1064,10 +1064,18 @@ details > div {
   overflow: hidden;
   position: relative;
   border-radius: 24px;
-  background:
-    linear-gradient(90deg, #122969 0%, #0b1b4efd 18%, #071950c9 35%, #00114700 65%),
-    url(../img/duelo.webp) center right/auto 119% no-repeat,
-    #0d2165;
+  isolation: isolate;
+  background: linear-gradient(90deg, #122969, #0b1b4e 40%, #0d2165);
+}
+.banner::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  aspect-ratio: 1680 / 760;
+  height: 100%;
+  background: url(f244/duelo.webp) right center / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 31%);
 }
 .banner > div {
   padding: 5% 6%;
@@ -1078,7 +1086,7 @@ details > div {
 }
 .banner p {
   margin-top: 10px;
-  font-size: 18px;
+  font-size: clamp(15px, 2vw, 18px);
   font-weight: 600;
 }
 .banner a {
@@ -1643,17 +1651,20 @@ fieldset.animate {
   }
   .banner {
     margin-top: 48px;
-    background-image: linear-gradient(180deg, #07184c 0%, #0d2165 35%, transparent 66%), url(../img/duelo.webp);
-    background-size:
-      100% 100%,
-      auto 67%;
-    background-position:
-      center,
-      center bottom;
-    min-height: clamp(385px, 95vw, 510px);
+    display: flex;
+    flex-direction: column-reverse;
+    background: linear-gradient(180deg, #07184c, #0d2165 48%);
+  }
+  .banner::before {
+    position: relative;
+    display: block;
+    height: auto;
+    aspect-ratio: 1.76;
+    background-position: 73% center;
+    mask-image: linear-gradient(180deg, transparent, black 17%);
   }
   .banner > div {
-    padding: 8%;
+    padding: 8% 8% 0;
   }
   .banner h2 {
     font-size: 35px;
@@ -1720,9 +1731,7 @@ fieldset.animate {
 }
 
 article + article .port img {
-  top: -5%;
-  right: 3%;
-  width: 48%;
+  top: 3%;
 }
 .scene output {
   z-index: 2;
