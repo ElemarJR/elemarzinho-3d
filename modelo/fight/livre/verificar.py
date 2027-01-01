@@ -1,0 +1,34 @@
+"""Verifica a montagem da cabeça, dos óculos e as transições das expressões."""
+
+import livre
+from livre import z
+from mathutils.bvhtree import BVHTree
+
+
+def bvh(nome):
+    o = z.allmesh[nome]
+    m = o.evaluated_get(z.bpy.context.evaluated_depsgraph_get()).data
+    return BVHTree.FromPolygons([v.co[:] for v in m.vertices], [p.vertices[:] for p in m.polygons])
+
+
+for e in livre.formas:
+    livre.modelar(e)
+for i in ["1", "-1"]:
+    for a, b in [("Rebite", "Haste"), ("Haste", "Aro"), ("Haste", "Orelha")]:
+        assert bvh(a + i).overlap(bvh(b + i)), (a, b, i)
+pecas = ["Aro1", "Aro-1", "Ponte", "Haste1", "Haste-1"]
+armacao = {p: bvh(p) for p in pecas}
+for e in livre.formas:
+    for fator in [0] if e == "repouso" else [i / 12 for i in range(1, 13)]:
+        for o in z.allmesh.values():
+            if o.data.shape_keys:
+                for k in list(o.data.shape_keys.key_blocks)[1:]:
+                    k.value = fator if k.name == e else 0
+        z.bpy.context.view_layer.update()
+        pele = bvh("Rosto")
+        for nome, obj in armacao.items():
+            assert not pele.overlap(obj), (nome, e, fator)
+        if e in ("repouso", "piscar", "susto"):
+            for n in ("Dentes1", "Dentes-1"):
+                assert not pele.overlap(bvh(n)), (n, e, fator)
+    print(e, "ok")

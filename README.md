@@ -2,13 +2,7 @@
 
 # Elemarzinho em 3D
 
-**[Fight Zero no estúdio](https://elemarjr.github.io/elemarzinho-3d/?modelo=fight&q=703#dupla)** · [Comparar as cinco poses com o vídeo](https://elemarjr.github.io/elemarzinho-3d/modelo/fight/zero/#703) · [Modelo e código](modelo/fight/zero/)
-
-O estúdio abre com Original e Fight Zero lado a lado. Para explorar as animações da versão E3, selecione **Animar · E3**.
-
-[Arquivo Fight E3](https://elemarjr.github.io/elemarzinho-3d/fight/?rev=E3) · [Arquivos e montagem](modelo/fight/e3/)
-
-É possível alternar entre E3 e [E2](modelo/fight/e2/) com a mesma pose e a mesma câmera. O laboratório anterior continua disponível com o Original e a primeira versão Fight.
+**[Explorar o rosto da Fight](https://elemarjr.github.io/elemarzinho-3d/?modelo=fight&vista=rosto#dupla)** · [Original e Fight lado a lado](https://elemarjr.github.io/elemarzinho-3d/?vista=rosto#dupla) · [Comparar as cinco poses com o vídeo](https://elemarjr.github.io/elemarzinho-3d/modelo/fight/zero/#703)
 
 **Saiu de um desenho. Hoje anda, fala e luta.**
 
@@ -23,7 +17,7 @@ Ele é um dos lutadores do [eximia FIGHT](https://elemarjr.github.io/eximia-figh
 A [comparação interativa](https://elemarjr.github.io/elemarzinho-3d/#dupla) coloca Original e Fight na mesma pose. Gire a câmera, pause o movimento e aproxime o rosto para conferir a expressão.
 
 - **Original** segue a ficha inicial. Os caminhos dos arquivos originais continuam disponíveis.
-- **[Fight](modelo/fight/)** adapta o personagem às proporções do vídeo. Veja a [ficha de estudo](modelo/fight/ficha.png), as [poses no jogo](modelo/fight/bancada.jpg) e os arquivos de [jogo](modelo/fight/elemarzinho_jogo.glb), [alta resolução](modelo/fight/elemarzinho_alta.glb) e [Blender](modelo/fight/elemarzinho.blend).
+- **[Fight](modelo/fight/)** tem proporções próprias. Em **Animar**, explore a cabeça livre com olhos castanhos, expressões e 22 movimentos. Em **Poses**, veja os cinco quadros de estudo do vídeo. Veja a [ficha Fight](modelo/fight/ficha.png) e a [comparação em três ângulos](modelo/fight/livre/vistas.png).
 
 ## O modelo Original
 

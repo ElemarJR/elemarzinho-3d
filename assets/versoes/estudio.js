@@ -1,6 +1,5 @@
 import { configurarZero } from '../../modelo/fight/zero/luz.js?v=zero703a';
 import * as T from 'three';
-import { expressoesE3 } from '../../modelo/montagem/e3/expressoes.mjs?v=f78';
 import { GLTFLoader } from '../js/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '../js/lib/meshopt_decoder.module.js';
 
@@ -83,16 +82,30 @@ for (const b of seletores)
   };
 async function carregar(fight) {
   const [g, arma] = await Promise.all([
-    gltf.loadAsync(fight ? 'modelo/fight/e3/web.glb?v=f78' : 'modelo/elemarzinho_leve.glb'),
+    gltf.loadAsync(
+      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=livre33' : 'modelo/elemarzinho_leve.glb',
+    ),
     gltf.loadAsync(fight ? 'modelo/fight/marcador.glb' : 'modelo/marcador.glb'),
   ]);
-  if (fight && g.scene.userData.revisao !== 'E3') throw Error('Fight E3 ausente');
+  if (fight && !g.scene.getObjectByName('CabecaZero')) throw Error('Cabeça Zero ausente');
   const cena = new T.Scene();
   const luz = new T.DirectionalLight(0xfff0dc, 2.95),
     fill = new T.DirectionalLight(0xffe3d7, 1.31),
     rim = new T.DirectionalLight(0xa6cfff, 2.1);
+  if (fight) {
+    luz.intensity = 1.87;
+    fill.intensity = 0.61;
+    rim.intensity = 1.17;
+    luz.color.setHex(0xfff8f5);
+    fill.color.setHex(0xffefdf);
+    cena.add(new T.HemisphereLight(0xfffcfa, 0xf7d6d5, 0.78));
+  }
   luz.position.set(-3.15, 3.68, 4.02);
-  fill.position.set(-4, 2, -1);
+  if (fight) {
+    luz.position.set(-1.77, 5.5, 6);
+    fill.position.set(3.2, 1.44, 3.38);
+  }
+  if (!fight) fill.position.set(-4, 2, -1);
   rim.position.set(2, 3, -3);
   luz.castShadow = true;
   luz.shadow.mapSize.set(1536, 1536);
@@ -100,7 +113,7 @@ async function carregar(fight) {
   luz.shadow.camera.updateProjectionMatrix();
   luz.shadow.normalBias = 0.0031;
   luz.shadow.bias = -0.00019;
-  cena.add(g.scene, luz, fill, rim, new T.AmbientLight(0xffffff, 1.395));
+  cena.add(g.scene, luz, fill, rim, new T.AmbientLight(0xffffff, fight ? 1.2 : 1.395));
   const faces = [];
   g.scene.traverse((o) => {
     if (o.isBone && /RightHand$/.test(o.name)) o.add(arma.scene);
@@ -110,7 +123,43 @@ async function carregar(fight) {
     o.receiveShadow = true;
     o.castShadow = o.material.name !== 'oculos_lente';
     if (!o.castShadow) Object.assign(o.material, { transparent: true, opacity: 0.065, depthWrite: false });
-    if (fight && o.material.name === 'dentes') o.material.emissive.setRGB(0.23, 0.21, 0.19);
+    if (fight) {
+      if (o.material.name === 'Osso') o.material.emissive.setRGB(0.091, 0.075, 0.068);
+      if (o.parent.name === 'CabecaZero') {
+        if (o.material.name === 'Armação') o.material.color.setHex(0x15161a);
+        if (o.material.name === 'Pele') {
+          o.material.roughness = 0.49;
+          // Textura fina ancorada à superfície em repouso, sem deslizar ao girar.
+          o.material.onBeforeCompile = (shader) => {
+            shader.vertexShader =
+              'varying vec3 peleLocal;\n' +
+              shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                '#include <begin_vertex>\npeleLocal=position;',
+              );
+            shader.fragmentShader =
+              `
+              varying vec3 peleLocal;
+              float grao(vec3 p){
+                p=fract(p*vec3(.1031,.1030,.0973));
+                p+=dot(p,p.yxz+33.33);
+                return fract((p.x+p.y)*p.z);
+              }
+            ` +
+              shader.fragmentShader.replace(
+                '#include <color_fragment>',
+                `
+              #include <color_fragment>
+              float pele=grao(floor(peleLocal*730.0))-.5;
+              diffuseColor.rgb*=vec3(1.,.995,.977)+pele*vec3(.064,.091,.107);
+            `,
+              );
+          };
+        }
+        o.castShadow = false;
+        o.receiveShadow = false;
+      }
+    }
   });
   const corpo = new T.AnimationMixer(g.scene),
     acessorio = new T.AnimationMixer(arma.scene);
@@ -134,7 +183,7 @@ async function carregar(fight) {
     const expr = estudio ? '' : controle('humor').value;
     if (!expr) return;
     const pesos = fight
-      ? expressoesE3[expr]
+      ? { [expr]: 1 }
       : {
           sorriso: { mouthSmile: 1, mouthUpperUp: 0.62, jawOpen: 0.15, browDown: 0.7 },
           susto: { eyeWide: 0.8, browOuterUp: 0.8, browInnerUp: 0.8, jawOpen: 0.8 },
@@ -149,7 +198,7 @@ async function carregar(fight) {
     cena,
     pose,
     quadro,
-    centro: () => head.localToWorld(new T.Vector3(0, fight ? 0.29 : 0.225, 0)),
+    centro: () => head.localToWorld(new T.Vector3(0, fight ? 0.295 : 0.225, 0)),
     altura: fight ? 1.91 : 1.73,
     duracao: () => acao.getClip().duration,
     revisao: g.scene.userData.revisao,
@@ -186,6 +235,7 @@ function mostrar(valor) {
 const params = new URLSearchParams(location.search);
 const inicial = params.get('modelo') || (controle('lab') && params.get('versao'));
 if (['original', 'fight'].includes(inicial)) mostrar(inicial);
+if (params.get('vista') === 'rosto') enquadrar(Array.from(vistas).find((b) => b.dataset.vista === 'rosto'));
 for (const b of area.querySelectorAll('[data-modelo]'))
   b.onclick = () => {
     mostrar(b.dataset.modelo);
@@ -219,15 +269,18 @@ async function trocar(fonte) {
     if (seq !== solicitacao) return;
     dados = [base, fight];
     estudio = est;
-    controle('versao3d').textContent = est ? 'Fight · Zero' : 'Fight · E3';
+    controle('versao3d').textContent = est ? 'Fight · Zero' : 'Fight · Livre';
     mostrar(modo);
-    if (!est) controle('lab').href = 'fight/?rev=E3&q=' + foto;
+    controle('lab').href = 'modelo/fight/zero/#' + foto;
+    if (!est) delete painel.dataset.quadro;
     painel.dataset.revisao = fight.revisao;
     painel.dataset.fonte = fonte;
     for (const x of fontes) x.setAttribute('aria-pressed', x.dataset.fonte === fonte);
     controles.hidden = est;
     controles.disabled = est;
-    controle('baixarPose').hidden = !est;
+    controle('baixarPose').href = est
+      ? 'modelo/fight/zero/Elemarzinho-Zero.glb'
+      : 'modelo/fight/livre/Elemarzinho-Fight.glb';
 
     dados.forEach((d) => d.pose());
     tempo = 0;
@@ -246,7 +299,7 @@ for (const b of fontes)
   b.onclick = () => {
     const url = new URL(location.href);
     if (b.dataset.fonte === 'arena') url.searchParams.set('fonte', 'arena');
-    else url.searchParams.delete('fonte');
+    else url.searchParams.set('fonte', 'estudio');
     url.hash = 'dupla';
     history.replaceState(history.state, '', url);
     trocar(b.dataset.fonte);
@@ -256,11 +309,18 @@ function enquadrar(b) {
   painel.dataset.detail = rosto;
   zoom = 1;
   deslocamento.set(0, 0, 0);
-  if (!rosto) girar((+b.dataset.graus * Math.PI) / 180, 0);
+  if (!rosto) girar((-Number(b.dataset.graus) * Math.PI) / 180, 0);
   marcarVista(b);
   pedir();
 }
-for (const b of vistas) b.onclick = () => enquadrar(b);
+for (const b of vistas)
+  b.onclick = () => {
+    enquadrar(b);
+    const url = new URL(location.href);
+    if (rosto) url.searchParams.set('vista', 'rosto');
+    else url.searchParams.delete('vista');
+    history.replaceState(history.state, '', url);
+  };
 function repor() {
   enquadrar(vistas[0]);
 }
@@ -296,7 +356,7 @@ function pintar(agora) {
     d.quadro(tempo);
     const k = d.altura / 2;
     const centro = rosto ? d.centro() : d.meio ? d.meio() : new T.Vector3(0, k, 0);
-    const salto = !estudio && /Saltar|Voadora|SaltoLongo|Mergulho/.test(controle('gesto').value);
+    const salto = !estudio && /Saltar|Voadora|SaltoLongo|Mergulho|Cair/.test(controle('gesto').value);
     if (salto && !rosto) centro.y += 0.44;
 
     const v = rosto ? Math.max(0.565, (0.55 * h) / w) : Math.max(salto ? 1.78 : 1.16, (0.68 * h) / w);
@@ -405,7 +465,9 @@ new IntersectionObserver(async ([entrada]) => {
       renderer.setScissorTest(true);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = T.PCFShadowMap;
-      await trocar(params.get('fonte') === 'arena' ? 'arena' : 'estudio');
+      await trocar(
+        params.get('fonte') === 'estudio' || (!params.has('fonte') && params.has('q')) ? 'estudio' : 'arena',
+      );
     } catch (e) {
       console.error(e);
       aviso.textContent = 'Não foi possível abrir a comparação em 3D. As fichas estão disponíveis abaixo.';

@@ -14,6 +14,7 @@ dest = Path(args[0] if args else "saida").resolve()
 dest.mkdir(parents=True, exist_ok=True)
 samples = int(os.getenv("SAMPLES", "12"))
 qs = [199, 315, 181, 589, 703]
+livre = None  # Parâmetros opcionais da cabeça livre, sem a perspectiva do vídeo.
 poses = {181: "Susto", 199: "Sorriso", 315: "Impacto", 589: "Mergulho", 703: "Fecho"}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s = bpy.context.scene
@@ -179,11 +180,13 @@ def grid(name, pts, material, wrap=False, loop=False, col=None, flip=False):
     if q == 589 and group == "PéE":
         pts[:, :, 0] *= 1.12
         pts[:, :, 1] *= 1.12
+    if livre:
+        pts, col = livre.ajustar(name, pts, col, material)
     assert np.isfinite(pts).all(), name
     v = (pts.reshape(-1, 3) @ C.T * U).astype("f")
     if name in allmesh:
         ob = allmesh[name]
-        if q in (181, 589, 703, 315) and material in ("Pele", "Esclera", "Castanho", "Pelos"):
+        if not livre and q in (181, 589, 703, 315) and material in ("Pele", "Esclera", "Castanho", "Pelos"):
             # Os anéis mudam de latitude ao fechar a boca. Reamostrar a pigmentação,
             # para que a sombra do nariz não seja arrastada até a borda do lábio.
             tom = col if group == "Cabeca" else None
@@ -411,7 +414,7 @@ def labios(x):
             + 0.91 * G(x - 27, 10.6)
         ) * fall
         gap *= 1.006 + 0.764 * f**2 + 0.086 * G(x - 8, 15.26) - 0.041 * G(x + 26, 8.22)
-    elif q == 703:
+    elif q == 703 and not livre:
         m -= 3.27 * x / w * fall * f**1.26 + 0.52 * G(x + 9, 13) * fall
     elif q == 181:
         gap *= 1 - 0.289 * f**2
@@ -709,7 +712,7 @@ def face():
         x += 2.12 * G(y + 48, 20.4) * G(z - 8, 34) * lado
         x += 6.81 * G(y + 33, 28.8) * smooth(24, 51, x)
         z += 2.66 * G(y + 65, 15.1) * G(z - 23, 31) * lado
-    if q == 703:
+    if q == 703 and not livre:
         # A maçã se abre junto ao lóbulo, o centro do queixo permanece arredondado.
         x *= 1 + 0.046 * lado * G(y + 48, 21) * G(z - 23, 37) + 0.083 * G(y + 77, 11) * G(z - 35, 31)
         x += 2.41 * G(y + 35, 36) * smooth(26, 54, x)
@@ -1116,7 +1119,7 @@ def face():
         col *= 1 - (G(y + 48, 15) * G(x - 29, 13) * fade)[..., None] * [0.18, 0.39, 0.4]
         col[65:] *= 1 - (G(d[65:], 1.72) * G(x[65:] + 2, 29) * fade[65:])[..., None] * [0.56, 0.68, 0.7]
         col[:65] *= 1 - (G(d[:65], 2.16) * G(x[:65] - 22, 9) * fade[:65])[..., None] * [0.32, 0.55, 0.55]
-    if q == 703:
+    if q == 703 and not livre:
         col *= 1 - (G(y + 11, 18) * G(x + 49, 13) * fade)[..., None] * [0.14, 0.25, 0.32]
         col *= 1 - (G(y - 24, 7.5) * G(ax - 26, 18) * fade)[..., None] * [0.25, 0.44, 0.45]
         col += (G(y + 21.6, 7.6) * G(x - 3, 9.82) * fade)[..., None] * [0.157, 0.058, 0.056]
@@ -1632,6 +1635,8 @@ def olho(side, superficie):
             64.06 if q == 315 else (61.51 if side > 0 else 65.49) if q == 589 else 54.32,
         ]
     )
+    if livre:
+        center = livre.centro(side)
     radius = 14.16
     ball("Globo" + name, center, [radius] * 3, "Esclera", n=52)
     az, el = {
@@ -1659,9 +1664,13 @@ def olho(side, superficie):
         ),
         el,
     )
+    if livre:
+        rot = rmat(*livre.olhar(side))
     # Íris de geometria independente, sobre uma calota do globo.
     a, r = np.meshgrid(np.arange(96) * 2 * pi / 96, np.linspace(0.001, 1, 15))
     t = r * (5.56 if q == 589 else 6.01 if q == 315 else 6.58 if q == 181 else 6.14)
+    if livre:
+        t = r * livre.raio
     iris = np.stack([np.cos(a) * t, np.sin(a) * t, np.sqrt((radius + 0.12) ** 2 - t * t)], -1) @ rot.T
     cor = (
         np.array(rgba("6c472f")[:3])
@@ -1773,6 +1782,8 @@ def olho(side, superficie):
                 edge += limite * (side * t * 3.03 - 2.25 * G(t + 0.28 * side, 0.463))
             else:
                 edge += limite * (1.41 * G(t - 0.086 * side, 0.516) - side * t * 1.33)
+        if livre:
+            edge = livre.palpebra(t, side, sign)
         y = edge + sign * (19.8 - np.abs(edge)) * v
         rr = (radius + 0.24) ** 2 - u * u - y * y
         globe = np.where(rr > 7.84, np.sqrt(np.maximum(rr, 0)), 2.8 + (rr - 7.84) / 5.6) + center[2]
@@ -1889,6 +1900,8 @@ def olho(side, superficie):
         # No susto a raiz descansa sobre a órbita e a cauda acompanha a têmpora.
         y += 0.17 * side * (1 - t) + 0.21 * side * t + 0.89 * G(t - 0.68, 0.28)
         y -= (1.86 if side > 0 else 0.59) * G(t - 0.18, 0.37)
+    if livre:
+        a, y = livre.sobrancelha(t, side)
     # Os pelos acompanham o arco e se rarefazem na cauda.
     haste = 1 + 0.017 * np.sin(38 * t + side) + 0.041 * np.cos(13 * t + 1.2 * side)
     y += (
@@ -1980,7 +1993,7 @@ def oculos():
             x += 2.36 * smooth(21, 44, x)
             y += 3.47 + 1.17 * side + 1.67 * G(u - 0.3, 0.76) * G(v + 0.85, 0.49)
             y -= 2.4 * smooth(-1, -18, y) * smooth(-9, 8, x)
-        if q == 703:
+        if q == 703 and not livre:
             x += 1.12 * side - 0.46 - 0.74 * side * G(u - 0.6, 0.53)
             y += 0.76 * side - 1.24 * v + 1.37 + 1.48 * G(v + 0.92, 0.42) * G(u, 0.94)
         # Armação curva. A parte inferior do aro acompanha as asas sem
@@ -2101,7 +2114,10 @@ def oculos():
 def modelar():
     pele = face()
     for side in [-1, 1]:
-        orelha(side)
+        if livre:
+            livre.pavilhao(side)
+        else:
+            orelha(side)
         olho(side, pele)
     oculos()
 
@@ -2919,12 +2935,13 @@ def studio():
             bpy.ops.render.render(write_still=True)
 
 
-studio()
-if os.getenv("SAVE", "1") != "0":
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from clips import separar
+if __name__ == "__main__":
+    studio()
+    if os.getenv("SAVE", "1") != "0":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from clips import separar
 
-    separar(dest / "Elemarzinho-Zero.glb", qs)
-    from sombras import processar
+        separar(dest / "Elemarzinho-Zero.glb", qs)
+        from sombras import processar
 
-    processar(dest / "Elemarzinho-Zero.glb", qs)
+        processar(dest / "Elemarzinho-Zero.glb", qs)

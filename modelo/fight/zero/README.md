@@ -1,6 +1,6 @@
 # Elemarzinho · Fight Zero
 
-[Comparar com o vídeo](index.html#703) · [Modelo 3D](Elemarzinho-Zero.glb) · [Blender](Elemarzinho-Zero.blend) · [Revisão anterior](https://github.com/ElemarJR/elemarzinho-3d/tree/f08bebf305efdccf275b0bd89c38df5901812d4e/modelo/fight/zero)
+[Comparar com o vídeo](index.html#703) · [Modelo 3D](Elemarzinho-Zero.glb) · [Blender](Elemarzinho-Zero.blend) · [Fight animada](../README.md)
 
 O estudo reúne cinco poses fixas do vídeo. O fecho (703) abre o comparador. Selecione susto (181), sorriso (199), impacto (315) ou mergulho (589) para conferir as outras expressões. Para executar localmente, inicie `python3 -m http.server` na raiz do repositório e abra `/modelo/fight/zero/#703`.
 

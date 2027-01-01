@@ -1,21 +1,27 @@
-# Variante Fight
+# Elemarzinho Fight Zero
 
-O estúdio do site usa a [Fight Zero](zero/), reconstruída no Blender para cinco poses do vídeo. As versões [E3](e3/) e [E2](e2/) seguem disponíveis separadamente.
+[Explorar o modelo animado](https://elemarjr.github.io/elemarzinho-3d/?modelo=fight&vista=rosto#dupla) · [Ficha Fight](ficha.png) · [Poses e vídeo](zero/README.md)
 
-## Modelo anterior
+O estúdio tem dois modos de visualização da Fight atual.
 
-O [vídeo do jogo](https://elemarjr.github.io/eximia-fight/assets/video/referencia.mp4) orienta as proporções. As pranchas de estúdio são reconstruções de apoio. Veja o modelo real na [bancada](bancada.jpg).
+- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. O corpo, o esqueleto e as curvas de movimento foram preservados da Fight animada. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
+- **Poses** usa a [escultura para os cinco quadros](zero/Elemarzinho-Zero.glb) com suas expressões, câmeras e correções específicas para o vídeo. [Instruções de reprodução](zero/README.md).
 
-A malha deriva dos GLBs originais. O script modifica os vértices, os destinos das expressões e os pivôs dos olhos, preservando o pescoço na gola. Os movimentos vêm do arquivo montagem/luta.json gravado no jogo. O acessório acompanha a mão e pertence a esta variante.
+![Ficha Fight e capturas do navegador em três ângulos](livre/vistas.png)
 
-Na raiz deste repositório, use Node 22 e Python 3.13 com bpy 5.3.1.
+## Gerar a Fight animada
+
+Na raiz do repositório, use Node com npm e um ambiente Python com NumPy e bpy. Os comandos substituem o GLB e o BLEND da pasta livre. O diretório temporário recebe a cabeça intermediária.
 
 ```sh
-cd modelo/montagem
-npm ci
-npm run fight
-npm test
-python3 ../fight/editar.py
+npm --prefix modelo/montagem ci
+destino=$(mktemp -d)
+EXPORTAR=1 LUZ=44 python3 modelo/fight/livre/livre.py "$destino"
+node modelo/montagem/livre.mjs "$destino/cabeca.glb"
+python3 modelo/fight/livre/blender.py
+python3 modelo/fight/livre/verificar.py "$destino"
+npm --prefix modelo/montagem test
+shasum -a 256 -c modelo/fight/original.sha256
 ```
 
-A geração substitui os GLBs Fight. O último comando recria o arquivo de edição a partir da versão alta. Guarde à parte qualquer edição manual antes de executar. A verificação compara os arquivos originais com original.sha256 e confere ossos, expressões e nomes das ações. Os recursos de origem mantêm suas licenças.
+O verificador do Blender testa o apoio das hastes, as folgas do aro e da ponte em transições das expressões e a posição dos dentes em repouso, susto e piscada. O teste de montagem verifica o vínculo da cabeça, as íris e os canais de animação.

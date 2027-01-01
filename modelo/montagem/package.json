@@ -2,8 +2,8 @@
   "name": "montagem",
   "version": "1.0.0",
   "scripts": {
-    "test": "node fight.mjs --verificar",
-    "fight": "node fight.mjs"
+    "test": "node verificar-livre.mjs",
+    "fight": "node livre.mjs"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.5.1",
