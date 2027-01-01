@@ -4,10 +4,18 @@
 
 O estúdio tem dois modos de visualização da Fight atual.
 
-- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F212 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
+- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F230 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
 - **Poses** usa a [escultura para os cinco quadros](zero/Elemarzinho-Zero.glb) com suas expressões, câmeras e correções específicas para o vídeo. [Instruções de reprodução](zero/README.md).
 
 ![Ficha Fight e capturas do navegador em três ângulos](livre/vistas.png)
+
+## Revisão F230 da Fight livre
+
+A [issue 13](https://github.com/ElemarJR/elemarzinho-3d/issues/13) reúne 62 ajustes e verificações da [vista frontal em repouso](../../comparar/rosto230.png). No [comparador](../../comparar/), escolha a ficha Fight ou a F212 para conferir a F230 em três ângulos.
+
+- [Olhos e sobrancelhas](../../comparar/detalhes230.png) — a abertura de cada olho e a orientação das íris castanhas são ajustadas separadamente. Os fios seguem a curva da testa.
+- [Nariz e covinhas](../../comparar/boca230.png) — o volume das asas acompanha a ponta. As dobras das bochechas têm controles próprios de posição e relevo.
+- [Teste de luz lateral e início do sorriso](../../comparar/relevo230.png), [piscada](../../comparar/piscar230.png) e [giro](../../comparar/giro230.png) no navegador.
 
 ## Revisão F212 da Fight livre
 

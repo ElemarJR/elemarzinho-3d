@@ -83,7 +83,7 @@ for (const b of seletores)
 async function carregar(fight) {
   const [g, arma] = await Promise.all([
     gltf.loadAsync(
-      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil212' : 'modelo/elemarzinho_leve.glb',
+      fight ? 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil230' : 'modelo/elemarzinho_leve.glb',
     ),
     gltf.loadAsync(fight ? 'modelo/fight/marcador.glb' : 'modelo/marcador.glb'),
   ]);
@@ -145,8 +145,13 @@ async function carregar(fight) {
       }
       if (o.material.name === 'Osso') o.material.emissive.setRGB(0.053, 0.042, 0.034);
       if (o.parent.name === 'CabecaZero') {
+        if (o.material.name === 'Luz') {
+          o.material.emissive.multiplyScalar(0.56);
+          o.material.color.multiplyScalar(0.81);
+          o.material.roughness = 0.58;
+        }
         if (o.material.name === 'Esclera') o.material.roughness = 0.48;
-        if (o.material.name === 'Castanho') o.material.roughness = 0.39;
+        if (o.material.name === 'Castanho' || o.name.startsWith('Pupila')) o.material.roughness = 0.51;
         if (o.material.name === 'Aço') {
           o.material.color.setHex(0xdedfe2);
           o.material.roughness = 0.34;
@@ -217,8 +222,11 @@ async function carregar(fight) {
               float inferior=frente*surpresa*gauss((a-26.)/12.);
               float altura=p.y-.026*(a-26.)*(a-26.);
               diffuseColor.rgb*=1.+inferior*(.28*gauss((altura+18.56)/2.)-.22*gauss((altura+14.1)/1.8));
-              float asa=smoothstep(64.,77.,p.z)*gauss((a-9.5)/3.7)*gauss((p.y+35.97-.39*(a-9.)+.084*(a-9.)*(a-9.))/.77);
-              diffuseColor.rgb*=1.-asa*vec3(.5,.58,.55);
+              float asa=smoothstep(64.,77.,p.z)*gauss((a-9.47)/2.78)*gauss((p.y+34.85-.275*(a-9.17)+.064*(a-9.17)*(a-9.17))/.59);
+              diffuseColor.rgb*=1.-asa*vec3(.38,.52,.52);
+              // Pequeno reflexo na ponta, modulado pela textura da pele.
+              float ponta = smoothstep(83.,93.,p.z) * gauss((p.y+27.)/1.37) * gauss((p.x-1.74)/1.64);
+              diffuseColor.rgb += ponta*vec3(.36,.176,.142)*(.62+.63*grao(floor(peleLocal*443.)));
               // Luz refletida pela pele sob a mandíbula e sobre a têmpora.
               float mandibula=smoothstep(-41.,-79.,p.y)*smoothstep(-103.,-80.,p.y);
               float malar=frente*gauss((p.y+33.)/15.)*gauss((a-35.)/18.);
@@ -378,7 +386,7 @@ async function trocar(fonte) {
     controles.disabled = est;
     controle('baixarPose').href = est
       ? 'modelo/fight/zero/Elemarzinho-Zero.glb'
-      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil212';
+      : 'modelo/fight/livre/Elemarzinho-Fight.glb?v=perfil230';
 
     dados.forEach((d) => d.pose());
     tempo = 0;

@@ -798,7 +798,7 @@ def modelar_peca(name, pts, col, material):
             w += 19.75
         elif expressao in ("repouso", "piscar"):
             # As arcadas permanecem próximas da face interna dos lábios.
-            w += 14.51 + 3.48 * G(abs(x) - 14, 7.3)
+            w += 13.46 + 0.86 * G(abs(x) - 14, 7.3)
             y += -9.74 if topo else 5.97
         elif expressao == "fala":
             y += -3.6 if topo else 5.1
@@ -1117,11 +1117,31 @@ def modelar(estado="repouso"):
     def esfera(name, p, r, material, R=None, n=32):
         return construir(name, p, r, material, R, 112 if name.startswith("Globo") else n)
 
+    grade_original = z.grid
+
+    def grade(name, pts, material, *args, **kwargs):
+        if name.startswith("Sobrancelha"):
+            # Duas amostras por intervalo evitam serrilhado nas fibras finas.
+            def adensar(a):
+                for eixo in (0, 1):
+                    a = np.moveaxis(a, eixo, 0)
+                    b = np.empty((2 * len(a) - 1, *a.shape[1:]), dtype=a.dtype)
+                    b[::2] = a
+                    b[1::2] = (a[:-1] + a[1:]) * 0.5
+                    a = np.moveaxis(b, 0, eixo)
+                return a
+
+            pts = adensar(pts)
+            kwargs["col"] = adensar(kwargs["col"])
+        return grade_original(name, pts, material, *args, **kwargs)
+
+    z.grid = grade
     z.ball = esfera
     try:
         z.modelar()
     finally:
         z.ball = construir
+        z.grid = grade_original
 
 
 def preparar_repouso():
@@ -1349,11 +1369,22 @@ def difusa():
             pigmento = a.reshape(-1, 91, 4)
             i, j = np.indices(pigmento.shape[:2])
             borda = smooth(1, 10, i) * smooth(36, 25, i)
-            pigmento[..., :3] += borda[..., None] * ([0.801, 0.294, 0.181] - pigmento[..., :3]) * 0.71
+            pigmento[..., :3] += (
+                borda[..., None] * ([0.801, 0.294, 0.181] - pigmento[..., :3]) * 0.71
+            )
             pigmento[..., :3] += smooth(29, 45, np.abs(j - 45))[..., None] * [0.079, 0.037, 0.022]
-            pigmento[..., :3] *= 1 - (G(i - 2, 2.4) * G(j - 45, 35))[..., None] * [0.078, 0.128, 0.14]
+            pigmento[..., :3] *= 1 - (G(i - 2, 2.4) * G(j - 45, 35))[..., None] * [
+                0.078,
+                0.128,
+                0.14,
+            ]
             if o.name.startswith("Pálpebra1"):
-                pigmento[..., :3] *= 1 - (G(i - 6, 2.42) * smooth(33, 22, abs(j - 45)))[
+                pigmento[..., :3] += (G(i - 10, 2.1) * G(j - 45, 27))[..., None] * [
+                    0.31,
+                    0.145,
+                    0.086,
+                ]
+                pigmento[..., :3] *= 1 - (G(i - 6, 2.78) * smooth(30, 25, abs(j - 45)))[
                     ..., None
                 ] * [
                     0.914,
@@ -1361,10 +1392,11 @@ def difusa():
                     0.982,
                 ]
             else:
-                pigmento[..., :3] *= 1 - (G(i - 17, 4.51) * G(j - 45, 38))[..., None] * [
-                    0.018,
-                    0.039,
-                    0.05,
+                pigmento[..., :3] += G(i - 7, 1.74)[..., None] * [0.107, 0.063, 0.051]
+                pigmento[..., :3] *= 1 - (G(i - 15, 2.61) * G(j - 45, 38))[..., None] * [
+                    0.048,
+                    0.104,
+                    0.116,
                 ]
         a.reshape((-1, 4))[:, :3] *= np.clip(1 - f + v * f, 0.26, 1.42)
         c.data.foreach_set("color", a)

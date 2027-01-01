@@ -49,6 +49,9 @@ def verificar_proporcoes():
         # A de baixo tangencia a íris. Medir na borda externa do retorno
         # (fileira 6), seguindo a direção do olhar de cada olho.
         centro_pupila = pupila[:, 0].mean()
+        cantos = pontos("Pálpebra1" + lado).reshape(-1, 91, 3)[6, [15, 75], 0]
+        desvio = int(lado) * (cantos.mean() - centro_pupila) / diametro
+        assert 0.08 < desvio < 0.21, (lado, "direção do olhar", desvio)
 
         def margem(prefixo, lado=lado, centro_x=centro_pupila):
             curva = pontos(prefixo + lado).reshape(-1, 91, 3)[6]
@@ -75,7 +78,7 @@ def verificar_proporcoes():
         for j in (15, 75):
             np.testing.assert_allclose(cima[j, [0, 2]], baixo[j, [0, 2]], atol=1e-4)
         assert np.all(cima[16:75, 2] > baixo[16:75, 2]), lado
-        arco = pontos("Sobrancelha" + lado).reshape(21, -1, 3)[10]
+        arco = pontos("Sobrancelha" + lado).reshape(41, -1, 3)[20]
         pico = np.argmax(arco[:, 2])
         assert 0.54 < pico / (len(arco) - 1) < 0.77
         assert arco[pico, 2] - arco[-1, 2] > 8
@@ -121,6 +124,9 @@ verificar_proporcoes()
 verificar_armacao()
 for i in ["1", "-1"]:
     verificar_superficie("Orelha" + i)
+    # O limbo da íris deve ficar à frente da esclera em toda a volta.
+    globo = bvh("Globo" + i)
+    assert not globo.overlap(bvh("Íris castanha" + i)), ("esclera sobre a íris", i)
     for a, b in [
         ("Rebite", "Haste"),
         ("Rebite", "Dobradiça"),
@@ -161,7 +167,8 @@ for e in livre.formas:
                     parte = bvh(nome + lado)
                     for p in ("Aro" + lado, "Ponte", "Dobradiça" + lado):
                         assert not parte.overlap(armacao[p]), (p, nome + lado, e, fator)
-        if e in ("repouso", "piscar", "susto"):
+        # No início do sorriso o branco dos dentes ainda está atrás da boca.
+        if e in ("repouso", "piscar", "susto") or (e == "sorriso" and fator <= 0.5):
             for n in ("Dentes1", "Dentes-1"):
                 assert not pele.overlap(bvh(n)), (n, e, fator)
     print(e, "ok")
