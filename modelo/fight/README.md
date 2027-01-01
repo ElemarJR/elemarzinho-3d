@@ -1,11 +1,19 @@
-# Elemarzinho Fight Zero
+# Elemarzinho Fight
 
 [Explorar o modelo animado](https://elemarjr.github.io/elemarzinho-3d/?modelo=fight&vista=rosto#dupla) · [Ficha Fight](ficha.png) · [Poses e vídeo](zero/README.md)
 
 O estúdio tem dois modos de visualização da Fight atual.
 
-- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F244 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
-- **Poses** usa a [escultura para os cinco quadros](zero/Elemarzinho-Zero.glb) com suas expressões, câmeras e correções específicas para o vídeo. [Instruções de reprodução](zero/README.md).
+- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F265 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
+- **Poses** congela a mesma malha em cinco instantes de animação. O estúdio e o [comparador de vídeo](zero/) compartilham a câmera, o movimento, a expressão e os materiais de [personagem.js](../../assets/versoes/personagem.js).
+
+## Revisão F265
+
+A cabeça em repouso conserva a geometria da F244. As expressões preservam os arcos das sobrancelhas e o centro dos olhos. A abertura das pálpebras e o contato dos dentes acompanham a expressão. A mão direita envolve o marcador nos 18 movimentos de luta. A esquerda tem flexão própria.
+
+- [Expressões de frente](../../comparar/expressoes265.png)
+- [Susto](zero/#181), [sorriso](zero/#199), [impacto](zero/#315), [mergulho](zero/#589) e [fecho](zero/#703)
+- [GLB](livre/Elemarzinho-Fight.glb) e [Blender](livre/Elemarzinho-Fight.blend)
 
 ![Ficha Fight e capturas do navegador em três ângulos](livre/vistas.png)
 

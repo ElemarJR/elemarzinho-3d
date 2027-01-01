@@ -791,6 +791,8 @@ def ajustar(name, pts, col, material):
                 pts += 0.22 * apoio[..., None] * (vizinhos - 2 * pts)
         testa = smooth(42, 60, w) * G(y - 18.9, 9.1) * smooth(49, 35, abs(x))
         col += 0.79 * testa[..., None] * ([0.78, 0.298, 0.177] - col)
+        if expressao in ("susto", "sorriso", "esforco", "fala"):
+            frontal.atuar(name, pts, testas["repouso"], expressao)
         testas[expressao] = pts
     elif name.startswith("Orelha"):
         # Hélice, concha e trago em coordenadas locais do pavilhão.
@@ -838,12 +840,70 @@ def ajustar(name, pts, col, material):
     elif name.startswith("Sobrancelha"):
         frontal.pelos(x, y, w, col, testas[expressao], expressao)
     elif name.startswith(("Globo", "Íris", "Pupila", "Brilho", "Pálpebra")):
-        frontal.olhos(name, x, y, w, col, expressao)
+        if expressao in ("susto", "sorriso", "esforco", "fala"):
+            frontal.atuar(name, pts, olhos_neutros[name], expressao)
+        else:
+            frontal.olhos(name, x, y, w, col, expressao)
+            if expressao == "repouso":
+                olhos_neutros[name] = pts.copy()
+    if name == "Rosto" or name.startswith("Dentes"):
+        frontal.labio(pts, expressao)
+        if expressao in ("sorriso", "esforco"):
+            x, y, w = pts.transpose(2, 0, 1)
+            a = abs(x)
+            sorriso = expressao == "sorriso"
+            linha = (-49.7 + 0.0092 * a**2) if sorriso else (-46.2 - 0.004 * a**2)
+            # A mandíbula desce com a arcada inferior. Os dentes superiores
+            # mantêm o apoio junto ao nariz durante a abertura.
+            if name.startswith("Dentes") and not sorriso:
+                y -= 1.07 + 2.19 * G(a, 18.6)
+            abertura = smooth(44, 58, w) * smooth(38, 26, a) * smooth(-82, -60, y)
+            abertura *= smooth(linha + 5, linha - 4, y)
+            y -= abertura * (2.04 if sorriso else 3.65 + 1.86 * smooth(7, 23, a))
+            if not sorriso:
+                y -= 1.84 * G(a, 13) * G(y + 43.7, 7.1) * smooth(41, 63, w)
+        if name == "Rosto" and expressao in ("sorriso", "esforco"):
+            # Apertar os cantos, acompanhando o plano dos dentes.
+            x, y, w = pts.transpose(2, 0, 1)
+            canto = G(abs(x) - 26, 8) * smooth(35, 57, w)
+            centro = -43.37 if expressao == "sorriso" else -49.05
+            y -= 0.25 * (y - centro) * canto * G(y - centro, 9)
+            w -= (1.51 + 2.03 * smooth(0, 18, x)) * canto * G(y - centro, 9)
+        if name == "Rosto" and expressao in ("sorriso", "esforco", "fala"):
+            # Recuar o fundo da boca primeiro junto aos incisivos. Na
+            # interpolação, as laterais só abrem depois do centro.
+            x, y, w = pts[65:67].transpose(2, 0, 1)
+            centro, curva, largura, inferior, superior = {
+                "esforco": (50.7, 0.0068, 22.6, 4.35, -2.47),
+                "sorriso": (53.1, 0.0057, 23.3, 3.15, -3.71),
+                "fala": (54.7, 0.0142, 15.5, 2.4, -4.8),
+            }[expressao]
+            zona = smooth(30, 46, w) * smooth(largura + 4.4, largura, abs(x))
+            # O fundo recua primeiro junto ao lábio superior. A pequena
+            # inclinação deixa o esmalte aparecer da raiz para a borda.
+            rampa = np.array([[inferior], [superior]])
+            fundo = centro + curva * x**2 + rampa * G(x, 21)
+            if expressao == "esforco":
+                fundo -= 0.82 * G(x, 2.1)
+            w += zona * (fundo - w)
+        if name.startswith("Dentes") and expressao in ("sorriso", "esforco"):
+            # A arcada deve acompanhar a profundidade da boca dos incisivos
+            # até os caninos, inclusive na vista oblíqua.
+            x, y, w = pts.transpose(2, 0, 1)
+            x += 0.18 + 0.71 * smooth(4, 23, abs(x))
+            a = abs(x)
+            if expressao == "sorriso":
+                w += 1.52 + 8.87 * smooth(9, 27, a) - 2.27 * smooth(21, 27, a)
+                y += 1.08 * smooth(9, 25, a)
+            else:
+                w += 2.32 + 3.55 * smooth(11, 24, a) + 0.53 * smooth(4, 19, x)
+                w -= 4.88 * smooth(18, 25, a) + 1.15 * G(a - 23, 2.4)
     return pts, col
 
 
 superficies = {}
 testas = {}
+olhos_neutros = {}
 
 
 def modelar_peca(name, pts, col, material):
@@ -858,8 +918,9 @@ def modelar_peca(name, pts, col, material):
             w += 11.55 + 0.86 * G(abs(x) - 14, 7.3)
             y += -9.74 if topo else 5.97
         elif expressao == "fala":
-            y += -3.6 if topo else 5.1
-            w += 18.24
+            # A borda dos incisivos superiores continua visível ao falar.
+            y += -6.75 if topo else 2.02
+            w += 19.76 if topo else 18.24
         # Alinhar os incisivos na transição entre arcadas. O peso das
         # chaves desloca a borda de contato junto com os cantos da boca.
         if expressao == "sorriso":

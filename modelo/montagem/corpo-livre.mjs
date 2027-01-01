@@ -24,10 +24,10 @@ function repouso(r) {
     Arm: [0.015, 0, 0.268],
     ForeArm: [0.269, 0, -0.036],
     Hand: [-0.128, 0.097, -0.169],
-    HandIndex1: [-0.041, 0, 0.059],
-    HandMiddle1: [-0.032, 0, 0.082],
-    HandRing1: [0.032, 0, 0.076],
-    HandPinky1: [0.087, 0, 0.051],
+    HandIndex1: [-0.107, 0, 0.089],
+    HandMiddle1: [-0.051, 0, 0.094],
+    HandRing1: [0.065, 0, 0.069],
+    HandPinky1: [0.185, 0, 0.031],
     HandIndex2: [0, 0, 0.106],
     HandMiddle2: [0, 0, 0.191],
     HandRing2: [0, 0, 0.174],
@@ -56,9 +56,91 @@ function repouso(r) {
   }
 }
 
+// Ângulos locais em graus. A falange proximal contorna o corpo do marcador,
+// a média fecha a pegada e a distal repousa sobre a lateral do cilindro.
+const pegada = {
+  Index: [
+    [-11, 3, 64],
+    [-3, 1, 65],
+    [-1, 0, 34],
+  ],
+  Middle: [
+    [-9, 3, 64],
+    [-4, 1, 61],
+    [-1, 0, 34],
+  ],
+  Ring: [
+    [-8, 3, 67],
+    [-3, 1, 61],
+    [0, 0, 34],
+  ],
+  Pinky: [
+    [-6, 3, 67],
+    [-2, 1, 62],
+    [0, 0, 34],
+  ],
+  Thumb: [
+    [6, 8, 55],
+    [-8, 5, -15],
+    [-13, -4, -53],
+  ],
+};
+
+// A mão de apoio flexiona os dedos progressivamente até o mínimo.
+const apoio = {
+  Index: [
+    [-7, 1, 35],
+    [-4, 1, 47],
+    [0, 0, 24],
+  ],
+  Middle: [
+    [-9, 2, 38],
+    [-4, 1, 52],
+    [0, 0, 28],
+  ],
+  Ring: [
+    [-10, 2, 40],
+    [-5, 1, 51],
+    [0, 0, 23],
+  ],
+  Pinky: [
+    [4, 0, 29],
+    [0, 0, 39],
+    [0, 0, 20],
+  ],
+  Thumb: [
+    [18, 11, 37],
+    [-1, 7, -15],
+    [-15, -3, -16],
+  ],
+};
+
+function articularMaos(r) {
+  for (const clipe of r.listAnimations()) {
+    if (['Parado', 'Acenar', 'Andar', 'Falar'].includes(clipe.getName())) continue;
+    for (const canal of clipe.listChannels()) {
+      const match = canal
+        .getTargetNode()
+        .getName()
+        .match(/:(Right|Left)Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/);
+      if (!match || canal.getTargetPath() !== 'rotation') continue;
+      const [, lado, dedo, falange] = match;
+      const mao = lado === 'Right' ? pegada : apoio;
+      const sinal = lado === 'Right' ? 1 : -1;
+      const [x, y, z] = mao[dedo][Number(falange) - 1].map((a) => (a * Math.PI) / 180);
+      const q = new Quaternion().setFromEuler(new Euler(x, sinal * y, sinal * z, 'ZXY'));
+      const sampler = canal.getSampler();
+      const dados = sampler.getOutput().clone();
+      sampler.setOutput(dados);
+      for (let i = 0; i < dados.getCount(); i++) dados.setElement(i, q.toArray());
+    }
+  }
+}
+
 export function ajustarCorpo(doc) {
   const r = doc.getRoot();
   repouso(r);
+  articularMaos(r);
   // Alongamento do antebraço em repouso junto com a cadeia da mão.
   for (const canal of r
     .listAnimations()
@@ -241,7 +323,7 @@ export function ajustarCorpo(doc) {
         // as quatro influências por vértice do esqueleto glTF.
         const juntas = p.getAttribute('JOINTS_0'),
           pesos = p.getAttribute('WEIGHTS_0');
-        for (let pass = 0; pass < 4; pass++) {
+        for (let pass = 0; pass < 6; pass++) {
           for (const g of grupos.values()) {
             const i = g.indices[0];
             g.j = juntas.getElement(i, []);
@@ -282,7 +364,7 @@ export function ajustarCorpo(doc) {
         for (const g of grupos.values()) {
           const [, y] = g.p;
           const peso = nome.startsWith('braco')
-            ? 0.31 * transicao(0.66, 0.543, y)
+            ? 0.45 * transicao(0.66, 0.543, y)
             : nome === 'calca'
               ? 0.69 * sino(y - 0.32, 0.19)
               : 0.35 * transicao(0.74, 0.96, y) + 0.36 * sino(y - 0.91, 0.046) + 0.31 * sino(y - 1.08, 0.07);

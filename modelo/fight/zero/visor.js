@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from '../../../assets/js/lib/GLTFLoader.js';
+import { carregar, poses } from '../../../assets/versoes/personagem.js?v=f265';
 import { OrbitControls } from '../../../assets/js/lib/OrbitControls.js';
 const $ = (id) => document.getElementById(id),
   scene = new T.Scene(),
@@ -20,16 +20,14 @@ orbit.enablePan = true;
 render.shadowMap.enabled = true;
 render.shadowMap.type = T.PCFShadowMap;
 render.shadowMap.autoUpdate = false;
-import { configurarZero } from './luz.js';
-let iluminar;
+
 const shots = window.shots;
 const solicitado = Number(location.hash.slice(1));
 let frontal = false,
   isolada = false,
   face = true,
   pose = Object.hasOwn(shots, solicitado) ? solicitado : 703,
-  mixer,
-  glb;
+  personagem;
 function misturar() {
   const nivel = $('mistura').valueAsNumber;
   $('sobre').style.opacity = nivel / 100;
@@ -45,40 +43,40 @@ function size() {
   draw();
 }
 function mostrarCabeca() {
-  // Só a coluna interativa muda de orientação. O centro da cabeça é a origem.
-  const [yaw, pitch, roll] = shots[pose].slice(4).map(T.MathUtils.degToRad);
-  glb.scene.quaternion.identity();
-  if (frontal) glb.scene.quaternion.setFromEuler(new T.Euler(pitch, yaw, roll, 'ZXY')).invert();
+  const cabeca = personagem.cena.getObjectByName('CabecaZero');
+  personagem.cena.traverse((o) => {
+    if (o.isMesh) o.visible = !isolada || o.parent === cabeca;
+  });
   $('frente').setAttribute('aria-pressed', frontal);
   $('modo').textContent = frontal ? '3D interativo · rosto de frente' : '3D interativo';
   $('isolar').setAttribute('aria-pressed', isolada);
-  glb.scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const joint = o.geometry.getAttribute('skinIndex').getX(0);
-    o.visible = !isolada || o.skeleton.bones[joint].name === 'Cabeca';
-  });
   render.shadowMap.needsUpdate = true;
   draw();
 }
 function sync() {
-  iluminar(pose);
+  const caixa = personagem.fixar(pose);
   if (!face) isolada = frontal = false;
-  mostrarCabeca();
   const [x, y, k, label] = shots[pose];
   const span = (face ? 206 : 452) / 250,
     cy = face ? 0 : -119 / 250;
-  camera.position.set(0, cy, 5);
-  orbit.target.set(0, cy, 0);
-  Object.assign(camera, { left: -span / 2, right: span / 2, bottom: -span / 2, top: span / 2, zoom: 1 });
+  const { graus, alto } = poses[pose];
+  const raio = face ? 0.48 : Math.max(caixa.largura, caixa.altura) * 0.61;
+  const alvo = face ? personagem.centro() : caixa.meio;
+  if (face) alvo.y -= 0.039;
+  orbit.target.copy(alvo);
+  if (frontal) {
+    const q = personagem.head.getWorldQuaternion(new T.Quaternion());
+    camera.position.set(0, 0, 5).applyQuaternion(q);
+    camera.up.set(0, 1, 0).applyQuaternion(q);
+  } else {
+    camera.up.set(0, 1, 0);
+    camera.position.setFromSphericalCoords(5, T.MathUtils.degToRad(90 - alto), -T.MathUtils.degToRad(graus));
+  }
+  camera.position.add(alvo);
+  Object.assign(camera, { left: -raio, right: raio, bottom: -raio, top: raio, zoom: 1 });
   orbit.update();
   camera.updateProjectionMatrix();
-  mixer.stopAllAction();
-  let a = mixer.clipAction(glb.animations.find((a) => a.name === 'Video' + pose));
-  a.reset().play();
-  a.paused = true;
-  mixer.update(0);
-  scene.updateMatrixWorld(true);
-  render.shadowMap.needsUpdate = true;
+  mostrarCabeca();
   let img = $('original');
   img.src = window.imagens[pose];
   let px = 100 / (span * 250 * k);
@@ -89,7 +87,7 @@ function sync() {
   $('sobre').style.cssText = img.style.cssText;
   misturar();
   $('nome').textContent = label + ' · ' + pose;
-  $('blender').src = window.renders[(face ? '' : 'corpo') + pose];
+  $('captura').src = '../../../assets/versoes/f265/' + (face ? 'rosto-' : '') + label.toLowerCase() + '.webp';
   for (const b of document.querySelectorAll('[data-pose]'))
     b.setAttribute('aria-pressed', +b.dataset.pose === pose);
   $('head').setAttribute('aria-pressed', face);
@@ -102,13 +100,10 @@ const erro = (e) => {
   $('status').textContent = 'Falha ao abrir o GLB';
   console.error(e);
 };
-new GLTFLoader().load(
-  window.modelo,
-  (g) => {
-    glb = g;
-    scene.add(g.scene);
-    mixer = new T.AnimationMixer(g.scene);
-    iluminar = configurarZero(render, scene, g);
+carregar(true)
+  .then((modelo) => {
+    personagem = modelo;
+    scene.add(modelo.cena);
     for (const b of document.querySelectorAll('[data-pose]'))
       b.onclick = () => {
         pose = +b.dataset.pose;
@@ -164,7 +159,5 @@ new GLTFLoader().load(
     size();
     sync();
     window.pronto = true;
-  },
-  undefined,
-  erro,
-);
+  })
+  .catch(erro);

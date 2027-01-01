@@ -9,7 +9,7 @@ pasta = Path(__file__).resolve().parent
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(pasta / "Elemarzinho-Fight.glb"), bone_heuristic="BLENDER")
 s = bpy.context.scene
-s.name = "Elemarzinho • Fight Zero"
+s.name = "Elemarzinho • Fight F265"
 s.render.fps = 24
 s.render.engine = "CYCLES"
 s.cycles.samples = 12

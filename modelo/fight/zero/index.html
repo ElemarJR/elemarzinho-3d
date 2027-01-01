@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
-    Elemarzinho · Fight Zero
+    Elemarzinho · Fight
   </title>
   <link rel="icon" href="data:," /><style>
     * {
@@ -174,7 +174,7 @@
     <a style="display:inline-block;color:#90edd9;padding:8px 0" href="../../../#dupla">← Voltar ao estúdio</a>
     <header>
       <div>
-        <small>EXIMIA &nbsp; / &nbsp; FIGHT ZERO</small>
+        <small>EXIMIA &nbsp; / &nbsp; FIGHT · F265</small>
         <h1>Elemarzinho</h1>
       </div>
       <strong id="nome"></strong>
@@ -193,8 +193,8 @@
         <div><img id="original" alt="Quadro do vídeo" /></div>
       </figure>
       <figure>
-        <figcaption>Blender</figcaption>
-        <div><img id="blender" alt="Renderização do modelo" /><img id="sobre" alt="" /></div>
+        <figcaption>Fight · F265</figcaption>
+        <div><img id="captura" alt="Renderização do modelo" /><img id="sobre" alt="" /></div>
       </figure>
       <figure>
         <figcaption id="modo">3D interativo</figcaption>
@@ -211,7 +211,7 @@
       </div>
     </footer>
     <p id="mix">
-      <label for="mistura">Sobrepor vídeo ao Blender</label
+      <label for="mistura">Sobrepor vídeo à Fight</label
       ><input type="range" min="0" max="100" step="1" value="0" id="mistura" /><output for="mistura" id="valor"
         >0%</output
       >
@@ -226,13 +226,12 @@
   </script>
   <script>
     Object.assign(window, {
-      modelo: 'Elemarzinho-Zero.glb',
       shots: {
-        181: [213, 179, 1, 'Susto', 4.66, 3.86, 1.91],
-        199: [213, 178, 1, 'Sorriso', 5.45, 3.55, 2.85],
-        315: [291.5, 175.4, 0.923, 'Impacto', 56.72, 1.71, -6.71],
-        589: [259, 99, 0.635, 'Mergulho', 30.19, -5.32, -15.97],
-        703: [257, 145, 0.818, 'Fecho', 16.35, 8.72, -6.63],
+        181: [213, 179, 1, 'Susto'],
+        199: [213, 178, 1, 'Sorriso'],
+        315: [291.5, 175.4, 0.923, 'Impacto'],
+        589: [259, 99, 0.635, 'Mergulho'],
+        703: [257, 145, 0.818, 'Fecho'],
       },
       imagens: {
         181: '../../../fight/quadros/181.png',
@@ -241,19 +240,7 @@
         589: '../../../fight/quadros/589.png',
         703: '../../../fight/quadros/703.png',
       },
-      renders: {
-        181: 'quadros/181.png',
-        199: 'quadros/199.png',
-        315: 'quadros/315.png',
-        589: 'quadros/589.png',
-        703: 'quadros/703.png',
-        corpo181: 'quadros/corpo181.png',
-        corpo199: 'quadros/corpo199.png',
-        corpo315: 'quadros/corpo315.png',
-        corpo589: 'quadros/corpo589.png',
-        corpo703: 'quadros/corpo703.png',
-      },
     });
   </script>
-  <script type="module" src="visor.js"></script>
+  <script type="module" src="visor.js?v=f265"></script>
 </html>

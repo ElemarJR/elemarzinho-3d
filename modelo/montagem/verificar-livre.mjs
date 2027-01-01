@@ -6,7 +6,7 @@ const pasta = fileURLToPath(new URL('../fight/livre/', import.meta.url));
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(pasta + 'Elemarzinho-Fight.glb');
 const r = doc.getRoot();
-assert.equal(r.listScenes()[0].getExtras().revisao, 'Zero');
+assert.equal(r.listScenes()[0].getExtras().revisao, 'F265');
 const nos = r.listNodes();
 const achar = (nome) => nos.find((n) => n.getName() === nome);
 const h = achar('CabecaZero');
@@ -42,7 +42,7 @@ for (const a of r.listAnimations()) {
     );
   }
 }
-console.log('Fight Zero · cabeça, olhos, armação e 22 movimentos verificados');
+console.log('Fight F265 · cabeça, olhos, armação e 22 movimentos verificados');
 const detalhes = {
   camiseta: ['gola', 'costura'],
   tenis_E: ['cadarço', 'ilhós'],
@@ -87,13 +87,34 @@ for (const [nome, materiais] of Object.entries(detalhes)) {
     }
   }
 }
-const parado = r.listAnimations().find((a) => a.getName() === 'Parado');
-for (const c of parado.listChannels()) {
-  const saida = c.getSampler().getOutput();
-  assert.ok(saida.getArray().every(Number.isFinite));
-  if (c.getTargetPath() === 'rotation') {
-    for (let i = 0; i < saida.getCount(); i++)
-      assert.ok(Math.abs(Math.hypot(...saida.getElement(i, [])) - 1) < 0.0001, c.getTargetNode().getName());
+// Conferir os canais dos dois lados em cada amostra, inclusive nos golpes.
+const livres = new Set(['Parado', 'Acenar', 'Andar', 'Falar']);
+const pegada = new Map();
+for (const clipe of r.listAnimations()) {
+  const dedos = new Set();
+  for (const canal of clipe.listChannels()) {
+    const nome = canal.getTargetNode().getName();
+    const saida = canal.getSampler().getOutput();
+    assert.ok(saida.getArray().every(Number.isFinite), clipe.getName() + ' ' + nome);
+    if (canal.getTargetPath() !== 'rotation') continue;
+    const dedo = /:(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[123]$/.test(nome);
+    if (dedo) dedos.add(nome);
+    for (let i = 0; i < saida.getCount(); i++) {
+      const q = saida.getElement(i, []);
+      assert.ok(Math.abs(Math.hypot(...q) - 1) < 0.0001, nome);
+      if (livres.has(clipe.getName()) || !dedo) continue;
+      // A mão direita acompanha o mesmo marcador rígido em todos os golpes.
+      if (nome.includes('RightHand')) {
+        if (!pegada.has(nome)) pegada.set(nome, q);
+        assert.deepEqual(q, pegada.get(nome), clipe.getName() + ' ' + nome);
+      }
+      if (nome.endsWith('LeftHandPinky3')) {
+        const flexao = 2 * Math.acos(Math.min(1, Math.abs(q[3])));
+        assert.ok(flexao < Math.PI / 6, 'Flexão excessiva do mínimo em ' + clipe.getName());
+      }
+    }
   }
+  assert.equal(dedos.size, 30, clipe.getName());
 }
+assert.equal(pegada.size, 15);
 console.log('Fight livre · rotação em repouso, articulação das mãos, gola e calçados verificados');

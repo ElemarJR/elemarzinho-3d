@@ -1,3 +1,7 @@
 __pycache__/
 *.so
 .DS_Store
+
+# Saídas locais do estudo do vídeo. A Fight publicada fica em livre/.
+/modelo/fight/zero/Elemarzinho-Zero.glb
+/modelo/fight/zero/Elemarzinho-Zero.blend

@@ -51,7 +51,7 @@ document.addEventListener('keydown', (e) => {
 });
 for (const b of $$('[data-open]'))
   b.onclick = () => {
-    if (b.dataset.open !== 'original' && $('.scene').dataset.fonte === 'estudio')
+    if ($('.scene').dataset.fonte === 'estudio')
       $('button[data-fonte="arena"]').click();
     $('[data-modelo="' + b.dataset.open + '"]').click();
     $('#dupla').scrollIntoView();

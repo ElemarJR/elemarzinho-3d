@@ -23,6 +23,38 @@ def verificar_superficie(nome):
             assert not set(faces[a].vertices).isdisjoint(faces[b].vertices), (nome, a, b)
 
 
+def cobertura(pele, arcadas):
+    # Projeção frontal da arcada. Um fragmento lateral isolado é sinal
+    # de que um canino se adiantou aos incisivos durante a transição.
+    colunas = []
+    for x in range(-27, 28):
+        total = 0
+        for y in range(-118, -72):
+            inicio = (x * z.U, -110 * z.U, 0.5 * y * z.U)
+            direcao = (0, 1, 0)
+            limite = pele.ray_cast(inicio, direcao)[3]
+            if limite and any(a.ray_cast(inicio, direcao, limite)[0] is not None for a in arcadas):
+                total += 1
+        colunas.append(total)
+    return colunas
+
+
+def verificar_arcadas(pele, estado, fator):
+    arcadas = [bvh("Dentes1"), bvh("Dentes-1")]
+    linha = np.array(cobertura(pele, arcadas))
+    # Um raio tangente à borda de um dente não representa uma coluna
+    # de esmalte. Verificar onde a faixa ocupa ao menos duas amostras.
+    visiveis = np.flatnonzero(linha >= 2)
+    if fator <= 0.51:
+        assert not linha.any(), (estado, fator, linha)
+    if len(visiveis):
+        # As margens finas também unem duas partes visíveis do esmalte.
+        assert np.all(linha[visiveis[0] : visiveis[-1] + 1] > 0), (estado, fator, linha)
+        assert visiveis[0] <= 27 <= visiveis[-1], (estado, fator, linha)
+    if fator == 1:
+        assert len(visiveis) >= 22, (estado, linha)
+
+
 def verificar_proporcoes():
     # Coordenadas locais da cabeça em repouso, antes da montagem no corpo.
     def pontos(nome):
@@ -79,6 +111,21 @@ def verificar_proporcoes():
             np.testing.assert_allclose(cima[j, [0, 2]], baixo[j, [0, 2]], atol=1e-4)
         assert np.all(cima[16:75, 2] > baixo[16:75, 2]), lado
         arco = pontos("Sobrancelha" + lado).reshape(41, -1, 3)[20]
+        # Um gesto inclina e eleva o mesmo desenho. Validar todas as
+        # fileiras, inclusive a espessura e as pontas junto à têmpora.
+        nome = "Sobrancelha" + lado
+        base = pontos(nome).reshape(41, -1, 3)
+        chaves = z.allmesh[nome].data.shape_keys.key_blocks
+        for estado in ("susto", "sorriso", "esforco"):
+            alvo = np.array([v.co[:] for v in chaves[estado].data]).reshape(base.shape) / z.U
+            np.testing.assert_allclose(alvo[:, :, 0], base[:, :, 0], atol=1e-4)
+            dy = alvo[:, :, 2] - base[:, :, 2]
+            linha = np.linspace(dy[20, 0], dy[20, -1], dy.shape[1])
+            assert np.max(abs(dy - linha)) < 1e-4, (nome, estado)
+        for parte in ("Globo", "Íris castanha", "Pupila", "Brilho"):
+            formas = z.allmesh[parte + lado].data.shape_keys
+            if formas:
+                assert set(formas.key_blocks.keys()[1:]) <= {"piscar"}, parte + lado
         pico = np.argmax(arco[:, 2])
         assert 0.54 < pico / (len(arco) - 1) < 0.77
         assert arco[pico, 2] - arco[-1, 2] > 8
@@ -141,7 +188,13 @@ for i in ["1", "-1"]:
 pecas = ["Dobradiça1", "Dobradiça-1", "Aro1", "Aro-1", "Ponte", "Haste1", "Haste-1"]
 armacao = {p: bvh(p) for p in pecas}
 for e in livre.formas:
-    for fator in [0] if e == "repouso" else [i / 12 for i in range(1, 13)]:
+    etapas = [0] if e == "repouso" else [i / 12 for i in range(1, 13)]
+    boca = e in ("sorriso", "esforco", "fala")
+    if boca:
+        # Incluir os pesos reais de Marcar, Chute, Rasteira e Mergulho
+        # e os instantes em que o esmalte começa a aparecer.
+        etapas = sorted(set(etapas + [0.51, 0.58, 0.61, 0.65, 0.67, 0.72, 0.74]))
+    for fator in etapas:
         for o in z.allmesh.values():
             if o.data.shape_keys:
                 for k in list(o.data.shape_keys.key_blocks)[1:]:
@@ -159,6 +212,8 @@ for e in livre.formas:
         if fator in (0, 0.5, 1):
             verificar_superficie("Rosto")
         pele = bvh("Rosto")
+        if boca and fator >= 0.5:
+            verificar_arcadas(pele, e, fator)
         for nome, obj in armacao.items():
             assert not pele.overlap(obj), (nome, e, fator)
         if fator in (0, 0.5, 1):

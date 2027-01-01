@@ -17,7 +17,7 @@ Ele é um dos lutadores do [eximia FIGHT](https://elemarjr.github.io/eximia-figh
 A [comparação interativa](https://elemarjr.github.io/elemarzinho-3d/#dupla) coloca Original e Fight na mesma pose. Gire a câmera, pause o movimento e aproxime o rosto para conferir a expressão.
 
 - **Original** segue a ficha inicial. Os caminhos dos arquivos originais continuam disponíveis.
-- **[Fight](modelo/fight/)** tem proporções próprias. Em **Animar**, explore a cabeça livre com olhos castanhos, expressões e 22 movimentos. Em **Poses do vídeo**, veja os cinco quadros de estudo do vídeo. Veja a [ficha Fight](modelo/fight/ficha.png) e a [comparação em três ângulos](modelo/fight/livre/vistas.png).
+- **[Fight](modelo/fight/)** tem proporções próprias. Em **Animar**, explore a cabeça livre com olhos castanhos, expressões e 22 movimentos. Em **Poses**, examine as cinco cenas da galeria no mesmo modelo. O [comparador](modelo/fight/zero/) reúne vídeo, captura e modelo 3D. Veja a [ficha Fight](modelo/fight/ficha.png) e a [comparação em três ângulos](modelo/fight/livre/vistas.png).
 
 ## O modelo Original
 

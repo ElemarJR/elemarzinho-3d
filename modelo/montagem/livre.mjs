@@ -8,6 +8,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(root + 'corpo.glb'),
   r = doc.getRoot();
 ajustarCorpo(doc);
+r.listScenes()[0].setExtras({ ...r.listScenes()[0].getExtras(), revisao: 'F265' });
 const h = await io.read(process.argv[2]);
 // A dobra da pálpebra fica tangente à órbita. Suavizar também a normal
 // de cada expressão evita uma segunda linha de sombra ao cerrar os olhos.

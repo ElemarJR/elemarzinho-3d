@@ -10,13 +10,17 @@ def pelos(x, y, w, col, pele, estado):
     v = np.linspace(0, np.pi, len(w))[:, None]
     lado = np.sign(x[0, 0])
     x[:] = lado * (11.8 + 35.65 * t)
-    if estado in ("repouso", "piscar", "fala"):
-        # A virada começa no meio do arco, sem quina na cauda.
-        eixo = 19.35 + 10.58 * t - 26.1 * np.maximum(t - 0.37, 0) ** 2
-        eixo -= 35.9 * np.maximum(t - 0.64, 0) ** 2
-        eixo += 0.24 * lado + 0.36 * G(t - 0.53, 0.30)
-    else:
-        eixo = y.mean(axis=0, keepdims=True)
+    # Os gestos deslocam e inclinam o mesmo arco da F244. Evitar interpolar
+    # entre dois desenhos, o que afundava os fios na testa a meio caminho.
+    eixo = 19.35 + 10.58 * t - 26.1 * np.maximum(t - 0.37, 0) ** 2
+    eixo -= 35.9 * np.maximum(t - 0.64, 0) ** 2
+    eixo += 0.24 * lado + 0.36 * G(t - 0.53, 0.30)
+    altura, inclinacao = {
+        "susto": (4.47, -1.74),
+        "sorriso": (0.98, 1.32),
+        "esforco": (-2.84, 7.14),
+    }.get(estado, (0, 0))
+    eixo += altura + inclinacao * (t - 0.5)
     # A raiz é curta. O corpo engrossa antes de virar para a têmpora.
     h = np.cos(v)
     raio = (
@@ -64,6 +68,9 @@ def pelos(x, y, w, col, pele, estado):
     margem = np.sin(v)
     w[:] = (
         base
+        # A interpolação linear corta a superfície convexa da testa.
+        # Compensar a profundidade nos gestos, sobretudo no susto parcial.
+        + {"susto": 0.39, "sorriso": 0.06, "esforco": 0.19}.get(estado, 0) * margem
         + (0.235 + 0.009 * np.minimum(cobertura, 1.5)) * margem
         - 0.085
         - 0.12 * delta
@@ -105,7 +112,7 @@ def olhos(nome, x, y, w, col, estado):
     # de cada órbita e girar todas as camadas ópticas em torno do globo.
     centro_x = np.where(direito, 2.42, -0.38)
     y += 0.55 * lado + 0.17
-    if not nome.startswith("Pálpebra"):
+    if estado == "fala" or not nome.startswith("Pálpebra"):
         angulo = np.where(direito, -0.248, 0.039)
         rx, rz = x - 26 * lado, w - 46.4
         x += centro_x + (np.cos(angulo) - 1) * rx + np.sin(angulo) * rz
@@ -298,3 +305,66 @@ def face(x, y, w, col, estado):
     col *= 1 - dobra[..., None] * [0.127, 0.195, 0.211]
     col += volume[..., None] * [0.14, 0.069, 0.046]
     col += (G(contato + 3.76, 2.29) * G(a, 13) * boca)[..., None] * [0.067, 0.0, 0.0]
+
+def atuar(nome, pontos, neutro, estado):
+    """Preservar a anatomia da F244 ao mudar a expressão."""
+    if nome == "Rosto":
+        x, y, w = neutro.transpose(2, 0, 1)
+        # A latitude dos anéis muda quando os lábios se abrem. Manter a
+        # calota e a órbita estáveis, deixando a bochecha e a boca livres.
+        # A parte móvel acompanha os anéis originais dos lábios. Fazer a
+        # transição na região larga da bochecha, além do fim da fenda.
+        boca = smooth(66, 35, abs(x)) * smooth(-15, -34, y)
+        boca *= smooth(4, 42, w)
+        nariz = smooth(-43, -32, y) * smooth(24, 12, abs(x)) * smooth(54, 71, w)
+        pontos[:] = neutro + (boca * (1 - nariz))[..., None] * (pontos - neutro)
+        # Distribuir por toda a bochecha o deslocamento das maçãs.
+        canto = smooth(25, 36, abs(x)) * smooth(69, 45, abs(x))
+        canto *= smooth(-76, -56, y) * smooth(-10, -31, y) * smooth(5, 34, w)
+        if estado == "sorriso":
+            # Distribuir a elevação sem alargar a linha da mandíbula.
+            lateral = smooth(31, 56, abs(x)) * smooth(-27, -51, y)
+            pontos[..., 0] += lateral * (x - pontos[..., 0])
+            pontos[..., 2] -= 1.8 * G(abs(x) - 35, 12) * G(y + 42, 13) * boca
+        for _ in range(68):
+            vizinhos = np.roll(pontos, 1, 1) + np.roll(pontos, -1, 1)
+            vizinhos += np.roll(pontos, 1, 0) + np.roll(pontos, -1, 0)
+            pontos += 0.166 * canto[..., None] * (vizinhos - 4 * pontos)
+        return
+    # O centro e a projeção do globo, da íris e do reflexo são os mesmos
+    # do repouso. Somente as margens das pálpebras percorrem a córnea.
+    pontos[:] = neutro
+    if estado == "fala" or not nome.startswith("Pálpebra"):
+        return
+    cima = nome.startswith("Pálpebra1")
+    i, j = np.indices(pontos.shape[:2])
+    u = np.clip((j - 45) / 30, -1, 1)
+    amplitude = np.maximum(0, np.cos(u * np.pi / 2)) * smooth(22, 7, i)
+    superior, inferior = {
+        "sorriso": (-1.13, 1.49),
+        "susto": (1.78, -1.75),
+        "esforco": (-3.12, 1.22),
+    }[estado]
+    dy = superior if cima else inferior
+    if estado == "esforco" and cima:
+        dy += 2.27 * u * np.sign(pontos[..., 0])
+    pontos[..., 1] += dy * amplitude
+    pontos[..., 2] += (-0.47 if cima else 0.31) * dy * amplitude
+
+
+def labio(pontos, estado):
+    # Mover lábios, fundo da boca e arcadas no mesmo espaço.
+    x, y, w = pontos.transpose(2, 0, 1)
+    area = smooth(54, 32, abs(x)) * smooth(29, 53, w)
+    area *= smooth(-73, -57, y) * smooth(-26, -41, y)
+    if estado == "sorriso":
+        y -= 0.23 * (y + 50) * area
+        y -= 4.25 * G(abs(x) - 33, 13) * G(y + 36, 15) * smooth(31, 55, w)
+        y -= 0.45 * (y + 43) * smooth(17, 31, abs(x)) * area
+        x *= 1 - 0.057 * area
+    elif estado == "esforco":
+        y -= 0.24 * (y + 49) * area * smooth(9, 27, abs(x))
+        y += 0.41 * G(x, 10) * area
+    elif estado == "susto":
+        w += 3.6 * G(abs(x) - 16, 5.7) * G(y + 48, 8) * smooth(40, 68, w)
+        y -= (y + 48) * (0.49 * smooth(8, 23, abs(x)) - 0.14) * area
