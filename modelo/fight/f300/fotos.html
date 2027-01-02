@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Fotos da F300</title>
+<script type="importmap">{ "imports": { "three": "../../../assets/js/three.module.min.js" } }</script>
+<script type="module">
+  import * as T from 'three';
+  import { carregar, poses } from '../../../assets/versoes/personagem.js?v=f300';
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = T.PCFShadowMap;
+  document.body.append(r.domElement);
+  const p = await carregar(true);
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
+  // o.pose: número da galeria. Sem ele: o.mov, o.t, o.expr. o.meia: metade da altura enquadrada, em metros
+  window.foto = (o) => {
+    let alvo, meia, graus = o.g ?? 0, alto = o.alto ?? 0;
+    if (o.pose) {
+      const c = p.fixar(o.pose);
+      ({ graus, alto } = poses[o.pose]);
+      alvo = o.rosto ? p.centro() : c.meio;
+      meia = o.rosto ? 0.48 : Math.max(c.largura, c.altura) * 0.61;
+      if (o.rosto) alvo.y -= 0.039;
+    } else {
+      p.pose(o.mov ?? 'Parado');
+      p.quadro(o.t ?? 0, o.expr ?? 'neutra');
+      p.cena.updateMatrixWorld(true);
+      alvo = o.rosto ? p.centro() : new T.Vector3(0, 0, 0);
+      alvo.x += o.cx ?? 0;
+      alvo.y += o.cy ?? 0;
+      meia = o.meia;
+    }
+    const a = o.w / o.h;
+    Object.assign(cam, { left: -meia * a, right: meia * a, top: meia, bottom: -meia });
+    cam.position.setFromSphericalCoords(8, Math.PI / 2 - (alto * Math.PI) / 180, (-graus * Math.PI) / 180).add(alvo);
+    cam.lookAt(alvo);
+    cam.updateProjectionMatrix();
+    r.setPixelRatio(1);
+    r.setSize(o.w, o.h);
+    r.render(p.cena, cam);
+    return r.domElement.toDataURL('image/png');
+  };
+  window.pronto = true;
+</script>

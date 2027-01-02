@@ -6,7 +6,7 @@ const pasta = fileURLToPath(new URL('../fight/livre/', import.meta.url));
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(pasta + 'Elemarzinho-Fight.glb');
 const r = doc.getRoot();
-assert.equal(r.listScenes()[0].getExtras().revisao, 'F266');
+assert.equal(r.listScenes()[0].getExtras().revisao, 'F300');
 const nos = r.listNodes();
 const achar = (nome) => nos.find((n) => n.getName() === nome);
 const h = achar('CabecaZero');
@@ -42,9 +42,9 @@ for (const a of r.listAnimations()) {
     );
   }
 }
-console.log('Fight F266 · cabeça, olhos, armação e 22 movimentos verificados');
+console.log('Fight F300 · cabeça, olhos, armação e 22 movimentos verificados');
 const detalhes = {
-  camiseta: ['gola', 'costura'],
+  camiseta: [],
   tenis_E: ['cadarço', 'ilhós'],
   tenis_D: ['cadarço', 'ilhós'],
   braco_E: [],

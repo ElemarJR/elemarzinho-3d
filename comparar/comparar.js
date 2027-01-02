@@ -12,7 +12,7 @@ const escala = 82.9 / 120.1;
 
 function mostrar() {
   const ficha = origem.value === 'ficha';
-  atual.src = 'f266-' + angulo + '.png';
+  atual.src = 'f300-' + angulo + '.png';
   referencia.src = ficha ? '../modelo/fight/ficha.png' : origem.value + '-' + angulo + '.png';
   referencia.alt = origem.selectedOptions[0].textContent;
   referencia.classList.toggle('modelo', !ficha);

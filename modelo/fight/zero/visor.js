@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { carregar, poses } from '../../../assets/versoes/personagem.js?v=f266';
+import { carregar, poses } from '../../../assets/versoes/personagem.js?v=f300';
 import { OrbitControls } from '../../../assets/js/lib/OrbitControls.js';
 const $ = (id) => document.getElementById(id),
   scene = new T.Scene(),
@@ -87,7 +87,7 @@ function sync() {
   $('sobre').style.cssText = img.style.cssText;
   misturar();
   $('nome').textContent = label + ' · ' + pose;
-  $('captura').src = '../../../assets/versoes/f266/' + (face ? 'rosto-' : '') + label.toLowerCase() + '.webp';
+  $('captura').src = '../../../assets/versoes/f300/' + (face ? 'rosto-' : '') + label.toLowerCase() + '.webp';
   for (const b of document.querySelectorAll('[data-pose]'))
     b.setAttribute('aria-pressed', +b.dataset.pose === pose);
   $('head').setAttribute('aria-pressed', face);

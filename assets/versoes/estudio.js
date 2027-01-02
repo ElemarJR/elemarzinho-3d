@@ -1,4 +1,4 @@
-import { carregar, fightGLB, poses } from './personagem.js?v=f266';
+import { carregar, fightGLB, poses } from './personagem.js?v=f300';
 import * as T from 'three';
 
 const area = document.querySelector('#dupla');

@@ -2,10 +2,50 @@
 
 [Explorar o modelo animado](https://elemarjr.github.io/elemarzinho-3d/?modelo=fight&vista=rosto#dupla) · [Ficha Fight](ficha.png) · [Poses e vídeo](zero/README.md)
 
-O estúdio tem dois modos de visualização da Fight atual.
+A versão atual é a **F300**. O estúdio tem dois modos.
 
-- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também disponível em [Blender](livre/Elemarzinho-Fight.blend). A cabeça parte da escultura Fight do quadro 703. A órbita, o pavilhão da orelha, a mandíbula e a armação foram adaptados para o giro livre. As íris são castanhas por escolha do autor. A F266 conserva o esqueleto e os 22 movimentos. A margem inferior das pálpebras acompanha a curvatura do globo. O teste em `livre/verificar.py` mede a abertura na linha de cada pupila e confere o contato durante a piscada. A montagem ajusta a postura do clipe Parado, a distribuição de pesos nos dedos e as proporções da roupa e dos calçados. O arquivo de montagem `livre/corpo.glb` contém essa base sem a cabeça.
-- **Poses** congela a mesma malha em cinco instantes de animação. O estúdio e o [comparador de vídeo](zero/) compartilham a câmera, o movimento, a expressão e os materiais de [personagem.js](../../assets/versoes/personagem.js).
+- **Animar** usa a [malha articulada](livre/Elemarzinho-Fight.glb), também em [Blender](livre/Elemarzinho-Fight.blend), com 54 ossos, cinco expressões e 22 movimentos.
+- **Poses** congela a mesma malha em cinco instantes. O estúdio e o [comparador de vídeo](zero/) usam a câmera, a luz e os materiais de [personagem.js](../../assets/versoes/personagem.js).
+
+## Revisão F300
+
+O personagem foi esculpido de novo a partir das quatro vistas da [ficha](ficha.png): frente, três quartos, perfil e costas. A [issue 15](https://github.com/ElemarJR/elemarzinho-3d/issues/15) tem a lista do que não batia na F266.
+
+![Ficha em cima e F300 no navegador embaixo](../../comparar/ficha-f300/corpo.webp)
+
+[Rosto](../../comparar/ficha-f300/rosto.webp) · [Camiseta e braços](../../comparar/ficha-f300/tronco.webp) · [Calça e tênis](../../comparar/ficha-f300/pernas.webp) · [Expressões](../../comparar/expressoes300.webp) · [Giro](../../comparar/giro300.webp)
+
+| Sobreposição da silhueta com a ficha | Frente | Três quartos | Perfil | Costas |
+| --- | ---: | ---: | ---: | ---: |
+| F266 | 0,912 | 0,900 | 0,924 | 0,907 |
+| F300 | 0,938 | 0,915 | 0,969 | 0,941 |
+
+As íris continuam castanhas, por escolha do autor. Na ficha são azuis.
+
+### Como foi feita
+
+| Arquivo | O que faz |
+| --- | --- |
+| [`cabeca.py`](f300/cabeca.py) | O volume da cabeça, tirado dos contornos da ficha |
+| [`pecas.py`](f300/pecas.py) | Rosto com boca, pálpebras, olhos, orelhas, sobrancelhas, óculos, dentes e as cinco expressões |
+| [`corpo.py`](f300/corpo.py) | Camiseta, braços, mãos, calça e tênis |
+| [`pintar.py`](f300/pintar.py) | Lê a cor da ficha nas quatro vistas, desconta a luz do estúdio e grava só o pigmento |
+| [`montar.py`](f300/montar.py) | Junta tudo no esqueleto e grava o GLB |
+| [`base.glb`](f300/base.glb) | Esqueleto, movimentos e pesos herdados da F266 |
+| [`fotos.py`](f300/fotos.py) | Fotografa o modelo para o site |
+
+Para montar de novo, use Python 3.13 e um compilador C:
+
+```sh
+pip install bpy==5.3.1 numpy scipy scikit-image opencv-python-headless matplotlib xatlas fast-simplification
+cd modelo/fight/f300
+python3 montar.py base.glb ../livre/Elemarzinho-Fight.glb
+python3 ../livre/blender.py
+npm --prefix ../../montagem ci
+npm --prefix ../../montagem test
+```
+
+As seções abaixo são o histórico das revisões anteriores. Os programas em `livre/` e `../montagem/livre.mjs` montam a F266.
 
 ## Revisão F266
 
@@ -20,8 +60,6 @@ A cabeça em repouso conserva a geometria da F244. As expressões preservam os a
 - [Expressões de frente](../../comparar/expressoes266.png)
 - [Susto](zero/#181), [sorriso](zero/#199), [impacto](zero/#315), [mergulho](zero/#589) e [fecho](zero/#703)
 - [GLB](livre/Elemarzinho-Fight.glb) e [Blender](livre/Elemarzinho-Fight.blend)
-
-![Ficha Fight e capturas do navegador em três ângulos](livre/vistas.png)
 
 ## Revisão F244 da Fight livre
 
@@ -102,7 +140,7 @@ As larguras abaixo são distâncias entre as bordas aparentes em recortes fronta
 
 A revisão visual comparou a F95 com a ficha e a F66. Na F95, restavam diferenças no relevo interno da orelha, na projeção do nariz e na parte da haste visível através da abertura do aro distante. A dobra inferior dos olhos ficava mais marcada no susto.
 
-## Gerar a Fight animada
+## Gerar a F266
 
 Na raiz do repositório, use Node com npm e um ambiente Python com NumPy e bpy. Os comandos substituem o GLB e o BLEND da pasta livre. O diretório temporário recebe a cabeça intermediária.
 
