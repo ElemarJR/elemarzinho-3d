@@ -4,7 +4,7 @@ import { MeshoptDecoder } from '../js/lib/meshopt_decoder.module.js';
 
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const modelo = (arquivo) => new URL('../../modelo/' + arquivo, import.meta.url).href;
-export const fightGLB = modelo('fight/livre/Elemarzinho-Fight.glb?v=f300');
+export const fightGLB = modelo('fight/livre/Elemarzinho-Fight.glb?v=f301');
 
 // Mesmo instante, expressão e câmera para a galeria, o estúdio e o comparador.
 export const poses = {
@@ -21,7 +21,7 @@ export async function carregar(fight) {
     gltf.loadAsync(modelo(fight ? 'fight/marcador.glb' : 'marcador.glb')),
   ]);
   if (fight && (g.scene.userData.revisao !== 'F300' || !g.scene.getObjectByName('CabecaZero')))
-    throw Error('O modelo carregado não corresponde à revisão F300 da Fight.');
+    throw Object.assign(Error('O modelo carregado não corresponde à revisão F300 da Fight.'), { versao: true });
   const cena = new T.Scene();
   const luz = new T.DirectionalLight(0xfff0dc, 2.95),
     fill = new T.DirectionalLight(0xffe3d7, 1.31),

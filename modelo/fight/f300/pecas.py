@@ -41,7 +41,7 @@ def expressao(e, u, cima, mu):
         y1 = -64.5 + 17.0 * a**2.1
         y1 = y1 + np.where(cima, 3.4, -12.5) * arco
     elif e == "susto":  # ô redondo
-        x1 = 25.0 * u
+        x1 = 28.5 * u
         y1 = -72.0 + np.where(cima, 9.5, -15.5) * np.sqrt(np.maximum(0, 1 - a**2.05))
     elif e == "esforco":  # dentes cerrados, cantos para baixo
         x1 = 43.5 * u
@@ -92,9 +92,12 @@ def rosto():
     for i in range(1, 6):  # alisar a entrada do lábio
         p[i] = p[i] * (i / 6) + (p[0] * (6 - i) + p[6] * i) / 6 * (1 - i / 6)
     # abaixo da gola o pescoço afina, para não sair da camiseta quando a cabeça vira
-    k = S(-133, -146, p[..., 1])[..., None]
+    from corpo import gola_y
+
+    borda = gola_y(p[..., 2]) - 1.0
+    k = S(borda, borda - 12, p[..., 1])[..., None]
     p = np.where(k > 0, [0, 0, -9] * k + p * [1, 1, 1] * (1 - k) + k * ((p - [0, 0, -9]) * [0.68, 1, 0.68]), p)
-    p[..., 1] = np.where(p[..., 1] < -146, -146 + 0.12 * (p[..., 1] + 146), p[..., 1])
+    p[..., 1] = np.where(p[..., 1] < -159, -159 + 0.12 * (p[..., 1] + 159), p[..., 1])
     # afastar a pele de trás da pálpebra para o globo não encostar
     pele = p.reshape(-1, 3).copy()
     n0 = grad(pele)
@@ -116,10 +119,10 @@ def rosto():
         q = todos.copy()
         if e != "piscar":
             dx, dy, jaw = expressao(e, ui, cima, 0)
-            larg = {"sorriso": 0.30, "susto": 0.27, "esforco": 0.25, "fala": 0.29}[e]
+            larg = {"sorriso": 0.30, "susto": 0.34, "esforco": 0.25, "fala": 0.31}[e]
             base = todos.copy()
             # a base do nariz fica parada
-            livre = 1 - S(-62, -52, base[..., 1]) * S(46, 27, np.abs(base[..., 0]))
+            livre = 1 - S(-63, -46, base[..., 1]) * S(64, 16, np.abs(base[..., 0]))
             wr = np.exp(-((lin / larg) ** 2))[:, None] * livre
             # longe dos lábios a abertura se espalha, sem marcar o canto
             freq = np.fft.rfftfreq(NA, 1 / NA)
@@ -128,7 +131,9 @@ def rosto():
             meia = np.fft.irfft(np.fft.rfft(np.where(cima, 0, 1.0))[None] * kk, NA, axis=1)
             # queixo desce como bloco, com transição na bochecha
             y, z, xa = base[..., 1], base[..., 2], np.abs(base[..., 0])
-            wj = S(-62, -76, y) * S(14, 66, z) * S(-122, -100, y) * S(84, 34, xa)
+            wj = S(-62, -76, y) * S(14, 66, z) * S(-134, -98, y) * S(84, 34, xa)
+            # o lábio de cima não desce com o queixo
+            wj = wj * S(0.5, -7, y - boca_y(np.clip(base[..., 0], -62, 62)))
             wj[: NB + 1] = np.where(cima, 0, 1)
             # o que o lábio de baixo já desce não conta duas vezes
             desce = meia * jaw
@@ -340,6 +345,8 @@ def orelha(lado):
     h = q[:, 2]
     X = X0 - 2.2 * S(-35, -66, y) + pz * np.sin(BETA) * abre + h * w[0]
     Z = Z0 - pz * np.cos(BETA) + h * w[1]
+    # a borda da frente e o lóbulo entram na cabeça: a orelha nasce da pele, sem beirada solta
+    X = X - (13.5 + 4.5 * S(-32, -52, y)) * (1 - 0.72 * S(-50, -63, y)) * S(14, -1, pz)
     v = np.c_[X * lado, y, Z]
     f = faixas(ni, nt, True, lado > 0)
     return v, f, {}, np.c_[q, np.repeat(np.arange(ni), nt)]
@@ -347,11 +354,11 @@ def orelha(lado):
 
 # ------------------------------------------------------------ sobrancelhas
 # lida na ficha de frente, meia direita da imagem: (x, topo, base)
-SOBR = np.array([(19.5, 108.0, 117.2), (25, 105.6, 116.6), (32, 103.4, 114.6), (40, 101.6, 112.4), (48, 100.3, 110.6), (55, 100.3, 110.0), (61, 103.0, 110.9), (66, 107.6, 113.7), (70, 113.0, 117.4), (73, 119.4, 120.0)])
+SOBR = np.array([(20.0, 109.6, 118.9), (25, 107.2, 117.6), (32, 104.6, 115.2), (40, 102.0, 112.6), (48, 100.2, 110.2), (54.5, 99.6, 109.2), (60, 101.2, 109.6), (65, 105.0, 112.2), (70, 111.8, 116.8), (75, 121.2, 121.6)])
 
 
 def sobrancelha(lado):
-    nx, ny = 190, 15
+    nx, ny = 250, 29
     s = np.linspace(0, 1, nx)
     x = SOBR[0, 0] + (SOBR[-1, 0] - SOBR[0, 0]) * s
     top, bas = [PchipInterpolator(SOBR[:, 0], SOBR[:, k])(x) for k in (1, 2)]
@@ -362,20 +369,25 @@ def sobrancelha(lado):
     ru = np.convolve(rng.normal(size=nx + 8), np.ones(3) / 3, "same")[4:-4]
     meio_ = (top + bas) / 2
     top, bas = [meio_ + (q - meio_) * (0.45 + 0.55 * np.sqrt(S(-0.03, 0.09, s))) for q in (top, bas)]
-    top = top + 0.45 * ru * S(1, 0.9, s)
-    bas = bas + 0.22 * ru[::-1]
-    fio = np.convolve(rng.normal(size=nx * 3), [0.25, 0.5, 0.25], "same")
+    top = top + 0.26 * ru * S(1, 0.9, s)
+    bas = bas + 0.16 * ru[::-1]
+    g_ = np.exp(-0.5 * (np.arange(-7, 8) / 2.3) ** 2)
+    fio = np.convolve(rng.normal(size=nx * 3), g_ / np.sqrt((g_**2).sum()) * 0.62, "same")
+    # o fio nasce quase em pé junto ao nariz e deita até seguir o arco na cauda
+    deita = 16 + 62 * S(0.0, 0.55, s)
 
     def forma(e):
         dy = {"repouso": 0 * s, "sorriso": 1.6 + 0 * s, "susto": 9.0 - 2.0 * s, "esforco": -8.2 * (1 - s) ** 1.2 + 1.4 * s}[e]
-        dx = {"esforco": -3.2 * (1 - s), "susto": 0.6 * s}.get(e, 0 * s)
+        ddx = {"esforco": -3.2 * (1 - s), "susto": 0.6 * s}.get(e, 0 * s)
         P = []
         for j in range(ny):
             v = j / (ny - 1)
             y = bas + (top - bas) * v + dy
             # fios inclinados: quase em pé no começo, deitados na cauda
-            fase = np.interp(np.arange(nx) - v * 9 * (0.35 + s), np.arange(nx * 3) - nx, fio)
-            alto = 3.1 * np.sin(np.pi * np.clip(v, 0.02, 0.98)) ** 0.55 * (S(-0.01, 0.10, s) * S(1.0, 0.82, s)) ** 0.7
+            fase = np.interp(np.arange(nx) - v * deita, np.arange(nx * 3) - nx, fio)
+            alto = 2.7 * np.sin(np.pi * np.clip(v, 0.02, 0.98)) ** 0.6 * (S(-0.01, 0.12, s) * S(1.0, 0.78, s)) ** 0.7
+            # o começo é inclinado: embaixo ele chega mais perto do nariz
+            dx = ddx + 5.2 * v * S(0.20, 0.0, s)
             P.append(np.c_[x + dx, y, prof(x + dx, y) - 0.7 - 1.4 * (1 - S(0, 0.05, s) * S(1.0, 0.94, s)) + alto + 0.55 * fase * np.sin(np.pi * v)])
         return np.array(P).reshape(-1, 3)
 
@@ -383,7 +395,7 @@ def sobrancelha(lado):
     f = faixas(ny, nx)
     al = {e: forma(e) for e in ("sorriso", "susto", "esforco")}
     # cor dos fios
-    tom = np.array([np.interp(np.arange(nx) - j / (ny - 1) * 9 * (0.35 + s), np.arange(nx * 3) - nx, np.roll(fio, 7)) for j in range(ny)]).ravel()
+    tom = np.array([np.interp(np.arange(nx) - j / (ny - 1) * deita, np.arange(nx * 3) - nx, np.roll(fio, 7)) for j in range(ny)]).ravel()
     if lado < 0:
         e_ = np.array([-1, 1, 1])
         b, f, al = b * e_, f[:, ::-1], {k: a * e_ for k, a in al.items()}
@@ -406,7 +418,7 @@ def dentes(fila):
     def forma(e):
         # posição da boca em cada expressão
         cfg = {
-            "repouso": (40, 0, None), "sorriso": (47.0, 1, None), "susto": (25, 1, None), "esforco": (41.5, 1, None), "fala": (35, 1, None),
+            "repouso": (40, 0, None), "sorriso": (47.0, 1, None), "susto": (28, 1, None), "esforco": (41.5, 1, None), "fala": (35, 1, None),
         }[e]
         x = cfg[0] * u
         if e == "repouso":
@@ -541,8 +553,8 @@ def tubo(c, ax, ay, rx, ry, n=28, quad=3.2):
 
 def haste(lado):
     # (z, x, linha do meio, meia altura, meia espessura) do canto da frente até atrás da orelha
-    k = np.array([(82.5, 91.0, 129.8, 7.2, 2.4), (76, 95.0, 129.8, 7.6, 2.6), (70, 98.6, 129.9, 7.9, 2.7), (62, 101.6, 130.2, 8.4, 2.7), (50, 103.9, 131.2, 8.6, 2.6), (30, 105.3, 133.3, 8.5, 2.5), (5, 106.2, 136.3, 8.6, 2.4), (-22, 106.6, 139.4, 8.6, 2.3),
-                  (-38, 107.6, 141.0, 6.6, 2.3), (-54, 107.4, 142.6, 4.5, 2.3), (-68, 107.6, 144.2, 3.3, 2.3), (-79, 108.2, 148.2, 2.9, 2.3), (-87, 108.6, 155.2, 2.8, 2.3), (-90.5, 108.2, 164, 2.7, 2.2), (-91, 106.8, 173, 2.4, 2.0), (-90.6, 106.0, 176, 1.2, 1.1)])
+    k = np.array([(83.5, 90.8, 131.0, 8.4, 4.0), (76, 93.8, 131.0, 8.6, 4.2), (70, 96.4, 131.0, 8.6, 4.2), (62, 99.2, 131.2, 8.7, 4.2), (50, 101.6, 131.8, 8.7, 4.2), (30, 103.6, 133.5, 8.6, 4.2), (5, 105.0, 136.3, 8.7, 4.2), (-22, 105.8, 139.4, 8.6, 4.2),
+                  (-38, 106.4, 141.0, 6.8, 4.3), (-54, 107.0, 142.6, 5.0, 4.5), (-68, 107.6, 144.2, 4.2, 4.6), (-79, 107.8, 148.0, 3.9, 4.7), (-87, 107.2, 155.0, 3.8, 4.8), (-90.5, 106.0, 163, 3.8, 4.8), (-91.5, 104.6, 171, 3.6, 4.6), (-91.4, 103.8, 175, 2.6, 3.4), (-91.2, 103.5, 177, 0.9, 1.3)])
     t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(k[:, :3], axis=0), axis=1))]
     u = np.linspace(0, t[-1], 90)
     z, x, y, a, e = PchipInterpolator(t, k)(u).T
@@ -551,7 +563,7 @@ def haste(lado):
     lat = np.tile([1.0, 0, 0], (len(c), 1))
     up = unit(np.cross(tg, lat))
     lat = unit(np.cross(up, tg))
-    v, f = tubo(c, lat, up, e, a)
+    v, f = tubo(c, lat, up, e, a, quad=3.6)
     if lado < 0:
         v, f = v * [-1, 1, 1], f[:, ::-1]
     return v, f

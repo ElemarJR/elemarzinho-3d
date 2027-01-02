@@ -18,7 +18,7 @@ O personagem foi esculpido de novo a partir das quatro vistas da [ficha](ficha.p
 | Sobreposição da silhueta com a ficha | Frente | Três quartos | Perfil | Costas |
 | --- | ---: | ---: | ---: | ---: |
 | F266 | 0,912 | 0,900 | 0,924 | 0,907 |
-| F300 | 0,938 | 0,915 | 0,969 | 0,941 |
+| F300 | 0,947 | 0,923 | 0,971 | 0,942 |
 
 As íris continuam castanhas, por escolha do autor. Na ficha são azuis.
 

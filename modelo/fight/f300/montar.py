@@ -74,17 +74,20 @@ def geometria(base):
         o = pecas.dobrar_frente(np.array([[87.2 * s, 136.6, 3.35], [87.2 * s, 136.6, 5.0]]))
         v, f = pecas.disco(o[0], o[1] - o[0], 2.55, 1.0)
         por(f"Rebite{s}", "Aço", v, f)
-        v, f = pecas.disco(np.array([105.6 * s, 150 - 130.6, 56.0]), [s, 0, 0.12], 1.9, 0.8)
+        v, f = pecas.disco(np.array([105.9 * s, 150 - 130.9, 56.0]), [s, 0, 0.14], 1.9, 0.8)
         por(f"Rebite lateral{s}", "Aço", v, f)
     # o pedaço de pescoço que fica dentro da gola
     t = np.linspace(0, 1, 8)
-    c = np.c_[0 * t, -128 - 16 * t, -8 + 0 * t]
-    v, f = pecas.tubo(c, np.tile([1.0, 0, 0], (8, 1)), np.tile([0, 0, -1.0], (8, 1)), 30 - 4 * t, 28 - 4 * t, 48, 2.1)
+    c = np.c_[0 * t, -140 - 30 * t, -8 + 0 * t]
+    v, f = pecas.tubo(c, np.tile([1.0, 0, 0], (8, 1)), np.tile([0, 0, -1.0], (8, 1)), 32 - 5 * t, 30 - 5 * t, 48, 2.1)
     por("Pescoco", "Pele", v, f)
 
     E = lambda q: q * [-1, 1, 1]
-    v, f, n = corpo.malha(corpo.camiseta, (-145, -350, -90), (145, -115, 95), 1.25, 28000)
-    por("camiseta", "camiseta", v, f, None, n)
+    v, f, n = corpo.malha(corpo.camiseta, (-145, -350, -90), (145, -115, 95), 1.0, 46000)
+    banda = np.zeros(len(v))
+    for i, (a, b, c) in enumerate(corpo.faixas_camiseta()):
+        v, f, n, banda = np.r_[v, a], np.r_[f, b + len(v)], np.r_[n, c], np.r_[banda, np.full(len(a), 1.0 if i == 0 else 2.0)]
+    por("camiseta", "camiseta", v, f, None, n, banda=banda)
     v, f, n = corpo.malha(corpo.calca, (-100, -535, -80), (100, -320, 80), 1.6, 16000)
     por("calca", "jeans", v, f, None, n)
     pares = [("sola", "tenis_sola", corpo.sola, (5, -566, -75), (125, -538, 90), 1.2, 5000), ("tenis", "tenis_couro", corpo.cabedal, (5, -552, -75), (125, -490, 90), 1.2, 7000), ("braco", "pele_bracos", lambda p: corpo.braco(p, J), (20, -415, -60), (185, -140, 55), 1.25, 20000)]

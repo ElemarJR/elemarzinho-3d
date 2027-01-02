@@ -1,4 +1,4 @@
-import { carregar, fightGLB, poses } from './personagem.js?v=f300';
+import { carregar, fightGLB, poses } from './personagem.js?v=f301';
 import * as T from 'three';
 
 const area = document.querySelector('#dupla');
@@ -145,9 +145,18 @@ async function trocar(fonte) {
   } catch (e) {
     if (seq !== solicitacao) return;
     console.error(e);
-    aviso.textContent = 'Falha ao abrir o 3D. Selecione o modo para tentar de novo.';
     arena = null;
     if (!dados) original = null;
+    // Página guardada pelo navegador com o modelo de outra versão: busca a página atual, uma vez só.
+    if (e.versao && !params.has('atual')) {
+      const url = new URL(location.href);
+      url.searchParams.set('atual', Date.now());
+      location.replace(url);
+      return;
+    }
+    aviso.textContent = e.versao
+      ? 'O site acabou de mudar de versão. Recarregue a página em alguns minutos.'
+      : 'Falha ao abrir o 3D. Selecione o modo para tentar de novo.';
   }
 }
 for (const b of fontes)

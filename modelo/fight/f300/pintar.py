@@ -188,15 +188,29 @@ def cor_rosto(M, fi):
             else:
                 m["_c"] = m["_c"] * (1 - 0.13 * G(l - 15, 2.6)[:, None] * [0.7, 1, 1])
         else:
-            # orelha: borda clara, cavidade rosada e funda
-            h = m["par"][:, 2]
+            # orelha: a frente copia o desenho do perfil, as costas ficam no tom da pele com rubor
             an = m["par"][:, 3]
             perto = c[nb:][(np.abs(y[nb:] + 30) < 22) & (np.abs(z[nb:] + 20) < 12)].mean(0)
-            bor = perto * [1.03, 0.89, 0.86]
-            f_ = S(0.5, 11.5, -h) * (an > 27)
-            fundo = bor * [0.58, 0.27, 0.22]
-            m["_c"] = bor * (1 - f_[:, None]) + fundo * f_[:, None]
-            m["_c"] = m["_c"] * (1 - 0.10 * (an < 20))[:, None]
+            bor = perto * [1.03, 0.87, 0.83]
+            if not hasattr(fi, "orelha"):
+                r = fi.im[136:228, 1236:1316]
+                ok = nd.binary_erosion((r[..., 0] - r[..., 2] > 40) & (r.mean(-1) > 92) & (r.min(-1) < 215), iterations=1)
+                i_ = nd.distance_transform_edt(~ok, return_distances=False, return_indices=True)
+                fi.orelha = lin(cv2.GaussianBlur(r[i_[0], i_[1]], (0, 0), 0.8))
+            par = m["par"]
+            ce = np.array([1275.5, 181.0])
+            e_ = np.hypot(*(par[:, :2] - ce).T)
+            px = ce + (par[:, :2] - ce) * (1 - 2.6 * S(0, 20, e_) / np.maximum(e_, 1))[:, None]
+            pin = np.stack([nd.map_coordinates(fi.orelha[..., q], [px[:, 1] - 136.5, px[:, 0] - 1236.5], order=1, mode="nearest") for q in range(3)], 1)
+            lado = np.array([np.sign(m["v"][0, 0]), 0, 0.0])
+            pin = pin / (0.55 * luz(lado[None])[0] + 0.45 * luz(m["n"]))[:, None]
+            k = S(15, 30, an)[:, None]
+            m["_c"] = bor * 0.94 * (1 - k) + pin * k
+            # a frente e o lóbulo se dissolvem na bochecha
+            d, i = arv.query(m["v"], 12)
+            viz = (c[nb:][i] * (1 / (d + 1.0))[..., None]).sum(1) / (1 / (d + 1.0)).sum(1)[:, None]
+            k = (S(9.0, 1.5, 1303 - par[:, 0]) * 0.85)[:, None]
+            m["_c"] = m["_c"] * (1 - k) + viz * k
     x, y, z = rosto["v"].T
     a = np.abs(x)
     # linha do sorriso e interior da boca
@@ -245,26 +259,59 @@ def cor_olhos(M):
             m["cor"] = s[:, None] * np.array([0.90, 0.86, 0.78])
         elif m["mat"] == "Pelos":
             s, v, t = m["par"].T
-            claro, escuro = np.array([0.325, 0.122, 0.051]), np.array([0.185, 0.066, 0.029])
+            claro, escuro = np.array([0.370, 0.150, 0.066]), np.array([0.170, 0.060, 0.026])
             k = np.clip(0.60 + 0.38 * t - 0.34 * S(0.45, 0.0, v) + 0.1 * S(0.5, 1, v), 0, 1)[:, None]
             m["cor"] = escuro + (claro - escuro) * k
 
 
-def textura(m, tam, fi, grupo, extra=None, mais=None):
+def textura(m, tam, fi, grupo, extra=None, mais=None, emprestar=None):
     """pinta texel por texel. mais: a peça espelhada que divide o mesmo mapa"""
     f, uv = m["f"], m["uv"]
     _, t, b = rast(np.c_[uv * tam, np.zeros(len(uv))], f, tam, tam)
     ok = t >= 0
     tri, bb = f[t[ok]], b[ok]
     P = (m["v"][tri] * bb[..., None]).sum(1)
+    if "banda" in m:
+        m["_peca"] = m["banda"][m["orig"]][tri[:, 0]]
     N = unit((m["n"][tri] * bb[..., None]).sum(1))
     esp = 1.0 if mais else 0.12
     cv, wv = fi.colher(m["v"], m["n"], grupo, esp)
-    cv = completar(cv / luz(m["n"])[:, None], wv, f, len(cv), 0.05, 0, grupo in (3, 4))
+    if emprestar:
+        wv = wv * (1 - emprestar(m["v"])[1])
+    pv = cv / luz(m["n"])[:, None]
+    cv = completar(pv, wv, f, len(cv), 0.05, 0, grupo in (3, 4))
     base = (cv[tri] * bb[..., None]).sum(1)
     c, w = fi.colher(P, N, grupo, esp)
     c = c / luz(N)[:, None]
     k = np.clip(w / 0.05, 0, 1)[:, None] ** 1.5
+    if emprestar:
+        # o pano que a ficha não mostra: o tom vem dos vizinhos, a trama e as dobras finas vêm do trecho visível ao lado
+        from scipy.spatial import cKDTree
+
+        liso = completar(pv, wv, f, len(cv), 0.5, 5.0, True)
+        arv = cKDTree(m["v"])
+        P2, forca = emprestar(P)
+        k = k * (1 - forca[:, None])
+        q = k[:, 0] < 0.999
+
+        def trama(X):
+            d, i = arv.query(X)
+            a, b = fi.colher(X, m["n"][i], grupo, 1.0)
+            t = a / luz(m["n"][i])[:, None] / np.maximum(liso[i], 1e-5)
+            # na malha só a trama, sem sombra nem cor. No jeans, também o pesponto
+            t = np.clip(np.repeat(t.mean(1)[:, None], 3, 1), 0.84, 1.18) if grupo == 3 else np.clip(t, 0.62, 1.7)
+            return t, np.clip(b / 0.05, 0, 1)[:, None] ** 1.5
+
+        t2, k2 = trama(P2[q])
+        # se nem o vizinho aparece, vale o meio do peito ou da coxa
+        X = P2[q] * ([0.45, 1, 1] if grupo == 3 else [1, 1, 1])
+        X[:, 1] = np.clip(X[:, 1], *((-300, -185) if grupo == 3 else (-520, -400)))
+        X[:, 2] = 60 if grupo == 3 else 40
+        d, i3 = arv.query(X)
+        X[:, 2] = m["v"][i3][:, 2]
+        t3, k3 = trama(X)
+        t3 = t3 * k3 + 1 - k3
+        base[q] = base[q] * (t2 * k2 + t3 * (1 - k2))
     c = c * k + base * (1 - k)
     if extra:
         c = extra(P, N, c, k)
@@ -292,26 +339,86 @@ def pintar(M, J, base):
     def malha(P, N, c, b):
         g = ruido(P, 1.35) - 0.5
         fio = np.sin(P[:, 1] * 5.2 + 0.6 * np.sin(P[:, 0] * 0.9)) * 0.5
-        med = np.median(c[b[:, 0] > 0.9], 0)
-        av = np.clip(1 - b[:, 0], 0, 1)[:, None] * 0.75
-        c = c * (1 - av) + med * 0.97 * av
-        # pesponto da barra e das mangas
-        l = 150 - P[:, 1]
-        from corpo import MA, MB_, MD
+        # costuras da gola, do ombro, da lateral, da barra e das mangas
+        import corpo
 
-        s = (np.c_[np.abs(P[:, 0]), P[:, 1:]] - MA) @ MD / np.linalg.norm(MB_ - MA)
-        traco = 0.55 + 0.45 * np.sin((P[:, 0] + P[:, 2]) * 2.4)
-        pes = np.exp(-(((l - 481.2) / 0.7) ** 2)) * (np.abs(P[:, 0]) < 92) + np.exp(-(((s - 0.845) * 78 / 0.7) ** 2)) * (np.abs(P[:, 0]) > 76) * (l < 400)
-        c = c * (1 + 0.38 * pes * traco)[:, None]
+        l = 150 - P[:, 1]
+        g_, rr, dy = corpo.gola(P)
+        s, wx, wz, rx, rz = corpo.manga(P)
+        s = s / corpo.L_M
+        ba = corpo.barra_l(P[:, 2])
+        lc = np.clip(l, 262, 520)
+        tr = corpo.secao(P[:, 0], P[:, 2], corpo.T_W(lc), corpo.T_B(lc), corpo.T_F(lc), 2.35)
+        manga = (np.hypot(wx / rx, wz / rz) < 1.3) & (s > 0.1) & (tr > 0.8)
+        corpo_ = ~manga & (g_ > 1.0)
+        risco = lambda d, e: np.exp(-((d / e) ** 2))
+        traco = 0.62 + 0.38 * np.sin((P[:, 0] + P[:, 2]) * 2.4)
+        # faixa da gola: um vinco escuro embaixo e o pesponto claro logo depois
+        peca = por["camiseta"]["_peca"]
+        # a barra da manga tem um tom só, o da própria manga
+        pu = peca == 2
+        c[pu] = 0.2 * c[pu] + 0.8 * np.percentile(c[manga & (peca == 0) & (s > 0.35) & (s < 0.8)], 72, axis=0)
+        faixa = peca == 1
+        fora = np.where((dy < 0) & (peca == 0), np.maximum(g_, 0), 9)
+        esc = 0.55 * S(1.6, 0.2, fora)
+        cla = 0.16 * risco(fora - 2.6, 0.7)
+        # pesponto fino no meio da faixa, e a borda de baixo dobrada
+        esc = np.maximum(esc, 0.34 * S(-3.4, -4.8, dy) * faixa)
+        c = c * np.where(faixa, 0.84, 1)[:, None]
+        esc = np.maximum(esc, 0.30 * risco((s - 0.845) * corpo.L_M + 1.0, 0.8) * manga * (peca == 0))
+        cla = np.maximum(cla, 0.26 * risco((s - 0.845) * corpo.L_M, 0.7) * manga * (peca == 0))
+        esc = np.maximum(esc, 0.26 * risco(l - ba + 13.6, 0.8) * corpo_)
+        cla = np.maximum(cla, 0.30 * risco(l - ba + 12.6, 0.7) * corpo_)
+        meio = (corpo.T_B(lc) + corpo.T_F(lc)) / 2
+        esc = np.maximum(esc, 0.24 * risco(P[:, 2] - meio - 3, 0.8) * corpo_ * (l > 345))
+        # na ficha o braço faz sombra na lateral. Ela sai do pigmento, porque o braço se mexe
+        an = np.abs(np.degrees(np.arctan2(P[:, 0], P[:, 2] - meio)))
+        b_ = S(48, 66, an) * S(134, 116, an) * corpo_ * S(300, 330, l)
+        cl = c.mean(1)
+        c = c * (1 + b_ * (np.clip(np.median(cl[corpo_ & (an < 45) & (l > 340)]) / np.maximum(cl, 1e-5), 1, 1.6) - 1))[:, None]
+        # a axila estica muito nos golpes: tom liso, sem costura
+        ax = S(19, 6, np.hypot(np.abs(P[:, 0]) - 77, P[:, 1] + 213))[:, None]
+        c = c * (1 - ax) + np.median(c[corpo_], 0) * 0.88 * ax
+        esc, cla = esc * (1 - ax[:, 0]), cla * (1 - ax[:, 0])
+        c = c * (1 - esc)[:, None] * (1 + cla * traco)[:, None]
+        # o avesso fica na sombra
+        oc = S(-1.6, -4.5, rr) * (l < 325) * (dy < 3) * (np.abs(P[:, 0]) < 48)
+        c = c * (1 - 0.72 * oc * S(4, -6, dy))[:, None]
         return c * (1 + 0.10 * g + 0.035 * fio)[:, None]
+
+    def pano(P):
+        import corpo
+
+        l = 150 - P[:, 1]
+        g_, rr, dy = corpo.gola(P)
+        s = corpo.manga(P)[0] / corpo.L_M
+        lc = np.clip(l, 262, 520)
+        tr = corpo.secao(P[:, 0], P[:, 2], corpo.T_W(lc), corpo.T_B(lc), corpo.T_F(lc), 2.35)
+        # gola, barras e axila não coincidem com o desenho: vêm sempre do pano ao lado
+        f = np.maximum(S(16, 11, g_) * (l < 334) * (P[:, 2] > -30), S(-3, 1, l - corpo.barra_l(P[:, 2]) + 13))
+        f = np.maximum(f, S(0.80, 0.84, s) * (tr > 0.8))
+        return corpo.emprestimo(P), f
+
+    def brim(P):
+        import corpo
+
+        l = 150 - P[:, 1]
+        return corpo.emprestimo_calca(P), np.maximum(S(503, 499, l), S(675, 678, l))
 
     def sarja(P, N, c, b):
         u = P[:, 0] * np.abs(N[:, 2]) + P[:, 2] * np.abs(N[:, 0])
         t = np.sin((u * 1.0 + P[:, 1] * 0.8) * 4.4)
         g = ruido(P, 1.6) - 0.5
-        med = np.median(c[b[:, 0] > 0.9], 0)
-        av = np.clip(1 - b[:, 0], 0, 1)[:, None] * 0.6
-        c = c * (1 - av) + med * 0.72 * av
+        # bolsos da frente: boca curva com pesponto duplo, da costura lateral até debaixo da barra
+        a, l = np.abs(P[:, 0]), 150 - P[:, 1]
+        fr = S(0.05, 0.30, N[:, 2])
+        boca = 499.5 - 9.0 * np.clip((84.5 - a) / 19.0, 0, 1.6) ** 1.7
+        d = (l - boca) * 0.80
+        zona_ = fr * (a > 58) * (a < 86) * (P[:, 2] > 5)
+        c = c * (1 - 0.50 * zona_ * np.exp(-(((d + 1.3) / 0.8) ** 2)))[:, None]
+        pont = S(-0.5, 0.4, np.sin(a * 2.9))
+        k = np.maximum(np.exp(-(((d - 0.3) / 0.42) ** 2)), np.exp(-(((d - 2.4) / 0.42) ** 2))) * zona_ * pont * 0.62
+        c = c * (1 - k[:, None]) + np.array([0.215, 0.118, 0.045]) * k[:, None]
         return c * (1 + 0.075 * t + 0.14 * g)[:, None]
 
     def mao(P, N, c, b):
@@ -344,9 +451,12 @@ def pintar(M, J, base):
             e = (np.abs(q @ u) / (comp / 2)) ** 2.6 + (np.abs(q @ t) / larg) ** 2.6
             n = S(1.10, 0.92, e) * (cima > 2)
             bor = np.exp(-(((e - 1.06) / 0.16) ** 2)) * (cima > 2)
-            h = h * (1 - 0.20 * bor[:, None] * [0.7, 1, 1])
+            h = h * (1 - 0.20 * bor[:, None] * [0.35, 0.6, 0.6])
             h = h * (1 - n[:, None]) + n[:, None] * (pele * [1.02, 1.05, 1.06] * (1 + 0.10 * S(0.0, 2.6, q @ u))[:, None])
         c = c * (1 - k) + h * k
+        # prega do punho
+        q = (P - wr) @ unit((wr - (J["ForeArm"] + [0, 0, -8.0]))[None])[0]
+        c = c * (1 - 0.12 * np.exp(-(((q + 0.5) / 1.3) ** 2)) * (P[:, 1] < -270))[:, None] ** np.array([0.7, 1.05, 1.1])
         # sombra de contato entre os dedos e na palma, medida no próprio volume
         from corpo import braco
 
@@ -357,8 +467,8 @@ def pintar(M, J, base):
         c = c * (1 - 0.62 * np.clip(oc * 1.15 - 0.10, 0, 1)[:, None] * [0.75, 1.05, 1.1])
         return c * (1 + 0.035 * (ruido(P, 1.9) - 0.5))[:, None]
 
-    tex["camiseta"] = jpg(textura(por["camiseta"], 2048, fi, 3, malha))
-    tex["jeans"] = jpg(textura(por["calca"], 2048, fi, 4, sarja))
+    tex["camiseta"] = jpg(textura(por["camiseta"], 2048, fi, 3, malha, None, pano))
+    tex["jeans"] = jpg(textura(por["calca"], 2048, fi, 4, sarja, None, brim))
     tex["pele_bracos"] = jpg(textura(por["braco_E"], 1024, fi, 2, mao, True))
 
     from corpo import no_pe
@@ -370,17 +480,17 @@ def pintar(M, J, base):
         # costuras: biqueira, gáspea e calcanhar
         g = np.exp(-(((q[:, 2] - 80 + 0.016 * (q[:, 0] + 1) ** 2) / 0.9) ** 2)) * (h > 2)
         l = np.abs(q[:, 0] + 0.5) - 9.5 - 0.16 * (80 - q[:, 2])
-        g = np.maximum(g, np.exp(-((l / 0.7) ** 2)) * (q[:, 2] < 78) * (h > 8))
+        g = np.maximum(g, np.exp(-((l / 0.7) ** 2)) * (q[:, 2] < 78) * S(20, 34, q[:, 2]) * S(5, 12, h))
         g = np.maximum(g, np.exp(-(((q[:, 2] + 14 + 0.35 * h) / 0.8) ** 2)) * (h > 2))
         k = k * (1 - 0.62 * g)[:, None]
         return k * (1 + 0.22 * (ruido(P, 1.7) - 0.5))[:, None]
 
     def borracha(P, N, c, b):
         l = 150 - P[:, 1]
-        k = np.tile([0.80, 0.785, 0.79], (len(P), 1))
-        k = k * (1 - 0.34 * np.exp(-(((l - 697.6) / 0.9) ** 2)) - 0.10 * S(702, 712, l))[:, None]
+        k = np.tile([0.76, 0.735, 0.735], (len(P), 1))
+        k = k * (1 - 0.20 * np.exp(-(((l - 699.2) / 0.7) ** 2)) - 0.12 * S(702, 712, l))[:, None]
         return k * (1 + 0.03 * (ruido(P, 1.4) - 0.5))[:, None]
 
     tex["tenis_couro"] = jpg(textura(por["tenis_E"], 1024, fi, 5, couro, True))
-    tex["tenis_sola"] = jpg(textura(por["sola_E"], 512, fi, 6, borracha, True))
+    tex["tenis_sola"] = jpg(textura(por["sola_E"], 1024, fi, 6, borracha, True))
     return tex

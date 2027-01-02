@@ -10,7 +10,8 @@ import io
 import threading
 from pathlib import Path
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[3]
@@ -50,7 +51,25 @@ if __name__ == "__main__":
     c.foto(1380, mov="Guarda", g=-18, cy=0.937, meia=1.006).save(SAIDA / "capa.webp", quality=90)
     c.foto(768, cy=0.965, meia=1.06).save(SAIDA / "frente.webp", quality=90)
     c.foto(760, rosto=True, g=-16, cy=-0.045, meia=0.49).save(SAIDA / "rosto.webp", quality=90)
-    c.foto(512, rosto=True, cy=-0.02, meia=0.41).save(SAIDA / "icone-base.png")
+    # ícone: o rosto sobre o azul da marca, com cantos redondos
+    topo, base = np.array([39, 93, 255]), np.array([4, 20, 86])
+    t = np.linspace(0, 1, 512)[:, None, None]
+    im = Image.fromarray(np.broadcast_to(topo * (1 - t) + base * t, (512, 512, 3)).astype("uint8")).convert("RGBA")
+    im.alpha_composite(c.foto(512, rosto=True, cy=-0.02, meia=0.41))
+    m = Image.new("L", (1024, 1024))
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, 1023, 1023), 240, 255)
+    im.putalpha(m.resize((512, 512), Image.LANCZOS))
+    im.resize((256, 256), Image.LANCZOS).save(SAIDA / "icone.png")
+    # páginas de comparação
+    fundo = lambda f: (lambda b: (b.alpha_composite(f), b.convert("RGB"))[1])(Image.new("RGBA", f.size, (236, 239, 250, 255)))
     for a, g in (("0", 0), ("35", 32.3), ("90", 90)):
-        c.foto(960, rosto=True, g=g, cy=-0.02, meia=0.47).save(SAIDA / f"comparar-{a}.png")
+        fundo(c.foto(960, rosto=True, g=g, cy=-0.02, meia=0.47)).save(RAIZ / f"comparar/f300-{a}.png")
+    W = Image.new("RGB", (1600, 1200))
+    for k in range(12):
+        W.paste(fundo(c.foto(400, rosto=True, g=30 * k, cy=-0.02, meia=0.41)), (k % 4 * 400, k // 4 * 400))
+    W.save(RAIZ / "comparar/giro300.webp", quality=88)
+    W = Image.new("RGB", (1560, 1040))
+    for k, e in enumerate(("neutra", "sorriso", "susto", "esforco", "fala", "piscar")):
+        W.paste(fundo(c.foto(520, rosto=True, expr=e, cy=-0.02, meia=0.41)), (k % 3 * 520, k // 3 * 520))
+    W.save(RAIZ / "comparar/expressoes300.webp", quality=88)
     c.fim()

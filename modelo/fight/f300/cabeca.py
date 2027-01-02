@@ -156,10 +156,14 @@ def F(p, labio=True, boca=True):
     f -= lar * (2.3 * np.exp(-(((dy - 5.5) / 6.2) ** 2)) + 2.9 * np.exp(-(((dy + 6.0) / 4.8) ** 2)) * S(44, 20, a))
     f += fr * 0.35 * np.exp(-((a / 3.2) ** 2) - ((y + 58) / 6) ** 2)
     f += fr * 1.5 * np.exp(-((a / 24) ** 2) - ((y + 87) / 6) ** 2)
+    # queixo redondo, à frente do vinco do lábio, como no perfil da ficha
+    f -= fr * 3.4 * np.exp(-((a / 21) ** 2) - ((y + 101.5) / 9.5) ** 2)
+    # o canto da boca acompanha a curva da bochecha para trás
+    f += fr * 3.4 * np.exp(-(((a - 52) / 14) ** 2) - ((y + 60) / 11) ** 2)
     # covinha curta além do canto da boca
     cx = 54.2 + 0.055 * (y + 54) ** 2 * (y > -54) * -1 + 0.03 * (y + 54) ** 2 * (y <= -54) * -1
-    f += fr * 1.9 * np.exp(-(((a - cx) / 2.6) ** 2) - ((y + 54.5) / 6.2) ** 2)
-    f -= fr * 1.5 * np.exp(-(((a - 61.5) / 6.5) ** 2) - ((y + 52) / 10) ** 2)
+    f += fr * 1.5 * np.exp(-(((a - cx) / 3.0) ** 2) - ((y + 54.5) / 6.2) ** 2)
+    f -= fr * 0.7 * np.exp(-(((a - 62.5) / 7.5) ** 2) - ((y + 49) / 10) ** 2)
     f += rugas(a, y, fr)
     if labio:
         f += lar * 2.6 * np.exp(-np.abs(dy) / 1.3) * S(49.5, 44, a)
