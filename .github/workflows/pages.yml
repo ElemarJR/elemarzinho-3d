@@ -1,0 +1,36 @@
+name: Publicar modelos 3D no Pages
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: modelos-pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          lfs: true
+          persist-credentials: false
+      - run: git lfs fsck && git lfs ls-files | awk '$2 == "-" {exit 1}'
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v5
