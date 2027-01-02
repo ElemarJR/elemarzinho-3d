@@ -1065,23 +1065,24 @@ details > div {
   position: relative;
   border-radius: 24px;
   isolation: isolate;
-  background: linear-gradient(90deg, #122969, #0b1b4e 40%, #0d2165);
+  display: flex;
+  align-items: center;
+  aspect-ratio: 2.3;
+  background: #050d2c;
 }
+/* a mesma arte da abertura do jogo */
 .banner::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 0 0 0 auto;
-  aspect-ratio: 1680 / 760;
-  height: 100%;
-  background: url(f300/duelo.webp) right center / cover no-repeat;
-  mask-image: linear-gradient(90deg, transparent, black 31%);
+  inset: 0;
+  background: url(f300/jogo.webp) center 34% / cover no-repeat;
 }
 .banner > div {
   padding: 5% 6%;
 }
 .banner h2 {
-  font: 900 italic clamp(36px, 4.7vw, 74px) / 1.04 Montserrat;
+  font: 900 italic clamp(36px, 3.9vw, 62px) / 1.04 Montserrat;
   letter-spacing: -0.055em;
 }
 .banner p {
@@ -1653,14 +1654,15 @@ fieldset.animate {
     margin-top: 48px;
     display: flex;
     flex-direction: column-reverse;
-    background: linear-gradient(180deg, #07184c, #0d2165 48%);
+    align-items: stretch;
+    aspect-ratio: auto;
   }
   .banner::before {
     position: relative;
     display: block;
     height: auto;
-    aspect-ratio: 1.76;
-    background-position: 73% center;
+    aspect-ratio: 1.12;
+    background-position: 98% center;
     mask-image: linear-gradient(180deg, transparent, black 17%);
   }
   .banner > div {

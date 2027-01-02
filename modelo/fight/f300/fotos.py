@@ -53,5 +53,4 @@ if __name__ == "__main__":
     c.foto(512, rosto=True, cy=-0.02, meia=0.41).save(SAIDA / "icone-base.png")
     for a, g in (("0", 0), ("35", 32.3), ("90", 90)):
         c.foto(960, rosto=True, g=g, cy=-0.02, meia=0.47).save(SAIDA / f"comparar-{a}.png")
-    c.foto(1680, 1900, escala=1, mov="Guarda", g=52, expr="esforco", cy=1.1286, meia=0.8414).save(SAIDA / "duelo-base.png")
     c.fim()
