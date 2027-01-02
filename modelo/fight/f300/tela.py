@@ -11,8 +11,10 @@ _so = Path(tempfile.gettempdir()) / "f300-rast.so"
 subprocess.run(["cc", "-O3", "-shared", "-fPIC", str(Path(__file__).parent / "rast.c"), "-o", str(_so), "-lm"], check=True)
 _L = ctypes.CDLL(str(_so))
 
-# giro, coluna do eixo na ficha e inclinação da câmera
-VISTAS = [(0, 313.3, 2.4), (-32.3, 830.8, 2.4), (-90, 1336, 0), (180, 1848.7, 0)]
+# giro, coluna do eixo na ficha e inclinação da câmera. As vistas não são exatas: no perfil o outro pé aparece
+# 20 px à frente, o que dá 9 graus de giro no corpo e 3 na cabeça
+VISTAS = [(0, 313.3, 2.4), (-32.3, 830.8, 2.4), (-81, 1336, 0), (180, 1848.7, 0)]
+CABECA = [(0, 313.3, 2.4), (-35, 829.3, 2.4), (-87, 1336, 0), (180, 1848.7, 0)]
 
 
 def rast(v, f, W, H):
@@ -23,15 +25,15 @@ def rast(v, f, W, H):
     return z.reshape(H, W), i.reshape(H, W), b.reshape(H, W, 3)
 
 
-def giro(i):
-    g, _, e = VISTAS[i]
+def giro(i, cabeca=False):
+    g, _, e = (CABECA if cabeca else VISTAS)[i]
     a, e = np.radians(g), np.radians(e)
     Ry = np.array([[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]])
     Rx = np.array([[1, 0, 0], [0, np.cos(e), -np.sin(e)], [0, np.sin(e), np.cos(e)]])
     return Rx @ Ry
 
 
-def projetar(p, i):
+def projetar(p, i, cabeca=False):
     """coluna e linha na ficha, e profundidade"""
-    q = p @ giro(i).T
-    return np.c_[q[:, 0] + VISTAS[i][1], 150 - q[:, 1], q[:, 2]]
+    q = p @ giro(i, cabeca).T
+    return np.c_[q[:, 0] + (CABECA if cabeca else VISTAS)[i][1], 150 - q[:, 1], q[:, 2]]

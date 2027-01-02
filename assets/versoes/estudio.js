@@ -1,4 +1,4 @@
-import { carregar, fightGLB, poses } from './personagem.js?v=f301';
+import { carregar, fightCompleto, poses } from './personagem.js?v=f302';
 import * as T from 'three';
 
 const area = document.querySelector('#dupla');
@@ -116,7 +116,7 @@ async function trocar(fonte) {
     for (const x of fontes) x.setAttribute('aria-pressed', x.dataset.fonte === fonte);
     controles.hidden = est;
     controles.disabled = est;
-    controle('baixarPose').href = fightGLB;
+    controle('baixarPose').href = fightCompleto;
     tempo = 0;
     if (est) aplicarPose();
     else {

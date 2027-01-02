@@ -137,3 +137,24 @@ for (const clipe of r.listAnimations()) {
 }
 assert.equal(pegada.size, 15);
 console.log('Fight livre · rotação em repouso, articulação das mãos, gola e calçados verificados');
+
+// A versão que a página carrega tem de ser o mesmo personagem.
+const { MeshoptDecoder } = await import('meshoptimizer');
+await MeshoptDecoder.ready;
+const web = (
+  await new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+    .read(pasta + 'Elemarzinho-Fight-web.glb')
+).getRoot();
+const resumo = (q) => ({
+  extras: q.listScenes()[0].getExtras(),
+  nos: q.listNodes().map((n) => n.getName()).sort(),
+  ossos: q.listSkins()[0].listJoints().map((n) => n.getName()),
+  movimentos: q.listAnimations().map((a) => [a.getName(), a.listChannels().length]),
+  triangulos: q.listMeshes().flatMap((m) => m.listPrimitives()).reduce((t, p) => t + p.getIndices().getCount() / 3, 0),
+  expressoes: q.listMeshes().map((m) => [m.getName(), m.getExtras().targetNames]),
+});
+assert.deepEqual(resumo(web), resumo(r));
+assert.equal(resumo(r).ossos.length, 54);
+console.log('Versão da página · mesmas peças, 54 ossos, expressões, movimentos e triângulos');

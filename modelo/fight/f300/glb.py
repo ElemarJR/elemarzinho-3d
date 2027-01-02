@@ -81,6 +81,17 @@ class Escritor:
         s.accs.append(d)
         return len(s.accs) - 1
 
+    def esparso(s, a, mexe):
+        """guarda só os pontos que saem do lugar"""
+        i = np.where(mexe)[0].astype(np.uint32)
+        if len(i) > 0.7 * len(a) or not len(i):
+            return s.acc(a, "VEC3", 34962, True)
+        v = a[i]
+        d = {"componentType": 5126, "count": len(a), "type": "VEC3", "min": np.minimum(v.min(0), 0).tolist(), "max": np.maximum(v.max(0), 0).tolist()}
+        d["sparse"] = {"count": len(i), "indices": {"bufferView": s.view(i.tobytes()), "componentType": 5125}, "values": {"bufferView": s.view(v.tobytes())}}
+        s.accs.append(d)
+        return len(s.accs) - 1
+
     def gravar(s, caminho, j):
         while len(s.buf) % 4:
             s.buf.append(0)

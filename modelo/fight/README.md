@@ -9,7 +9,7 @@ A versão atual é a **F300**. O estúdio tem dois modos.
 
 ## Revisão F300
 
-O personagem foi esculpido de novo a partir das quatro vistas da [ficha](ficha.png): frente, três quartos, perfil e costas. A [issue 15](https://github.com/ElemarJR/elemarzinho-3d/issues/15) tem a lista do que não batia na F266.
+O personagem foi esculpido de novo a partir das quatro vistas da [ficha](ficha.png): frente, três quartos, perfil e costas. A [issue 15](https://github.com/ElemarJR/elemarzinho-3d/issues/15) tem a lista do que não batia na F266. A [issue 16](https://github.com/ElemarJR/elemarzinho-3d/issues/16) cuidou do que aparece de perto, de lado e em movimento.
 
 ![Ficha em cima e F300 no navegador embaixo](../../comparar/ficha-f300/corpo.webp)
 
@@ -18,7 +18,10 @@ O personagem foi esculpido de novo a partir das quatro vistas da [ficha](ficha.p
 | Sobreposição da silhueta com a ficha | Frente | Três quartos | Perfil | Costas |
 | --- | ---: | ---: | ---: | ---: |
 | F266 | 0,912 | 0,900 | 0,924 | 0,907 |
-| F300 | 0,947 | 0,923 | 0,971 | 0,942 |
+| F300, primeiro ciclo | 0,947 | 0,923 | 0,971 | 0,942 |
+| F300 | 0,951 | 0,931 | 0,970 | 0,945 |
+
+O perfil da ficha não é um perfil exato: a cabeça está girada uns 3 graus e o corpo uns 9. O número da tabela usa a câmera que favorece cada versão. Com a câmera na posição certa do corpo, o primeiro ciclo cai para 0,952 e a versão atual fica em 0,969.
 
 As íris continuam castanhas, por escolha do autor. Na ficha são azuis.
 
@@ -31,6 +34,7 @@ As íris continuam castanhas, por escolha do autor. Na ficha são azuis.
 | [`corpo.py`](f300/corpo.py) | Camiseta, braços, mãos, calça e tênis |
 | [`pintar.py`](f300/pintar.py) | Lê a cor da ficha nas quatro vistas, desconta a luz do estúdio e grava só o pigmento |
 | [`montar.py`](f300/montar.py) | Junta tudo no esqueleto e grava o GLB |
+| [`leve-fight.mjs`](../montagem/leve-fight.mjs) | Comprime o GLB para a página, de 24,7 MB para 5,2 MB, sem tirar nenhum triângulo |
 | [`base.glb`](f300/base.glb) | Esqueleto, movimentos e pesos herdados da F266 |
 | [`fotos.py`](f300/fotos.py) | Fotografa o modelo para o site |
 
@@ -40,6 +44,7 @@ Para montar de novo, use Python 3.13 e um compilador C:
 pip install bpy==5.3.1 numpy scipy scikit-image opencv-python-headless matplotlib xatlas fast-simplification
 cd modelo/fight/f300
 python3 montar.py base.glb ../livre/Elemarzinho-Fight.glb
+node ../../montagem/leve-fight.mjs ../livre/Elemarzinho-Fight.glb ../livre/Elemarzinho-Fight-web.glb
 python3 ../livre/blender.py
 npm --prefix ../../montagem ci
 npm --prefix ../../montagem test

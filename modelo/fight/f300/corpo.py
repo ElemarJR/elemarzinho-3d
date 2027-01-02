@@ -34,7 +34,7 @@ def secao(x, z, hx, z0, z1, n):
 T_W = tabela([(262, 30), (274, 42), (282, 51), (290, 61.5), (300, 71), (315, 75.5), (340, 77), (365, 76), (390, 75.5), (410, 76.5), (425, 78), (440, 81.5), (452, 80.6), (466, 82.6), (480, 84.6), (492, 84.2), (520, 83)])
 T_B = tabela([(262, -36), (274, -48), (282, -52), (290, -55), (300, -59), (330, -65.5), (360, -67), (400, -64), (425, -64), (440, -69), (452, -66), (470, -71.5), (482, -73), (492, -70.5), (520, -69)])
 T_F = tabela([(262, 10), (274, 20), (282, 26), (290, 32), (300, 42), (310, 49), (320, 55), (330, 61), (340, 65.5), (350, 69), (370, 74.5), (390, 79), (410, 81.3), (430, 81.6), (450, 80.6), (470, 77), (482, 74), (492, 72), (520, 70)])
-MA, MB_ = np.array([62.0, -171.0, -11.0]), np.array([101.5, -227.5, -24.0])
+MA, MB_ = np.array([62.0, -171.0, -11.0]), np.array([101.5, -227.5, -14.0])
 MD = unit((MB_ - MA)[None])[0]
 
 
@@ -76,6 +76,14 @@ def manga(p):
     return s, w @ LAT, w[:, 2], 27.6 - 1.0 * k + 0.7 * S(0.82, 0.88, k), 33.0 + 0.7 * k + 0.7 * S(0.82, 0.88, k)
 
 
+VAO = 3.0
+
+
+def axila(s, wx):
+    """1 na parte da manga virada para o tronco, abaixo da axila"""
+    return S(0.20, 0.36, s / L_M) * S(-5, 6, wx)
+
+
 def gola(p):
     """distância da faixa da gola, raio até ela e altura sobre o meio dela"""
     x, y, z = p.T
@@ -102,8 +110,11 @@ def camiseta(p, oco=True):
     m = np.hypot(wx, wz) * (1 - 1 / np.maximum(e, 1e-6))
     topo = np.hypot(np.minimum(s, 0) * 1.25, np.maximum(m + 27, 0)) - 27
     m = np.where(s < 0, topo, m)
-    m = np.maximum(m, s - 0.95 * L)  # a barra da manga é peça à parte
-    f = smin(t, m, 9)
+    m = np.maximum(m, s - 0.90 * L)  # a barra da manga é peça à parte
+    # por baixo, a manga é separada do tronco até a axila: erguendo o braço, o pano não estica
+    sb = axila(s, wx)
+    m = np.maximum(m, (VAO + 1.6 * S(0.72, 0.84, s / L) - t) * sb - 60 * (1 - sb))
+    f = smin(t, m, 9 - 8.2 * sb)
     f = f - dobras(x, y, z) * S(415, 435, l) * S(478, 470, l)
     # costura do ombro, barra da manga e barra de baixo
     f = f + 0.55 * G(s - 15 - 0.10 * wx, 1.1) * (m < 6) * S(4, 12, l - 292)
@@ -116,8 +127,10 @@ def camiseta(p, oco=True):
         dt = secao(x, z, T_W(lc) - 3.4, T_B(lc) + 3.4, T_F(lc) - 3.4, n)
         f = np.maximum(f, -np.maximum(dt, (ba - 9) - l))
         mi = np.hypot(wx, wz) * (1 - 1 / np.maximum(np.hypot(wx / (rx - 3.2), wz / (rz - 3.2)), 1e-6))
+        mi = np.maximum(mi, (VAO + 3.0 - t) * sb - 60 * (1 - sb))
         f = np.maximum(f, -np.maximum(mi, L * 0.72 - s))
-        f = np.maximum(f, -np.maximum(rr + 1.0, -(dy + 20)))
+        # o decote afunila para dentro: no meio do peito o pano não fica fino
+        f = np.maximum(f, -np.maximum(rr + 1.0 + 0.55 * np.clip(-dy - 1, 0, 20), -(dy + 20)))
     return f
 
 
@@ -138,6 +151,10 @@ def laco(c, r, e, esp, alt, n=18, quad=4.5):
     return P, f, pecas.normais(P, f)
 
 
+def smax0(x, k):
+    return 0.5 * (x + np.sqrt(x * x + k * k))
+
+
 def faixas_camiseta():
     """gola e barras das mangas, com contorno limpo"""
     a = np.arange(168) * 2 * np.pi / 168
@@ -153,7 +170,11 @@ def faixas_camiseta():
     fr = np.array([0, 0, 1.0])
     fr = fr - MD * (fr @ MD)
     rx, rz = 27.3, 34.4
-    c = MA + 0.933 * L_M * MD + (rx - 1.4) * sn[:, None] * LAT + (rz - 1.4) * cs[:, None] * np.array([0, 0, 1.0])
+    c = MA + 0.933 * L_M * MD + (rx - 1.0) * sn[:, None] * LAT + (rz - 1.0) * cs[:, None] * np.array([0, 0, 1.0])
+    # a barra também se afasta do tronco
+    l = 150 - c[:, 1]
+    d = secao(c[:, 0], c[:, 2], T_W(l), T_B(l), T_F(l), 2.35)
+    c = c - LAT * smax0(VAO + 2.4 - d, 2.5)[:, None]
     r = unit((sn / rx)[:, None] * LAT + (cs / rz)[:, None] * unit(fr[None])[0])
     v, f, n = laco(c, r, np.tile(MD, (120, 1)), 1.9, 5.2)
     e = np.array([-1, 1, 1])
@@ -214,8 +235,9 @@ def emprestimo_calca(p):
 # ------------------------------------------------------------------ calça
 C_O = tabela([(470, 80), (494, 83.5), (510, 84.5), (540, 85), (560, 84.6), (580, 85), (600, 87.3), (612, 87.8), (622, 86.8), (640, 90), (652, 89.4), (662, 90.2), (676, 91), (700, 91)])
 C_I = tabela([(470, 0), (520, 1), (533, 3.2), (540, 5), (560, 8.8), (580, 12), (600, 15.5), (612, 15.2), (622, 16.5), (640, 19.8), (652, 19.6), (662, 21), (676, 21.5), (700, 21.5)])
-C_B = tabela([(470, -66), (490, -67), (502, -66), (515, -61), (530, -55.5), (560, -54), (580, -55), (600, -60), (612, -62), (624, -61), (642, -63.5), (655, -63), (676, -64.5), (700, -64)])
-C_F = tabela([(470, 68), (490, 66), (502, 62), (515, 53), (530, 47), (560, 41), (580, 37.5), (600, 31), (612, 29.5), (624, 27.5), (642, 28.5), (655, 30), (676, 32), (700, 32)])
+# perfil da ficha girado 9 graus: a frente é a da perna de cá, não a da outra
+C_B = tabela([(470, -66), (490, -67), (502, -66), (515, -60), (530, -53), (560, -48), (580, -48), (600, -51), (612, -53), (624, -52), (642, -54.5), (655, -54), (676, -55.5), (700, -55)])
+C_F = tabela([(470, 68), (490, 65), (502, 60), (515, 50), (530, 42.5), (560, 34), (580, 29), (600, 24), (612, 21.5), (624, 20), (642, 21), (655, 22), (676, 23), (700, 23)])
 BAINHA = 678.5
 
 
@@ -249,22 +271,26 @@ def calca(p, oco=True):
 
 
 # ------------------------------------------------------------------- tênis
-PE = np.array([53.5, 0, -25.5])
+PE = np.array([53.5, 0, -14.5])
 ABRE = np.radians(20.5)
 Z0_, Z1_ = -39.5, 97.5
 # meia largura, desvio do centro e altura do cabedal ao longo do pé
 P_W = tabela([(-39.5, 1), (-38, 9), (-34, 15.5), (-26, 20), (-12, 22.3), (10, 23), (30, 24.8), (52, 28.6), (68, 29.8), (80, 27.8), (89, 22.6), (94.5, 14), (97.5, 1)])
 P_C = tabela([(-40, 0), (0, 0.5), (40, -0.5), (70, -1.6), (98, -3.5)])
-P_H = tabela([(-40, 30), (-34, 36), (-20, 44), (0, 49), (22, 47.5), (40, 43), (55, 38.5), (68, 34.0), (78, 30.0), (86, 24.2), (92, 18.0), (96, 10.5), (98, 6)])
+P_H = tabela([(-40, 28), (-34, 35), (-20, 41), (0, 42), (15, 39.5), (30, 35), (44, 30), (58, 26), (70, 22.6), (80, 19.2), (88, 15), (94, 10), (98, 4)])
+
+
+COMPR = 1.035  # o tênis da ficha é um pouco mais comprido que a planta
 
 
 def no_pe(p):
     q = np.c_[np.abs(p[:, 0]), p[:, 1:]] - PE
     c, s = np.cos(ABRE), np.sin(ABRE)
-    return np.c_[q[:, 0] * c - q[:, 2] * s, p[:, 1], q[:, 0] * s + q[:, 2] * c]
+    return np.c_[q[:, 0] * c - q[:, 2] * s, p[:, 1], (q[:, 0] * s + q[:, 2] * c) / COMPR]
 
 
 def do_pe(q):
+    q = q * [1, 1, COMPR]
     c, s = np.cos(ABRE), np.sin(ABRE)
     return np.c_[q[:, 0] * c + q[:, 2] * s, q[:, 1], -q[:, 0] * s + q[:, 2] * c] + [PE[0], 0, PE[2]]
 
@@ -295,7 +321,7 @@ def sola(p):
     x, y, z = no_pe(p).T
     l = 150 - y
     d = planta_r(x, z) - 1.6
-    meio, h = 703.0, 9.3
+    meio, h = 704.0, 8.4
     bico = 1.8 * S(70, 97, z)  # ponta um pouco levantada
     q = np.c_[d + 2.6, np.abs(l - meio + bico * 0.5) - h + 2.6]
     return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 2.6
@@ -311,7 +337,7 @@ def cabedal(p):
     # encolhe para cima como uma abóbada
     t = np.clip(h / H, 0, 1.6)
     w = np.maximum(P_W(zc), 6)
-    f = d + w * (1 - np.sqrt(np.maximum(1 - np.minimum(t, 1) ** 2.9, 0))) * 0.96
+    f = d + w * (1 - np.sqrt(np.maximum(1 - np.minimum(t, 1) ** 2.5, 0))) * 0.96
     f = np.where(t > 1, np.maximum(f, h - H), f)
     f = np.maximum(f, l - 699)
     # biqueira e reforço: sulcos finos
@@ -334,34 +360,41 @@ def linguas():
     import pecas
 
     cad, ilh = [], []
-    for i, z in enumerate((71.5, 62.5, 53.5)):
-        meia = 9.5 + 0.16 * (80 - z) + 1.8
-        x = np.linspace(-meia, meia, 23) - 0.5
-        zz = z + 1.6 * np.sin(np.linspace(0, np.pi, 23)) * (1 if i % 2 else -0.3)
-        y = topo(x, zz) + 2.3
-        c = do_pe(np.c_[x, y, zz])
+    meia = lambda z: 8.6 + 0.14 * (72 - z)
+    # fitas largas e chatas, uma por cima da outra, encostadas na língua do tênis
+    for i, (z0, z1) in enumerate(((60.0, 63.0), (54.5, 51.5), (44.5, 47.5), (39.0, 36.0), (30.0, 33.0))):
+        m = meia((z0 + z1) / 2) + 1.4
+        x = np.linspace(-m, m, 27)
+        zz = np.linspace(z0, z1, 27)
+        y = topo(x - 0.5, zz) + 1.5 + 0.7 * np.sin(np.linspace(0, np.pi, 27))
+        c = do_pe(np.c_[x - 0.5, y, zz])
         tg = unit(np.gradient(c, axis=0))
         up = unit(np.cross(tg, np.cross([0, 1.0, 0], tg)))
         lat = unit(np.cross(up, tg))
-        cad.append(pecas.tubo(c, lat, up, np.full(23, 2.9), np.full(23, 1.6), n=10, quad=2.6))
+        afina = np.clip(np.sin(np.linspace(0, np.pi, 27)) * 5, 0.5, 1)
+        cad.append(pecas.tubo(c, lat, up, 3.3 * afina, 1.05 * afina, n=12, quad=3.0))
+    for z in (57.0, 47.0, 37.0):
         for s in (-1, 1):
-            xe = np.array([s * (meia + 2.0) - 0.5])
-            ze = np.array([z + 0.3])
+            xe = np.array([s * (meia(z) + 3.4) - 0.5])
+            ze = np.array([z])
             h = 0.6
             pe = lambda dx, dz: np.c_[xe + dx, topo(xe + dx, ze + dz), ze + dz]
-            n = np.cross(pe(0, h) - pe(0, -h), pe(h, 0) - pe(-h, 0))
+            n = unit(np.cross(pe(0, h) - pe(0, -h), pe(h, 0) - pe(-h, 0)))[0]
             o = pe(0, 0)
-            n = unit(n)[0]
-            w0, w1, w2 = do_pe(o)[0], do_pe(o + n)[0], None
+            w0, w1 = do_pe(o)[0], do_pe(o + n)[0]
             nn = unit((w1 - w0)[None])[0]
             ex = unit(np.cross([0, 0, 1.0], nn)[None])[0]
             ey = np.cross(nn, ex)
-            a = np.arange(20) * 2 * np.pi / 20
-            ring = w0 + nn * 0.9 + 2.25 * (np.cos(a)[:, None] * ex + np.sin(a)[:, None] * ey)
-            rad = unit(ring - w0 - nn * 0.9)
+            a = np.arange(24) * 2 * np.pi / 24
+            ring = w0 + nn * 0.7 + 1.95 * (np.cos(a)[:, None] * ex + np.sin(a)[:, None] * ey)
+            rad = unit(ring - w0 - nn * 0.7)
             b = np.arange(8) * 2 * np.pi / 8
-            P = ring[:, None] + 0.85 * (np.cos(b)[:, None] * rad[:, None] + np.sin(b)[:, None] * nn)
-            ilh.append((P.reshape(-1, 3), pecas.faixas(21, 8, True)[:] % 160))
+            P = ring[:, None] + 0.62 * (np.cos(b)[:, None] * rad[:, None] + np.sin(b)[:, None] * nn)
+            ilh.append((P.reshape(-1, 3), pecas.faixas(25, 8, True)[:] % 192))
+            # furo escuro
+            f0 = np.r_[[w0 + nn * 0.75], w0 + nn * 0.75 + 1.7 * (np.cos(a)[:, None] * ex + np.sin(a)[:, None] * ey)]
+            k = np.arange(24)
+            cad.append((f0, np.c_[np.zeros(24, int), k + 1, (k + 1) % 24 + 1]))
     return cad, ilh
 
 
@@ -386,30 +419,40 @@ def braco(p, J):
             d = np.minimum(d, cone(a[:3], b[:3], a[3], b[3], ez))
         return d
 
-    rec = np.array([0, 0, -14.5])
+    rec = np.array([0, 0, -8.0])
     sh, el, wr = J["Arm"] + rec, J["ForeArm"] + rec, J["Hand"] + rec * 0.4
     L = lambda a, b, t: a + (b - a) * t
     k = {n: J["Hand" + n + "1"] for n in ("Index", "Middle", "Ring", "Pinky")}
     c = np.mean(list(k.values()), 0)
-    f = varre([(*L(MA, MB_, 1.02), 19.0), (*L(MA, MB_, 1.09), 21.4), (*(L(sh, el, 0.95) + [1, 0, 0]), 21.8), (*(L(el, wr, 0.35) + [2.2, 0, 0]), 20.8), (*(L(el, wr, 0.75) + [1.6, 0, 0]), 16.6), (*(wr + [1.0, 1, 0]), 14.0), (*(L(wr, c, 0.3) + [1, 0, 0]), 13.4)], 1.2)
-    pal = varre([(*(wr + [0.8, 2, 0]), 12.5), (*(L(wr, c, 0.5) + [1.0, 0, 0]), 13.6), (*(c + [0.6, 5, 0]), 11.4)], 1.5)
+    # braço roliço, cheio no meio do antebraço e fino só no punho
+    f = varre([(*L(MA, MB_, 1.02), 18.6), (*L(MA, MB_, 1.09), 21.0), (*(L(sh, el, 0.95) + [1, 0, 0]), 22.0), (*(L(el, wr, 0.30) + [2.0, 0, 0]), 22.8), (*(L(el, wr, 0.62) + [1.6, 0, 0]), 19.8), (*(L(el, wr, 0.86) + [1.2, 0, 0]), 15.6), (*(wr + [1.0, 1, 0]), 14.2), (*(L(wr, c, 0.3) + [1, 0, 0]), 14.0)], 1.2)
+    # dorso gordinho, que avança sobre a raiz dos dedos
+    pal = varre([(*(wr + [0.8, 1, 0]), 12.6), (*(L(wr, c, 0.45) + [1.4, 0, 0]), 14.6), (*(L(wr, c, 0.9) + [1.2, 0, 0]), 13.2), (*(c + [0.6, 1, 0]), 11.0)], 1.62)
     f = smin(f, pal, 6)
-    r = {"Index": 7.2, "Middle": 7.4, "Ring": 7.1, "Pinky": 6.4}
-    ded = None
+    r = {"Index": 8.3, "Middle": 8.6, "Ring": 8.3, "Pinky": 7.5}
+    abre = lambda q, n: q + np.array([0, 0, 1.0]) * (k[n][2] - c[2]) * 0.16
+    ded, dob = None, 0
     for n, ra in r.items():
-        a, b, d = J[f"Hand{n}1"], J[f"Hand{n}2"], J[f"Hand{n}3"]
+        a, b, d = [abre(J[f"Hand{n}{q}"], n) for q in "123"]
         u = unit((d - b)[None])[0]
         ini = c + (a - c) * 0.9 + [0.4, 9, 0]
-        g = varre([(*ini, ra + 0.9), (*a, ra + 0.35), (*b, ra), (*d, ra - 0.4), (*(d + u * 7.4 + [-0.8, 0, 0]), ra - 1.0)])
-        ded = g if ded is None else smin(ded, g, 0.9)
-    f = smin(f, ded, 3.2)
+        # ponta curta e redonda
+        g = varre([(*ini, ra + 0.6), (*a, ra + 0.5), (*L(a, b, 0.55), ra + (1.1 if n == "Index" else 0.1)), (*b, ra + 0.25), (*L(b, d, 0.6), ra - 0.2), (*(d + u * 5.2 + [-0.6, 0, 0]), ra - 0.6)])
+        # dobras das juntas, só no dorso, e covinha na raiz
+        for q, am, w in ((b, 0.40, 1.2), (d, 0.32, 1.1)):
+            t_ = (p - q) @ u
+            g = g + am * G(t_, w) * S(-1, 4, p[:, 0] - q[0]) * (np.linalg.norm(p - q, axis=1) < 14)
+        dob = dob + 1.1 * np.exp(-((np.linalg.norm(p - (a + [13.2, 3.0, 0]), axis=1) / 3.6) ** 2))
+        ded = g if ded is None else smin(ded, g, 1.1)
+    f = smin(f, ded, 2.8) + dob
     a, b, d = J["HandThumb1"], J["HandThumb2"], J["HandThumb3"]
     u = unit((d - b)[None])[0]
-    t = varre([(*(a + [-0.5, 2, 0]), 10.6), (*L(a, b, 0.6), 9.3), (*b, 8.3), (*d, 7.5), (*(d + u * 8.6), 6.3)])
-    f = smin(f, t, 5)
+    t = varre([(*(a + [-0.5, 2, 0]), 11.6), (*L(a, b, 0.6), 10.4), (*b, 9.2), (*d, 8.5), (*(d + u * 5.6), 7.6)])
+    t = t + 0.5 * G((p - d) @ u, 1.1) * S(-2, 5, (p - d) @ np.array([0.5, 0, 0.85])) * (np.linalg.norm(p - d, axis=1) < 15)
+    f = smin(f, t, 5.5)
     # prega curta do punho
     q = (p - wr) @ unit((wr - el)[None])[0]
-    return f + 0.50 * G(q + 0.5, 1.6) - 0.35 * G(q - 5.0, 3.6) - 0.10 * G(q + 5.5, 3.2)
+    return f + 0.34 * G(q + 0.5, 1.7) - 0.25 * G(q - 5.0, 3.6)
 
 
 def taubin(p, f, n):

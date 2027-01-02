@@ -81,9 +81,10 @@ _f, _t = alisar(polar(FRENTE, 1), polar(TRAS, -1))
 _l, _ = alisar(*[polar(LADO, 1, True)] * 2)
 _l = _l + (_f[-1] - _l[-1]) * S(0.7, 1.5, ELEV)
 mF, mB, mL = [lambda q, v=v: np.interp(q, ELEV, v) for v in (_f, _t, _l)]
-OLHO = np.array([42.0, 2.0, 55.6])
-RG = 25.4  # globo
-NARIZ = dict(tip=(0, -35.5, 114.5), r=16.6)
+OLHO = np.array([42.0, 2.0])  # centro da abertura
+GLOBO = np.array([37.6, 2.0, 60.0])  # o olho olha um pouco para fora: o canto de dentro fica à frente
+RG = 25.4
+NARIZ = dict(tip=(0, -35.5, 114.0), r=16.6)
 
 
 # quadratura do corte horizontal por elevação, ajustada no contorno de três quartos
@@ -133,20 +134,24 @@ def F(p, labio=True, boca=True):
     fr = S(20, 55, z)
     # órbita rasa, maçã do rosto cheia
     f += fr * 9.6 * np.exp(-(np.abs((a - 42) / 29) ** 2.7) - np.abs((y - 1.5) / 19) ** 2.7)
-    f += fr * 4.2 * np.exp(-(((a - 21.5) / 6.5) ** 2) - ((y - 0.5) / 9) ** 2)
-    f -= fr * 3.6 * np.exp(-(((a - 53) / 25) ** 2) - ((y + 41) / 15) ** 2)
+    f += fr * 3.6 * np.exp(-(((a - 22) / 8) ** 2) - ((y - 0.5) / 11) ** 2)
+    f -= fr * 1.5 * np.exp(-(((a - 58) / 22) ** 2) - ((y + 42) / 13) ** 2)
+    # o canto da boca acompanha a curva da bochecha para trás
+    f += fr * 14.5 * np.exp(-(((a - 52) / 13) ** 2) - ((y + 57) / 12.5) ** 2)
+    # vale ao lado do nariz: a asa aparece inteira de perfil
+    f += fr * 4.2 * np.exp(-(((a - 33) / 8.5) ** 2) - ((y + 42) / 12) ** 2)
     f -= fr * 1.6 * np.exp(-((a / 60) ** 2) - ((y - 37) / 10) ** 2)
-    f += fr * 2.6 * np.exp(-((a / 17) ** 2) - ((y - 8) / 15) ** 2)
+    f += fr * 2.2 * np.exp(-((a / 21) ** 2) - ((y - 6) / 17) ** 2)
     # pálpebra: casca um pouco maior que o globo
     pa = np.c_[a, y, z]
-    f = smin(f, esfera(pa, OLHO, RG + 1.7), 4.2)
+    f = smin(f, esfera(pa, GLOBO, RG + 1.7), 4.2)
     # nariz: ponte, bola e asas
     n = capsula(pa, (0, 0, 88.5), (0, -33, 109), 8.2, 12.0)
     n = smin(n, esfera(pa, NARIZ["tip"], NARIZ["r"], (1.09, 0.9, 1.06)), 7)
-    n = smin(n, esfera(pa, (18.3, -40.2, 101.5), 10.3, (0.98, 0.86, 1.12)), 3.4)
+    n = smin(n, esfera(pa, (17.9, -40.4, 98.5), 10.5, (1.0, 0.88, 1.35)), 6.0)
     f = smin(f, n, 7.5 - 2.9 * S(-24, -34, y))
     # narinas
-    f += 4.6 * np.exp(-(((a - 11.5) / 5.2) ** 2) - ((y + 48.6) / 3.0) ** 2 - ((z - 112) / 8.5) ** 2)
+    f += 5.6 * np.exp(-(((a - 11.8) / 4.6) ** 2) - ((y + 49.6) / 3.2) ** 2 - ((z - 111) / 7.5) ** 2)
     if not boca:
         return f + rugas(a, y, fr)
     # filtro e lábios
@@ -158,12 +163,9 @@ def F(p, labio=True, boca=True):
     f += fr * 1.5 * np.exp(-((a / 24) ** 2) - ((y + 87) / 6) ** 2)
     # queixo redondo, à frente do vinco do lábio, como no perfil da ficha
     f -= fr * 3.4 * np.exp(-((a / 21) ** 2) - ((y + 101.5) / 9.5) ** 2)
-    # o canto da boca acompanha a curva da bochecha para trás
-    f += fr * 3.4 * np.exp(-(((a - 52) / 14) ** 2) - ((y + 60) / 11) ** 2)
     # covinha curta além do canto da boca
     cx = 54.2 + 0.055 * (y + 54) ** 2 * (y > -54) * -1 + 0.03 * (y + 54) ** 2 * (y <= -54) * -1
-    f += fr * 1.5 * np.exp(-(((a - cx) / 3.0) ** 2) - ((y + 54.5) / 6.2) ** 2)
-    f -= fr * 0.7 * np.exp(-(((a - 62.5) / 7.5) ** 2) - ((y + 49) / 10) ** 2)
+    f += fr * 0.35 * np.exp(-(((a - cx) / 3.2) ** 2) - ((y + 54.5) / 6.2) ** 2)
     f += rugas(a, y, fr)
     if labio:
         f += lar * 2.6 * np.exp(-np.abs(dy) / 1.3) * S(49.5, 44, a)

@@ -1,7 +1,7 @@
 """Peças da cabeça F300: rosto com boca, pálpebras, olhos, orelhas, sobrancelhas, óculos e dentes."""
 
 import numpy as np
-from cabeca import F, G, O, OLHO, RG, S, boca_y, esfera, grad, prof, solver, unit
+from cabeca import F, G, GLOBO, O, OLHO, RG, S, boca_y, esfera, grad, prof, solver, unit
 from scipy.interpolate import CubicSpline, PchipInterpolator
 
 ESTADOS = ["sorriso", "susto", "esforco", "fala", "piscar"]
@@ -59,7 +59,14 @@ def rosto():
     # eixo que passa pela boca. Coordenadas: elipses confocais em ângulo
     m = unit(np.array([[0, -68.0, 116.0]]))[0]
     ey = unit(np.array([[0, m[2], -m[1]]]))[0]
-    fo = 0.392  # meia boca em radianos
+    x = CANTO * np.cos(al)
+    cima = np.sin(al) >= 0
+    labio = np.c_[x, boca_y(x), prof(x, boca_y(x), True) - 1.0]
+    # onde a linha dos lábios cai, em ângulo, vista do centro da cabeça
+    dl = unit(labio - O)
+    Rl = np.arccos(np.clip(dl @ m, -1, 1))
+    ul, vl = dl[:, 0] * Rl / np.maximum(np.sin(Rl), 1e-9), (dl @ ey) * Rl / np.maximum(np.sin(Rl), 1e-9)
+    fo = np.abs(ul).max()
     mumax = np.arccosh(np.pi / fo)
     # passo de anel quase constante na superfície, bem fino perto da boca
     rho = np.r_[0, np.cumsum(np.r_[np.linspace(0.0045, 0.0165, 34), np.full(95, 0.0158), np.linspace(0.016, 0.026, NR - 130)])]
@@ -77,18 +84,14 @@ def rosto():
     R = R0 * (1 - w) + rho[:, None] * w
     U, V = U * R / R0, V * R / R0
     # curva do sorriso, somada como ângulo e dissolvida nos anéis seguintes
-    r_boca = 118.0
-    curva = (boca_y(np.clip(U * r_boca, -60, 60)) + 68.0) / r_boca
-    V = V + curva * np.exp(-((rho[:, None] / 0.33) ** 2))
+    k = np.exp(-((rho[:, None] / 0.33) ** 2))
+    U, V = U + (ul - U[0]) * k, V + (vl - V[0]) * k
     R = np.maximum(np.hypot(U, V), 1e-9)
     sn = np.sin(R) / R
     d = np.cos(R)[..., None] * m + (sn * U)[..., None] * np.array([1.0, 0, 0]) + (sn * V)[..., None] * ey
     p = solver(d.reshape(-1, 3)).reshape(NR, NA, 3)
     # primeiro anel exatamente na linha dos lábios
-    x = CANTO * np.cos(al)
-    cima = np.sin(al) >= 0
-    p[0, :, 0], p[0, :, 1] = x, boca_y(x)
-    p[0, :, 2] = prof(x, boca_y(x), True) - 1.0
+    p[0] = labio
     for i in range(1, 6):  # alisar a entrada do lábio
         p[i] = p[i] * (i / 6) + (p[0] * (6 - i) + p[6] * i) / 6 * (1 - i / 6)
     # abaixo da gola o pescoço afina, para não sair da camiseta quando a cabeça vira
@@ -102,14 +105,15 @@ def rosto():
     pele = p.reshape(-1, 3).copy()
     n0 = grad(pele)
     for s in (-1, 1):
-        t = np.hypot((pele[:, 0] * s - OLHO[0] - 0.3) / 24.6, (pele[:, 1] - OLHO[1]) / 18.0)
-        r2 = (pele[:, 0] * s - OLHO[0]) ** 2 + (pele[:, 1] - OLHO[1]) ** 2
-        dentro = OLHO[2] + np.sqrt(np.maximum(RG**2 - r2, 0)) - 6.5
-        pele[:, 2] += (np.minimum(pele[:, 2], dentro) - pele[:, 2]) * S(0.992, 0.94, t) * (pele[:, 2] > 30)
+        t = np.hypot((pele[:, 0] * s - OLHO[0] - 0.3) / 27.0, (pele[:, 1] - OLHO[1]) / 21.4)
+        r2 = (pele[:, 0] * s - GLOBO[0]) ** 2 + (pele[:, 1] - GLOBO[1]) ** 2
+        dentro = GLOBO[2] + np.sqrt(np.maximum(RG**2 - r2, 0)) - 6.5
+        pele[:, 2] += (np.minimum(pele[:, 2], dentro) - pele[:, 2]) * S(0.995, 0.93, t) * (pele[:, 2] > 30)
     p = pele.reshape(NR, NA, 3)
     # bolsa da boca: lábio vira para dentro e abre a cavidade
     fundo = [(1.1, 0.2), (2.6, 0.7), (5, 1.2), (8, 1.6), (12, 1.8), (17, 1.6), (23, 1.2), (30, 0.7), (36, 0.3), (39, 0.1), (40, 0.0)][:NB]
-    bolsa = np.stack([p[0] - np.array([0, 0, dz]) for dz, _ in fundo])
+    # perto dos cantos a boca entra também para o meio, porque ali o rosto já virou de lado
+    bolsa = np.stack([p[0] - np.c_[np.sign(p[0][:, 0]) * min(dz, 14) * 1.05 * np.abs(p[0][:, 0] / CANTO) ** 4, 0 * p[0][:, 0], np.full(NA, dz)] for dz, _ in fundo])
     todos = np.concatenate([bolsa[::-1], p])
     f = faixas(NB + NR, NA, True, True)
     alvos = {}
@@ -131,7 +135,7 @@ def rosto():
             meia = np.fft.irfft(np.fft.rfft(np.where(cima, 0, 1.0))[None] * kk, NA, axis=1)
             # queixo desce como bloco, com transição na bochecha
             y, z, xa = base[..., 1], base[..., 2], np.abs(base[..., 0])
-            wj = S(-62, -76, y) * S(14, 66, z) * S(-134, -98, y) * S(84, 34, xa)
+            wj = S(-62, -76, y) * S(14, 66, z) * S(-152, -96, y) * S(88, 30, xa)
             # o lábio de cima não desce com o queixo
             wj = wj * S(0.5, -7, y - boca_y(np.clip(base[..., 0], -62, 62)))
             wj[: NB + 1] = np.where(cima, 0, 1)
@@ -154,17 +158,17 @@ def rosto():
             # cavidade abre atrás dos lábios
             for i, (dz, ab) in enumerate(fundo):
                 lin_ = q[NB - 1 - i]
-                lin_[:, 1] += np.where(cima, 1, -1) * ab * 2.2 * np.sqrt(np.maximum(0, 1 - ui**2))
+                lin_[:, 1] += np.where(cima, 1, -1) * ab * 4.2 * np.sqrt(np.maximum(0, 1 - ui**2))
                 par = lin_[(-np.arange(NA)) % NA, 1]  # o mesmo x, do outro lábio
-                lin_[:, 1] += (par - lin_[:, 1]) * 0.5 * S(22, 39, dz)
+                lin_[:, 1] += (par - lin_[:, 1]) * 0.5 * S(34, 40, dz)
             x1, y1 = q[..., 0], q[..., 1]
             a1 = np.abs(x1)
             fr = S(20, 55, z)
             if e == "sorriso":  # maçãs sobem
-                b = fr * np.exp(-(((a1 - 56) / 15) ** 2) - ((y1 + 36) / 13) ** 2)
-                q[..., 2] += 4.2 * b
-                q[..., 1] += 3.0 * b
-                q[..., 2] -= 2.6 * fr * np.exp(-(((a1 - 61 - 0.25 * (y1 + 50)) / 3.6) ** 2) - ((y1 + 52) / 11) ** 2)
+                b = fr * np.exp(-(((a1 - 64) / 15) ** 2) - ((y1 + 42) / 13) ** 2)
+                q[..., 2] += 1.4 * b
+                q[..., 1] += 1.8 * b
+                q[..., 2] -= 0.7 * fr * np.exp(-(((a1 - 61 - 0.25 * (y1 + 50)) / 3.6) ** 2) - ((y1 + 52) / 11) ** 2)
             if e == "esforco":
                 q[..., 2] += 2.4 * fr * np.exp(-(((a1 - 44) / 13) ** 2) - ((y1 + 40) / 10) ** 2)
                 q[..., 2] += 1.8 * fr * np.exp(-((a1 / 26) ** 2) - ((y1 + 92) / 7) ** 2)
@@ -199,8 +203,8 @@ def palpebra(lado, cima):
     xb = OLHO[0] + 20.0 * t
     # borda externa da peça: elipse que já está na pele do rosto
     ang = np.linspace(np.pi, 0, NT_)
-    xe = OLHO[0] + 0.3 + 25.7 * np.cos(ang)
-    ye = OLHO[1] + (1 if cima else -1) * 18.9 * np.sin(ang)
+    xe = OLHO[0] + 0.3 + 28.2 * np.cos(ang)
+    ye = OLHO[1] + (1 if cima else -1) * 22.4 * np.sin(ang)
     v = np.linspace(0, 1, NV) ** 1.25
 
     def forma(e):
@@ -210,22 +214,25 @@ def palpebra(lado, cima):
         # forro: fecha o vão entre a margem e o globo, nos cantos
         for dz, ab in ((15, 2.6), (7, 1.6)):
             y = yb + (ab if cima else -ab)
-            h = np.maximum(RG**2 - (xb - OLHO[0]) ** 2 - (y - OLHO[1]) ** 2, 0)
-            P.append(np.c_[xb + 1.5 * t, y, OLHO[2] + np.sqrt(h) - dz])
+            h = np.maximum(RG**2 - (xb - GLOBO[0]) ** 2 - (y - GLOBO[1]) ** 2, 0)
+            P.append(np.c_[xb + 1.5 * t, y, GLOBO[2] + np.sqrt(h) - dz])
         for r in (1.0, 0.72, 0.42, 0.16):
             y = yb + (0.55 if cima else -0.55) * r**2
             raio = RG + 1.75 - 1.9 * r
-            h = np.maximum(raio**2 - (xb - OLHO[0]) ** 2 - (y - OLHO[1]) ** 2, 0)
-            P.append(np.c_[xb, y, OLHO[2] + np.sqrt(h)])
+            h = np.maximum(raio**2 - (xb - GLOBO[0]) ** 2 - (y - GLOBO[1]) ** 2, 0)
+            P.append(np.c_[xb, y, GLOBO[2] + np.sqrt(h)])
         for s in v:
             x = xb + (xe - xb) * s
             y = yb + (ye - yb) * s
             # a margem encosta no globo e sobe suave até a pele do rosto
-            h = np.maximum(RG**2 - (x - OLHO[0]) ** 2 - (y - OLHO[1]) ** 2, 0)
-            colada = OLHO[2] + np.sqrt(h) + 1.75 - 0.5 * max(0, 1 - s / 0.1) ** 2
+            h = np.maximum(RG**2 - (x - GLOBO[0]) ** 2 - (y - GLOBO[1]) ** 2, 0)
+            colada = GLOBO[2] + np.sqrt(h) + 1.75 - 0.5 * max(0, 1 - s / 0.1) ** 2
             k = S(0.0, 0.86, s)
             z = colada * (1 - k) + np.maximum(prof(x, y), colada - 0.4) * k
-            P.append(np.c_[x, y, z + 0.22 * S(1.0, 0.85, s) - 0.25 * S(0.9, 1, s)])
+            q = np.c_[x, y, z]
+            # fora do globo a peça corre rente à pele, um fio acima dela, e mergulha na borda
+            q = q + grad(q) * ((0.5 * S(0.45, 0.8, s) * S(1.0, 0.90, s) - 0.45 * S(0.92, 1, s)))
+            P.append(q)
         q = np.array(P)
         return q.reshape(-1, 3)
 
@@ -241,7 +248,7 @@ def palpebra(lado, cima):
 # ------------------------------------------------------------------- olhos
 def olhos(lado):
     """globo, íris, pupila e brilho. A íris fica um pouco para dentro, olhando a câmera"""
-    c = OLHO * [lado, 1, 1]
+    c = GLOBO * [lado, 1, 1]
     a = np.arange(64) * 2 * np.pi / 64
     alvo = np.array([39.3 * lado, 2.0, 0.0])
     dx = (alvo[0] - c[0]) / RG
@@ -265,7 +272,7 @@ def olhos(lado):
     nb = unit((b0 - c)[None])[0]
     bx = unit(np.cross([0, 1.0, 0], nb)[None])[0]
     by = np.cross(nb, bx)
-    rb = np.linspace(0.02, 1.95, 5)
+    rb = np.linspace(0.02, 1.7, 5)
     br = (b0 + rb[:, None, None] * (np.cos(a)[:, None] * bx + np.sin(a)[:, None] * by * 0.96)).reshape(-1, 3)
     r = {}
     for nome, q, f in (("Globo", g, fg), ("Íris castanha", i, fi), ("Pupila", pu, faixas(8, 64, True, True)), ("Brilho", br, faixas(5, 64, True, True))):
@@ -385,7 +392,7 @@ def sobrancelha(lado):
             y = bas + (top - bas) * v + dy
             # fios inclinados: quase em pé no começo, deitados na cauda
             fase = np.interp(np.arange(nx) - v * deita, np.arange(nx * 3) - nx, fio)
-            alto = 2.7 * np.sin(np.pi * np.clip(v, 0.02, 0.98)) ** 0.6 * (S(-0.01, 0.12, s) * S(1.0, 0.78, s)) ** 0.7
+            alto = 1.9 * np.sin(np.pi * np.clip(v, 0.02, 0.98)) ** 0.6 * (S(-0.01, 0.12, s) * S(1.0, 0.78, s)) ** 0.7
             # o começo é inclinado: embaixo ele chega mais perto do nariz
             dx = ddx + 5.2 * v * S(0.20, 0.0, s)
             P.append(np.c_[x + dx, y, prof(x + dx, y) - 0.7 - 1.4 * (1 - S(0, 0.05, s) * S(1.0, 0.94, s)) + alto + 0.55 * fase * np.sin(np.pi * v)])
@@ -418,7 +425,7 @@ def dentes(fila):
     def forma(e):
         # posição da boca em cada expressão
         cfg = {
-            "repouso": (40, 0, None), "sorriso": (47.0, 1, None), "susto": (28, 1, None), "esforco": (41.5, 1, None), "fala": (35, 1, None),
+            "repouso": (40, 0, None), "sorriso": (50.0, 1, None), "susto": (28, 1, None), "esforco": (41.5, 1, None), "fala": (35, 1, None),
         }[e]
         x = cfg[0] * u
         if e == "repouso":
@@ -439,11 +446,12 @@ def dentes(fila):
                 y0, y1 = (c + 6, c - 2.6 * np.sqrt(np.maximum(0, 1 - a**2))) if fila > 0 else (b - 8, b - 1.5)
             else:
                 y0, y1 = (c + 5, c - 5.2 * np.sqrt(np.maximum(0, 1 - a**2))) if fila > 0 else (b - 7, b + 2.0 * np.sqrt(np.maximum(0, 1 - a**2)))
-        zl = prof(x, np.clip((y0 + y1) / 2, -84, -50))
+        zl = prof(x, np.clip((y0 + y1) / 2, -84, -50), False, False)
         base = zl.copy()
         # arcada: curva suave, sem copiar o relevo do lábio
-        co = np.polyfit(x, base, 4)
-        base = np.polyval(co, x) - (6.3 if fila > 0 else 7.6)
+        from scipy.ndimage import gaussian_filter1d
+
+        base = gaussian_filter1d(base, 7, mode="nearest") - (6.3 if fila > 0 else 7.6) - 2.5 * S(0.72, 1.0, np.abs(u))
         P = []
         for q in v:
             borda = 0.9 * vao * S(0.78, 1, q) * (1 if fila > 0 else 1)
@@ -457,6 +465,35 @@ def dentes(fila):
     b = forma("repouso")
     f = faixas(ny + 2, nx, False, fila > 0)
     return b, f, {e: forma(e) for e in ("sorriso", "susto", "esforco", "fala")}, np.c_[np.tile(vao, ny + 2), np.repeat(np.r_[v, 1.3, 1.6], nx), np.tile(u, ny + 2)]
+
+
+# ------------------------------------------------------------------- língua
+def lingua():
+    """dorso arredondado com sulco no meio. Em repouso fica recolhida atrás dos dentes"""
+    nx, ny = 41, 30
+    u = np.linspace(-1, 1, nx)
+    v = np.linspace(0, 1, ny)
+    # meia largura, altura do dorso, ponta e raiz em cada estado
+    cfg = {"repouso": (20, -74.0, 84, 60), "sorriso": (22, -76.0, 84, 60), "susto": (17.5, -83.5, 92, 60), "esforco": (20, -76.0, 82, 60), "fala": (21, -79.5, 93, 60)}
+
+    def forma(e):
+        larg, y0, za, zb = cfg[e]
+        P = []
+        for q in v:
+            # da ponta de baixo, pela frente, até a raiz. A ponta é fina e redonda, o dorso sobe devagar
+            zz = za - 8 + 8 * np.sin(min(q * np.pi / 0.36, np.pi / 2)) - (za - zb) * S(0.14, 1.05, q)
+            w = larg * (0.70 + 0.30 * S(0, 0.35, q))
+            arco = np.sqrt(np.maximum(0, 1 - np.abs(u) ** 2.6))
+            y = y0 - 9 + (4.0 * S(0, 0.24, q) + 5.5 * S(0.10, 0.75, q)) * arco - 1.1 * np.exp(-((u / 0.24) ** 2)) * S(0.15, 0.45, q) + 4.0 * S(0.45, 1, q)
+            P.append(np.c_[w * u, y, zz - 9.0 * u**2 * S(0.6, 0.1, q)])
+        return np.array(P).reshape(-1, 3)
+
+    b = forma("repouso")
+    f = faixas(ny, nx)
+    n = normais(b, f)
+    if np.median(n[:, 1]) < 0:
+        f = f[:, ::-1]
+    return b, f, {e: forma(e) for e in ("sorriso", "susto", "esforco", "fala")}, np.c_[np.tile(u, ny), np.repeat(v, nx)]
 
 
 # ------------------------------------------------------------------ óculos
@@ -488,7 +525,7 @@ FORA = [(0, 133.3), (7, 133.3), (13.5, 132.6), (21, 129.2), (30, 125.6), (41, 12
 
 def curva_frente(x):
     """profundidade do meio da armação: a frente abraça o rosto"""
-    return 111.0 - 0.00335 * np.abs(x) ** 2.0
+    return 110.0 - 0.0031 * np.abs(x) ** 2.0
 
 
 def armacao():
@@ -498,6 +535,13 @@ def armacao():
     fora = np.array(FORA, float)
     t = np.r_[0, np.cumsum(np.hypot(*np.diff(fora, axis=0).T))]
     fora = np.c_[PchipInterpolator(t, fora[:, 0])(np.linspace(0, t[-1], 420)), PchipInterpolator(t, fora[:, 1])(np.linspace(0, t[-1], 420))]
+    # curva contínua por baixo: só o canto de cima, junto da haste, fica vivo
+    from scipy.ndimage import gaussian_filter1d
+
+    liso = gaussian_filter1d(fora, 9, axis=0, mode="nearest")
+    viva = S(84, 90, fora[:, 0])[:, None] * S(152, 146, fora[:, 1])[:, None]
+    bordas = np.minimum(np.arange(len(fora)), np.arange(len(fora))[::-1])[:, None]
+    fora = fora + (liso - fora) * (1 - viva) * S(2, 22, bordas)
     poly = np.r_[fora, (fora[1:-1] * [-1, 1])[::-1]]
     h = 0.62
     xs, ys, zs = np.arange(0, 102, h), np.arange(118, 194, h), np.arange(-6.4, 6.5, h)
@@ -514,10 +558,10 @@ def armacao():
     v, f, _, _ = marching_cubes(np.concatenate([vol[:0:-1], vol]), 0)
     import fast_simplification
 
-    v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32), target_count=15000, agg=5)
+    v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32), target_count=26000, agg=4)
     v, f = v.astype(float), np.asarray(f).astype(int)
     e = np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]]
-    for peso in (0.5, -0.52) * 8:  # alisa sem encolher
+    for peso in (0.5, -0.52) * 14:  # alisa sem encolher
         m, c = np.zeros_like(v), np.bincount(e[:, 0], minlength=len(v))[:, None]
         np.add.at(m, e[:, 0], v[e[:, 1]])
         v = v + peso * (m / np.maximum(c, 1) - v)
@@ -528,8 +572,8 @@ def armacao():
 def dobrar_frente(v):
     """leva a armação plana para a curva do rosto"""
     x, y, n = v.T
-    zc = curva_frente(x) - 0.07 * (y - 150)
-    dz = -0.0067 * x
+    zc = curva_frente(x) + 0.02 * (y - 150)
+    dz = -0.0060 * x
     nn = np.sqrt(1 + dz**2)
     X = x - n * dz / nn * 1.0
     Z = zc + n / nn
@@ -553,7 +597,7 @@ def tubo(c, ax, ay, rx, ry, n=28, quad=3.2):
 
 def haste(lado):
     # (z, x, linha do meio, meia altura, meia espessura) do canto da frente até atrás da orelha
-    k = np.array([(83.5, 90.8, 131.0, 8.4, 4.0), (76, 93.8, 131.0, 8.6, 4.2), (70, 96.4, 131.0, 8.6, 4.2), (62, 99.2, 131.2, 8.7, 4.2), (50, 101.6, 131.8, 8.7, 4.2), (30, 103.6, 133.5, 8.6, 4.2), (5, 105.0, 136.3, 8.7, 4.2), (-22, 105.8, 139.4, 8.6, 4.2),
+    k = np.array([(83.0, 91.4, 131.0, 8.4, 4.0), (76, 94.6, 131.0, 8.6, 4.2), (69, 97.2, 131.0, 8.6, 4.2), (60, 99.8, 131.2, 8.7, 4.2), (48, 101.9, 131.8, 8.7, 4.2), (30, 103.6, 133.5, 8.6, 4.2), (5, 105.0, 136.3, 8.7, 4.2), (-22, 105.8, 139.4, 8.6, 4.2),
                   (-38, 106.4, 141.0, 6.8, 4.3), (-54, 107.0, 142.6, 5.0, 4.5), (-68, 107.6, 144.2, 4.2, 4.6), (-79, 107.8, 148.0, 3.9, 4.7), (-87, 107.2, 155.0, 3.8, 4.8), (-90.5, 106.0, 163, 3.8, 4.8), (-91.5, 104.6, 171, 3.6, 4.6), (-91.4, 103.8, 175, 2.6, 3.4), (-91.2, 103.5, 177, 0.9, 1.3)])
     t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(k[:, :3], axis=0), axis=1))]
     u = np.linspace(0, t[-1], 90)

@@ -39,7 +39,7 @@ def geometria(base):
     anel = np.arange(len(g)) // pecas.NA
     w = cabeca.S(5, 11, anel)[:, None]
     n[nb:] = cabeca.unit(n[nb:] * (1 - w) + g * w)
-    por("Rosto", "Pele", v, f, al, n, bolsa=nb)
+    por("Rosto", "Pele", v, f, al, liso_anel(n), bolsa=nb)
     for s in (1, -1):
         t = str(s)
         for cima in (True, False):
@@ -61,6 +61,8 @@ def geometria(base):
         por("Dentes" + t, "Osso", v, f, al, None, par=q)
         v, f = pecas.haste(s)
         por("Haste" + t, "Armação", v, f)
+    v, f, al, q = pecas.lingua()
+    por("Língua", "Língua", v, f, al, None, par=q)
     plano, f = pecas.armacao()
     f = f[:, ::-1]
     v = pecas.dobrar_frente(plano)
@@ -77,9 +79,9 @@ def geometria(base):
         v, f = pecas.disco(np.array([105.9 * s, 150 - 130.9, 56.0]), [s, 0, 0.14], 1.9, 0.8)
         por(f"Rebite lateral{s}", "Aço", v, f)
     # o pedaço de pescoço que fica dentro da gola
-    t = np.linspace(0, 1, 8)
-    c = np.c_[0 * t, -140 - 30 * t, -8 + 0 * t]
-    v, f = pecas.tubo(c, np.tile([1.0, 0, 0], (8, 1)), np.tile([0, 0, -1.0], (8, 1)), 32 - 5 * t, 30 - 5 * t, 48, 2.1)
+    t, S_ = np.linspace(0, 1, 24), cabeca.S
+    c = np.c_[0 * t, -131 - 49 * t, -1.7 - 3 * t]
+    v, f = pecas.tubo(c, np.tile([1.0, 0, 0], (24, 1)), np.tile([0, 0, -1.0], (24, 1)), 37.0 - 9 * S_(0.25, 1, t), 31.2 - 9 * S_(0.25, 1, t), 96, 2.1)
     por("Pescoco", "Pele", v, f)
 
     E = lambda q: q * [-1, 1, 1]
@@ -103,6 +105,20 @@ def geometria(base):
         por(mat + "_E", mat, v, f)
         por(mat + "_D", mat, E(v), f[:, ::-1], None, E(normais(v, f)))
     return M, J
+
+
+def liso_anel(n):
+    """normais do lábio contínuas ao longo da boca"""
+    from scipy.ndimage import gaussian_filter1d
+
+    q = n.reshape(-1, pecas.NA, 3).copy()
+    a, b = pecas.NB - 2, pecas.NB + 12
+    r = gaussian_filter1d(q[a:b], 3.5, axis=1, mode="wrap")
+    k = np.clip((b - np.arange(a, b)) / 5, 0, 1)[:, None, None]
+    q[a:b] = q[a:b] * (1 - k) + r * k
+    # o fundo da boca é escuro e sem relevo
+    q[: pecas.NB - 4] = [0, 0, 1]
+    return cabeca.unit(q.reshape(-1, 3))
 
 
 DE = {"camiseta": ["camiseta"], "jeans": ["calca"], "pele_bracos": ["braco_X"], "tenis_couro": ["tenis_X"], "tenis_sola": ["sola_X"], "cadarço": ["tenis_X"], "ilhós": ["tenis_X"]}
@@ -156,10 +172,25 @@ def pesos(M, base):
             for sinal, osso in ((1, "LeftArm"), (-1, "RightArm")):
                 q = m["v"] * [sinal, 1, 1] - corpo.MA
                 t = q @ corpo.MD / np.linalg.norm(corpo.MB_ - corpo.MA)
-                k = (cabeca.S(0.10, 0.70, t) * cabeca.S(0.5, 7.0, fora) * (q[:, 0] > -20))[:, None]
+                perto = cabeca.S(0.5, 7.0, fora)
+                perto = np.maximum(perto, corpo.axila(t * corpo.L_M, q @ corpo.LAT) * cabeca.S(0.7, 2.2, fora) * cabeca.S(1.0, 0.93, t))
+                k = (cabeca.S(0.10, 0.62, t) * perto * (q[:, 0] > -20))[:, None]
                 alvo = np.zeros(nj)
                 alvo[ossos.index(osso)] = 1
                 w = w * (1 - k) + alvo * k
+            # na axila a passagem do tronco para o braço é gradual: nenhum triângulo estica sozinho
+            q = np.c_[np.abs(m["v"][:, 0]), m["v"][:, 1:]] - corpo.MA
+            zona = (cabeca.S(44, 16, np.hypot(q[:, 0] - 10, q[:, 1] + 16)) * cabeca.S(0.80, 0.58, q @ corpo.MD / corpo.L_M))[:, None]
+            for _ in range(90):
+                s = np.zeros_like(w)
+                np.add.at(s, e[:, 0], w[e[:, 1]])
+                np.add.at(s, e[:, 1], w[e[:, 0]])
+                w = w + zona * 0.8 * (s / np.maximum(gr, 1) - w)
+            # a barra da manga é rígida com o braço
+            for sinal, osso in ((1, "LeftArm"), (-1, "RightArm")):
+                b = (m["banda"] == 2) & (m["v"][:, 0] * sinal > 0)
+                w[b] = 0
+                w[b, ossos.index(osso)] = 1
         if m["mat"] == "pele_bracos":
             # o braço começa dentro da manga: nada de tronco nos pesos
             tira = np.array([o.startswith(("Spine", "Hips", "Neck", "Head")) or o.endswith("Shoulder") for o in ossos])
@@ -175,6 +206,45 @@ def pesos(M, base):
         nb = np.einsum("vba,vb->va", R[:, :3, :3], m["n"])
         m["nbind"] = nb / np.linalg.norm(nb, axis=1, keepdims=True)
         m["j"], m["w"] = ij.astype(np.uint8), ww.astype(np.float32)
+
+
+def poros(M, lado=34.0):
+    """UV da pele da cabeça. O grão é aleatório: a troca de eixo não aparece"""
+    for m in M:
+        if m["mat"] != "Pele":
+            continue
+        f, v = m["f"], m["v"]
+        n = np.abs(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]))
+        eixo = np.argmax(n, 1)
+        ch = f.astype(np.int64) * 3 + eixo[:, None]
+        us, inv = np.unique(ch, return_inverse=True)
+        o, e = us // 3, us % 3
+        k = np.array([[2, 1], [0, 2], [0, 1]])[e]
+        m["uv"] = (np.take_along_axis(v[o], k, 1) / lado).astype(np.float32)
+        m["f"] = inv.reshape(-1, 3)
+        m["n0"] = {"": normais(v, f)} | {a: normais(q, f) for a, q in m["alvos"].items()}
+        if m["nome"] == "Rosto":
+            m["n0"] = {a: liso_anel(q) for a, q in m["n0"].items()}
+        m["n0"] = {a: q[o] for a, q in m["n0"].items()}
+        for c in ("v", "n", "cor"):
+            m[c] = m[c][o]
+        m["alvos"] = {a: q[o] for a, q in m["alvos"].items()}
+
+
+def grao(tam=256):
+    """mapa de normais dos poros, sem emenda"""
+    import cv2
+    from scipy.ndimage import gaussian_filter as gf
+
+    r = np.random.default_rng(5)
+    a = r.normal(size=(tam, tam))
+    h = gf(a, 1.5, mode="wrap") * 3.4 - gf(a, 3.4, mode="wrap") * 5
+    b = gf((r.random((tam, tam)) > 0.9975).astype(float), 1.3, mode="wrap")
+    h = h / h.std() * 0.34 - b / b.max() * 1.7
+    dx, dy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2
+    n = np.stack([-dx, dy, np.ones_like(h)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return cv2.imencode(".png", ((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)[..., ::-1])[1].tobytes(), "image/png"
 
 
 TEX = {"camiseta": 2048, "jeans": 2048, "pele_bracos": 1024, "tenis_couro": 1024, "tenis_sola": 512}
@@ -213,9 +283,9 @@ def mapas(M):
 
 
 MAT = {
-    "Pele": dict(r=0.60, esp=0.45), "Armação": dict(r=0.24, esp=0.8, cor=(0.0045, 0.0045, 0.0055)), "Luz": dict(r=0.3, cor=(1, 1, 1), emi=(0.9, 0.9, 0.9)), "Osso": dict(r=0.42, esp=0.5), "Esclera": dict(r=0.35, esp=0.12),
+    "Pele": dict(r=0.50, esp=0.55), "Armação": dict(r=0.32, esp=0.8, cor=(0.0062, 0.0066, 0.0084)), "Luz": dict(r=0.3, cor=(1, 1, 1), emi=(0.9, 0.9, 0.9)), "Osso": dict(r=0.42, esp=0.5), "Língua": dict(r=0.55, esp=0.25), "Esclera": dict(r=0.35, esp=0.12),
     "Pupila": dict(r=0.35, esp=0.12, cor=(0.004, 0.003, 0.003)), "Aço": dict(r=0.28, m=0.55, cor=(0.80, 0.80, 0.82)), "Pelos": dict(r=0.85, esp=0.2), "Castanho": dict(r=0.35, esp=0.12),
-    "camiseta": dict(r=0.92, esp=0.12), "jeans": dict(r=0.9, esp=0.12), "pele_bracos": dict(r=0.60, esp=0.45), "tenis_couro": dict(r=0.72, esp=0.25), "tenis_sola": dict(r=0.6, esp=0.35),
+    "camiseta": dict(r=0.92, esp=0.12), "jeans": dict(r=0.9, esp=0.12), "pele_bracos": dict(r=0.50, esp=0.55), "tenis_couro": dict(r=0.60, esp=0.40), "tenis_sola": dict(r=0.6, esp=0.35),
     "cadarço": dict(r=0.85, esp=0.1, cor=(0.0075, 0.0075, 0.0085)), "ilhós": dict(r=0.3, m=0.5, cor=(0.78, 0.78, 0.80)),
 }
 
@@ -240,6 +310,9 @@ def gravar(M, base, saida, tex=None):
     ib = base.acc(sk["inverseBindMatrices"])
     skins = [{"inverseBindMatrices": E.acc(ib.astype(np.float32), "MAT4"), "joints": [novo[i] for i in sk["joints"]]}]
     imgs, texs, mats, mi = [], [], [], {}
+    tex = dict(tex or {})
+    tex["Pele_nrm"] = tex["pele_bracos_nrm"] = grao()
+    img_de = {}
     for nome, c in MAT.items():
         d = {"name": nome, "doubleSided": nome in ("camiseta", "jeans", "Pele"), "pbrMetallicRoughness": {"baseColorFactor": [*c.get("cor", (1, 1, 1)), 1], "roughnessFactor": c["r"], "metallicFactor": c.get("m", 0)}}
         if "esp" in c:
@@ -249,12 +322,16 @@ def gravar(M, base, saida, tex=None):
         for chave, onde in ((nome, "base"), (nome + "_nrm", "nrm")):
             if tex and chave in tex:
                 b, mime = tex[chave]
-                imgs.append({"bufferView": E.view(b), "mimeType": mime, "name": chave})
-                texs.append({"source": len(imgs) - 1, "sampler": 0})
+                if b not in img_de:
+                    imgs.append({"bufferView": E.view(b), "mimeType": mime, "name": chave})
+                    img_de[b] = len(imgs) - 1
+                texs.append({"source": img_de[b], "sampler": int(onde == "nrm")})
                 if onde == "base":
                     d["pbrMetallicRoughness"]["baseColorTexture"] = {"index": len(texs) - 1}
                 else:
-                    d["normalTexture"] = {"index": len(texs) - 1, "scale": 1.0}
+                    d["normalTexture"] = {"index": len(texs) - 1, "scale": 0.30}
+                    if nome == "pele_bracos":
+                        d["normalTexture"]["extensions"] = {"KHR_texture_transform": {"scale": [6.5, 6.5]}}
         mi[nome] = len(mats)
         mats.append(d)
     meshes, cab, morf = [], [], {}
@@ -280,13 +357,14 @@ def gravar(M, base, saida, tex=None):
         nm = {"name": m["nome"], "primitives": [p]}
         if m["alvos"]:
             nomes = [e for e in ESTADOS if e in m["alvos"]]
-            n0 = normais(m["v"], m["f"])
+            n0 = m["n0"][""] if "n0" in m else normais(m["v"], m["f"])
             p["targets"] = []
             for e in nomes:
                 dv = (m["alvos"][e] - m["v"]) * U
-                dn = normais(m["alvos"][e], m["f"]) - n0
+                dn = (m["n0"][e] if "n0" in m else normais(m["alvos"][e], m["f"])) - n0
                 dn[np.linalg.norm(m["alvos"][e] - m["v"], axis=1) < 1e-4] *= 0.0 if m["nome"] != "Rosto" else 1.0
-                p["targets"].append({"POSITION": E.acc(dv.astype(f4), "VEC3", 34962, True), "NORMAL": E.acc(dn.astype(f4), "VEC3", 34962)})
+                mexe = (np.linalg.norm(dv, axis=1) > 1e-5) | (np.linalg.norm(dn, axis=1) > 0.008)
+                p["targets"].append({"POSITION": E.esparso(dv.astype(f4), mexe), "NORMAL": E.esparso(dn.astype(f4), mexe)})
             nm["extras"] = {"targetNames": nomes}
             nm["weights"] = [0] * len(nomes)
         junta = {"cadarço": "tenis", "ilhós": "tenis"}.get(m["mat"])
@@ -339,9 +417,9 @@ def gravar(M, base, saida, tex=None):
                 sm.append({"input": cop(s["input"]), "output": cop(s["output"]), "interpolation": s.get("interpolation", "LINEAR")})
                 ch.append({"sampler": len(sm) - 1, "target": {"node": novo[alvo["node"]], "path": alvo["path"]}})
         an.append({"name": a["name"], "samplers": sm, "channels": ch})
-    j = {"asset": {"version": "2.0", "generator": "Elemarzinho Fight " + REV}, "extensionsUsed": ["KHR_materials_specular"], "scene": 0, "scenes": [{"name": "Scene", "nodes": [raiz], "extras": {"variante": "Fight", "revisao": REV, "modo": "Livre"}}], "nodes": N, "meshes": meshes, "materials": mats, "skins": skins, "animations": an}
+    j = {"asset": {"version": "2.0", "generator": "Elemarzinho Fight " + REV}, "extensionsUsed": ["KHR_materials_specular", "KHR_texture_transform"], "scene": 0, "scenes": [{"name": "Scene", "nodes": [raiz], "extras": {"variante": "Fight", "revisao": REV, "modo": "Livre"}}], "nodes": N, "meshes": meshes, "materials": mats, "skins": skins, "animations": an}
     if imgs:
-        j.update(images=imgs, textures=texs, samplers=[{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}])
+        j.update(images=imgs, textures=texs, samplers=[{"magFilter": 9729, "minFilter": 9987, "wrapS": w, "wrapT": w} for w in (33071, 10497)])
     E.gravar(saida, j)
 
 
@@ -354,4 +432,5 @@ if __name__ == "__main__":
     pesos(M, base)
     mapas(M)
     tex = pintar(M, J, base)
+    poros(M)
     gravar(M, base, sys.argv[2], tex)
