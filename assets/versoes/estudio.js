@@ -1,4 +1,4 @@
-import { carregar, fightCompleto, poses } from './personagem.js?v=f302';
+import { carregar, fightCompleto, poses } from './personagem.js?v=f303';
 import * as T from 'three';
 
 const area = document.querySelector('#dupla');

@@ -152,9 +152,9 @@ def rosto():
             q[..., 0] = X
             q[..., 1] = Y - jaw * np.maximum(wj, meia * wr)
             q[..., 2] = z + desl * S(0, 0.02, wr) - 0.22 * jaw * wj
-            if e in ("susto", "fala"):  # a covinha do sorriso some
+            if e in ("susto", "fala", "esforco"):  # a covinha do sorriso some
                 cov = F(base.reshape(-1, 3), False) - F(base.reshape(-1, 3), False, False)
-                q[..., 2] += (cov.reshape(z.shape) * S(40, 50, np.abs(base[..., 0]))) * S(0, 0.3, wr)
+                q[..., 2] += (cov.reshape(z.shape) * S(38, 48, np.abs(base[..., 0]))) * S(0, 0.10, wr)
             # cavidade abre atrás dos lábios
             for i, (dz, ab) in enumerate(fundo):
                 lin_ = q[NB - 1 - i]
@@ -345,7 +345,7 @@ def orelha(lado):
     q = q.reshape(-1, 3)
     pz = (1303 - q[:, 0]) * 0.92 / np.cos(BETA)
     w = np.array([np.cos(BETA), np.sin(BETA)])
-    X0, Z0 = 104.8, 1306 - 1336.0
+    X0, Z0 = 104.8, 1309.5 - 1336.0
     # o lóbulo encosta na bochecha, a borda de cima abre
     y = 150 - (q[:, 1] - 181) * 1.03 - 183.5
     abre = 1.0 - 0.10 * S(-30, -66, y)
@@ -519,8 +519,9 @@ def sd_poligono(P, poly):
 
 
 # meia armação, x a partir do centro do rosto e linha da ficha de frente
-LENTE = [(18.2, 150), (19.6, 142), (24.0, 136.2), (32, 133.0), (43, 131.7), (55, 131.5), (66, 132.6), (74.5, 135.4), (79.3, 141), (80.6, 149), (80.2, 158), (78, 167), (73.5, 175), (66, 180), (55, 182), (44, 181.6), (34, 178.5), (26.5, 172), (21.5, 163)]
-FORA = [(0, 133.3), (7, 133.3), (13.5, 132.6), (21, 129.2), (30, 125.6), (41, 123.7), (54, 123.2), (68, 124.0), (82, 125.3), (92, 126.9), (95.8, 128.2), (96.6, 131), (96.6, 142), (95.2, 144.8), (91.2, 146), (88.8, 150), (87.4, 158), (84.8, 168), (80.0, 177.5), (71, 184.6), (59, 187.9), (47, 188), (36, 185.2), (26, 178.4), (18.4, 169), (12.8, 158.6), (9.6, 151.2), (5.4, 147.6), (0, 146.6)]
+LENTE = [(17.2, 151.3), (18.2, 145), (21.4, 138.7), (27.7, 134), (38.2, 131.6), (50.8, 131.1), (65.6, 132.5), (74, 134.7), (78.7, 138.9), (80.6, 146), (80.3, 157.6), (78, 170), (71.6, 177.7), (61.4, 180.8), (48.7, 182), (38.2, 180.2), (27.9, 176), (20.6, 166.8), (18.2, 158)]
+# de cima da ponte, pela direita, até embaixo da ponte. 1: quina viva
+FORA = [(0, 134.3, 0), (8, 134.3, 0), (12.2, 134.5, 1), (20.3, 129.8, 0), (28, 126.4, 0), (38, 124.4, 0), (49, 123.5, 0), (60, 123.4, 0), (75, 124.3, 0), (90.5, 126.2, 0), (96.3, 127.4, 1), (96.5, 135, 0), (96.3, 143.6, 1), (90.6, 145.6, 0), (88.2, 149.6, 0), (86.1, 157.6, 0), (84.4, 168.4, 0), (80.5, 177.5, 0), (72.8, 184.1, 0), (62.4, 187), (50.8, 188.3), (39.3, 187), (28, 183.3), (19.2, 175.5), (12.9, 165.8), (9, 156), (7.7, 151), (4.6, 147.6), (0, 146.6)]
 
 
 def curva_frente(x):
@@ -532,16 +533,20 @@ def armacao():
     from skimage.measure import marching_cubes
 
     lente = fechar(LENTE)
-    fora = np.array(FORA, float)
-    t = np.r_[0, np.cumsum(np.hypot(*np.diff(fora, axis=0).T))]
-    fora = np.c_[PchipInterpolator(t, fora[:, 0])(np.linspace(0, t[-1], 420)), PchipInterpolator(t, fora[:, 1])(np.linspace(0, t[-1], 420))]
-    # curva contínua por baixo: só o canto de cima, junto da haste, fica vivo
-    from scipy.ndimage import gaussian_filter1d
+    # cada trecho entre quinas é uma curva só, sem ondular
+    pts = np.array([q[:2] for q in FORA], float)
+    viva = [0] + [i for i, q in enumerate(FORA) if len(q) > 2 and q[2]] + [len(FORA) - 1]
+    fora = []
+    from scipy.interpolate import splev, splprep
 
-    liso = gaussian_filter1d(fora, 9, axis=0, mode="nearest")
-    viva = S(84, 90, fora[:, 0])[:, None] * S(152, 146, fora[:, 1])[:, None]
-    bordas = np.minimum(np.arange(len(fora)), np.arange(len(fora))[::-1])[:, None]
-    fora = fora + (liso - fora) * (1 - viva) * S(2, 22, bordas)
+    for a, b in zip(viva[:-1], viva[1:]):
+        q = pts[a : b + 1]
+        pf = np.r_[100, np.ones(len(q) - 2), 100]
+        tck, _ = splprep(q.T, w=pf, k=min(3, len(q) - 1), s=0.10 * len(q))
+        n = max(8, int(np.hypot(*np.diff(q, axis=0).T).sum() / 0.8))
+        fora.append(np.array(splev(np.linspace(0, 1, n), tck)).T[:-1])
+    fora = np.r_[np.concatenate(fora), pts[-1:]]
+    fora[[0, -1], 0] = 0
     poly = np.r_[fora, (fora[1:-1] * [-1, 1])[::-1]]
     h = 0.62
     xs, ys, zs = np.arange(0, 102, h), np.arange(118, 194, h), np.arange(-6.4, 6.5, h)
@@ -561,7 +566,7 @@ def armacao():
     v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32), target_count=26000, agg=4)
     v, f = v.astype(float), np.asarray(f).astype(int)
     e = np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]]
-    for peso in (0.5, -0.52) * 14:  # alisa sem encolher
+    for peso in (0.5, -0.52) * 11:  # alisa sem encolher
         m, c = np.zeros_like(v), np.bincount(e[:, 0], minlength=len(v))[:, None]
         np.add.at(m, e[:, 0], v[e[:, 1]])
         v = v + peso * (m / np.maximum(c, 1) - v)
@@ -569,10 +574,14 @@ def armacao():
     return v, f
 
 
+INCL = 0.042
+
+
 def dobrar_frente(v):
     """leva a armação plana para a curva do rosto"""
     x, y, n = v.T
-    zc = curva_frente(x) + 0.02 * (y - 150)
+    # a parte de baixo inclina para o rosto
+    zc = curva_frente(x) - INCL * (y - 136)
     dz = -0.0060 * x
     nn = np.sqrt(1 + dz**2)
     X = x - n * dz / nn * 1.0
@@ -597,8 +606,8 @@ def tubo(c, ax, ay, rx, ry, n=28, quad=3.2):
 
 def haste(lado):
     # (z, x, linha do meio, meia altura, meia espessura) do canto da frente até atrás da orelha
-    k = np.array([(83.0, 91.4, 131.0, 8.4, 4.0), (76, 94.6, 131.0, 8.6, 4.2), (69, 97.2, 131.0, 8.6, 4.2), (60, 99.8, 131.2, 8.7, 4.2), (48, 101.9, 131.8, 8.7, 4.2), (30, 103.6, 133.5, 8.6, 4.2), (5, 105.0, 136.3, 8.7, 4.2), (-22, 105.8, 139.4, 8.6, 4.2),
-                  (-38, 106.4, 141.0, 6.8, 4.3), (-54, 107.0, 142.6, 5.0, 4.5), (-68, 107.6, 144.2, 4.2, 4.6), (-79, 107.8, 148.0, 3.9, 4.7), (-87, 107.2, 155.0, 3.8, 4.8), (-90.5, 106.0, 163, 3.8, 4.8), (-91.5, 104.6, 171, 3.6, 4.6), (-91.4, 103.8, 175, 2.6, 3.4), (-91.2, 103.5, 177, 0.9, 1.3)])
+    k = np.array([(84.0, 90.6, 130.2, 7.0, 3.4), (77, 93.0, 130.4, 7.3, 3.5), (69, 96.2, 130.8, 7.6, 3.8), (60, 98.8, 131.5, 7.8, 4.0), (48, 101.4, 132.6, 7.9, 4.1), (30, 103.5, 134.5, 8.2, 4.1), (8, 105.0, 137.2, 8.5, 4.1), (-10, 105.7, 139.6, 8.5, 4.1),
+                  (-20, 106.1, 140.3, 7.7, 4.1), (-35, 106.7, 141.3, 5.7, 4.0), (-50, 107.3, 142.4, 3.6, 3.8), (-60, 107.5, 145.0, 2.6, 3.5), (-68, 107.0, 149.8, 2.3, 3.3), (-74, 105.8, 155.4, 2.2, 3.1), (-78, 104.4, 160.6, 1.9, 2.7), (-79.6, 103.8, 163.0, 0.8, 1.2)])
     t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(k[:, :3], axis=0), axis=1))]
     u = np.linspace(0, t[-1], 90)
     z, x, y, a, e = PchipInterpolator(t, k)(u).T

@@ -5,8 +5,8 @@ import { MeshoptDecoder } from '../js/lib/meshopt_decoder.module.js';
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const modelo = (arquivo) => new URL('../../modelo/' + arquivo, import.meta.url).href;
 // a página mostra a versão comprimida; o botão de baixar entrega a completa
-export const fightCompleto = modelo('fight/livre/Elemarzinho-Fight.glb?v=f302');
-export const fightGLB = modelo('fight/livre/Elemarzinho-Fight-web.glb?v=f302');
+export const fightCompleto = modelo('fight/livre/Elemarzinho-Fight.glb?v=f303');
+export const fightGLB = modelo('fight/livre/Elemarzinho-Fight-web.glb?v=f303');
 
 // Mesmo instante, expressão e câmera para a galeria, o estúdio e o comparador.
 export const poses = {

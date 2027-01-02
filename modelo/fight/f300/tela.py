@@ -12,9 +12,9 @@ subprocess.run(["cc", "-O3", "-shared", "-fPIC", str(Path(__file__).parent / "ra
 _L = ctypes.CDLL(str(_so))
 
 # giro, coluna do eixo na ficha e inclinação da câmera. As vistas não são exatas: no perfil o outro pé aparece
-# 20 px à frente, o que dá 9 graus de giro no corpo e 3 na cabeça
+# 20 px à frente, o que dá 9 graus de giro no corpo. A cabeça gira 6, medido pela armação e pelo olho
 VISTAS = [(0, 313.3, 2.4), (-32.3, 830.8, 2.4), (-81, 1336, 0), (180, 1848.7, 0)]
-CABECA = [(0, 313.3, 2.4), (-35, 829.3, 2.4), (-87, 1336, 0), (180, 1848.7, 0)]
+CABECA = [(0, 313.3, 2.4), (-35, 829.3, 2.4), (-84, 1336, 0), (180, 1848.7, 0)]
 
 
 def rast(v, f, W, H):

@@ -82,8 +82,8 @@ _l, _ = alisar(*[polar(LADO, 1, True)] * 2)
 _l = _l + (_f[-1] - _l[-1]) * S(0.7, 1.5, ELEV)
 mF, mB, mL = [lambda q, v=v: np.interp(q, ELEV, v) for v in (_f, _t, _l)]
 OLHO = np.array([42.0, 2.0])  # centro da abertura
-GLOBO = np.array([37.6, 2.0, 60.0])  # o olho olha um pouco para fora: o canto de dentro fica à frente
-RG = 25.4
+GLOBO = np.array([35.5, 2.0, 53.0])  # o olho olha um pouco para fora: o canto de dentro fica à frente
+RG = 29.0
 NARIZ = dict(tip=(0, -35.5, 114.0), r=16.6)
 
 
@@ -138,6 +138,11 @@ def F(p, labio=True, boca=True):
     f -= fr * 1.5 * np.exp(-(((a - 58) / 22) ** 2) - ((y + 42) / 13) ** 2)
     # o canto da boca acompanha a curva da bochecha para trás
     f += fr * 14.5 * np.exp(-(((a - 52) / 13) ** 2) - ((y + 57) / 12.5) ** 2)
+    # a bochecha cede onde o aro dos óculos apoia
+    f += fr * 3.6 * np.exp(-(((a - 47) / 19) ** 2) - ((y + 32) / 9) ** 2)
+    # de perfil, o lábio de cima e o dorso do nariz passam um pouco à frente
+    f -= fr * 3.8 * np.exp(-((a / 20) ** 2) - ((y + 58.5) / 7.0) ** 2)
+    f -= fr * 3.2 * np.exp(-((a / 9) ** 2) - ((y + 20) / 10) ** 2)
     # vale ao lado do nariz: a asa aparece inteira de perfil
     f += fr * 4.2 * np.exp(-(((a - 33) / 8.5) ** 2) - ((y + 42) / 12) ** 2)
     f -= fr * 1.6 * np.exp(-((a / 60) ** 2) - ((y - 37) / 10) ** 2)
@@ -154,6 +159,8 @@ def F(p, labio=True, boca=True):
     f += 5.6 * np.exp(-(((a - 11.8) / 4.6) ** 2) - ((y + 49.6) / 3.2) ** 2 - ((z - 111) / 7.5) ** 2)
     if not boca:
         return f + rugas(a, y, fr)
+    # só o cantinho da boca entra mais: de perfil ela termina onde a ficha mostra
+    f += fr * 6.5 * np.exp(-(((a - 50.5) / 8.5) ** 2) - ((y + 56.5) / 6.5) ** 2)
     # filtro e lábios
     by = boca_y(x)
     dy = y - by

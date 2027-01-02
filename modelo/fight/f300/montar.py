@@ -67,6 +67,13 @@ def geometria(base):
     f = f[:, ::-1]
     v = pecas.dobrar_frente(plano)
     n = normais(v, f)
+    # o brilho corre na borda sem acompanhar cada triângulo
+    viz = np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]]
+    viz = np.r_[viz, viz[:, ::-1]]
+    for _ in range(4):
+        m = n.copy()
+        np.add.at(m, viz[:, 0], n[viz[:, 1]])
+        n = cabeca.unit(m)
     cx = plano[f].mean(1)[:, 0]
     for nome, k in (("Aro1", cx > 8), ("Aro-1", cx < -8), ("Ponte", np.abs(cx) <= 8)):
         us, inv = np.unique(f[k], return_inverse=True)
@@ -76,7 +83,7 @@ def geometria(base):
         o = pecas.dobrar_frente(np.array([[87.2 * s, 136.6, 3.35], [87.2 * s, 136.6, 5.0]]))
         v, f = pecas.disco(o[0], o[1] - o[0], 2.55, 1.0)
         por(f"Rebite{s}", "Aço", v, f)
-        v, f = pecas.disco(np.array([105.9 * s, 150 - 130.9, 56.0]), [s, 0, 0.14], 1.9, 0.8)
+        v, f = pecas.disco(np.array([100.2 * s, 150 - 130.2, 67.5]), [s, 0, 0.32], 1.9, 0.8)
         por(f"Rebite lateral{s}", "Aço", v, f)
     # o pedaço de pescoço que fica dentro da gola
     t, S_ = np.linspace(0, 1, 24), cabeca.S

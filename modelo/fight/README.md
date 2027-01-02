@@ -9,7 +9,7 @@ A versão atual é a **F300**. O estúdio tem dois modos.
 
 ## Revisão F300
 
-O personagem foi esculpido de novo a partir das quatro vistas da [ficha](ficha.png): frente, três quartos, perfil e costas. A [issue 15](https://github.com/ElemarJR/elemarzinho-3d/issues/15) tem a lista do que não batia na F266. A [issue 16](https://github.com/ElemarJR/elemarzinho-3d/issues/16) cuidou do que aparece de perto, de lado e em movimento.
+O personagem foi esculpido de novo a partir das quatro vistas da [ficha](ficha.png): frente, três quartos, perfil e costas. A [issue 15](https://github.com/ElemarJR/elemarzinho-3d/issues/15) tem a lista do que não batia na F266. A [issue 16](https://github.com/ElemarJR/elemarzinho-3d/issues/16) cuidou do que aparece de perto, de lado e em movimento. A [issue 17](https://github.com/ElemarJR/elemarzinho-3d/issues/17) acertou a armação, o olho e a boca de perfil.
 
 ![Ficha em cima e F300 no navegador embaixo](../../comparar/ficha-f300/corpo.webp)
 
@@ -19,9 +19,9 @@ O personagem foi esculpido de novo a partir das quatro vistas da [ficha](ficha.p
 | --- | ---: | ---: | ---: | ---: |
 | F266 | 0,912 | 0,900 | 0,924 | 0,907 |
 | F300, primeiro ciclo | 0,947 | 0,923 | 0,971 | 0,942 |
-| F300 | 0,951 | 0,931 | 0,970 | 0,945 |
+| F300 | 0,951 | 0,932 | 0,970 | 0,945 |
 
-O perfil da ficha não é um perfil exato: a cabeça está girada uns 3 graus e o corpo uns 9. O número da tabela usa a câmera que favorece cada versão. Com a câmera na posição certa do corpo, o primeiro ciclo cai para 0,952 e a versão atual fica em 0,969.
+O perfil da ficha não é um perfil exato: a cabeça está girada uns 6 graus e o corpo uns 9. O número da tabela usa a câmera que favorece cada versão. Com a câmera na posição certa do corpo, o primeiro ciclo cai para 0,952 e a versão atual fica em 0,970.
 
 As íris continuam castanhas, por escolha do autor. Na ficha são azuis.
 

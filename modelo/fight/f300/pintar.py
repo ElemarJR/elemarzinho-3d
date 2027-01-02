@@ -417,7 +417,7 @@ def pintar(M, J, base):
         fora = np.where((dy < 0) & (peca == 0), np.maximum(g_, 0), 9)
         # no meio do peito o pano corre rente à gola: ali a sombra da costura é mais curta
         raso = S(26, 10, np.abs(P[:, 0])) * (P[:, 2] > 15)
-        esc = 0.55 * S(1.6, 0.2, fora + 1.6 * raso * S(-3.2, -5.5, dy))
+        esc = 0.55 * S(1.6, 0.2, fora + 1.6 * raso * S(0, -2, dy))
         cla = 0.16 * risco(fora - 2.6, 0.7)
         # pesponto fino no meio da faixa, e a borda de baixo dobrada
         esc = np.maximum(esc, 0.34 * S(-3.4, -4.8, dy) * faixa)
@@ -435,8 +435,8 @@ def pintar(M, J, base):
         c = c * (1 - al) + (cm * (lu / lu.mean()) ** 0.25) * al
         # borrão da sombra do queixo logo abaixo da gola, no meio do peito
         ax_ = np.abs(P[:, 0])
-        w_ = (0.9 * S(20, 11, ax_) * (P[:, 2] > 15) * (peca == 0) * (dy < -3) * S(334, 326, l))[:, None]
-        viz = corpo_ & (P[:, 2] > 15) & (ax_ > 20) & (ax_ < 36) & (dy < -5) & (l < 330)
+        w_ = (0.9 * S(20, 11, ax_) * (P[:, 2] > 15) * (peca == 0) * (rr > 0) * (dy < 0) * S(334, 326, l))[:, None]
+        viz = corpo_ & (rr > 2.5) & (P[:, 2] > 15) & (ax_ > 22) & (ax_ < 38) & (dy < -6) & (l < 334)
         c = c * (1 - w_) + np.median(c[viz], 0) * w_
         # na ficha o braço faz sombra na lateral. Ela sai do pigmento, porque o braço se mexe
         an = np.abs(np.degrees(np.arctan2(P[:, 0], P[:, 2] - meio)))

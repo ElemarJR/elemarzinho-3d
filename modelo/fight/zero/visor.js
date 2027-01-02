@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { carregar, poses } from '../../../assets/versoes/personagem.js?v=f302';
+import { carregar, poses } from '../../../assets/versoes/personagem.js?v=f303';
 import { OrbitControls } from '../../../assets/js/lib/OrbitControls.js';
 const $ = (id) => document.getElementById(id),
   scene = new T.Scene(),
